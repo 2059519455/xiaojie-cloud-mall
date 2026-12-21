@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【{sitename}】注册验证码</title>
+    </head>
+<body>
+    <div class="wrapper">
+        <div class="header">
+            <h1>注册验证码</h1>
+            <div class="brand">{sitename}</div>
+        </div>
+        <div class="body">
+            <h2>尊敬的 {username}，您好</h2>
+            <p>感谢您注册 {sitename}，您的验证码如下。验证码 <strong>{expire}</strong> 分钟内有效，请尽快完成验证。</p>
+
+            <div class="code-block">
+                <div class="code">{code}</div>
+                <div class="hint">验证码有效期 {expire} 分钟</div>
+            </div>
+            <table class="info-table">
+                <tr><td class="label">注册邮箱</td><td class="value">{email}</td></tr>
+                <tr><td class="label">注册域名</td><td class="value">{domain}</td></tr>
+                <tr><td class="label">注册时间</td><td class="value">{date}</td></tr>
+                <tr><td class="label">注册IP</td><td class="value">{ip}</td></tr>
+            </table>
+
+
+            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="//{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
+
+            <div class="alert-box">
+                <p><strong>安全提示：</strong>请勿将验证码告知他人。如非本人操作，请忽略此邮件或联系客服处理。验证码仅用于本次注册验证，过期后自动失效。</p>
+            </div>
+        </div>
+        <div class="footer">
+            <p>{sitename} 官方团队<br>
+            <a href="//{domain}">{domain}</a> &middot; {date}</p>
+            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
+        </div>
+    </div>
+</body>
+</html>

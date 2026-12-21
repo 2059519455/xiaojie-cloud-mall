@@ -1,43 +1,33 @@
-# ===== 本地配置与密钥（禁止入库） =====
-config.php
-config/*.php
-!.gitkeep
+# ===== 环境变量与私钥（真实本地配置，禁止入库） =====
 .env
 .env.*
 !.env.example
-*.key
-*.pem
 *.p12
+*.pfx
+*private*.key
+*private*.pem
+id_rsa
+id_ed25519
 
-# ===== 运行时缓存与日志 =====
-runtime/
-cache/
-logs/
+# ===== 运行时缓存 / 日志 / 临时（目录内容不跟踪） =====
+admin/cache/*
+includes/cache/*
+other/cache/*
+other/includes/cache/*
+includes/log/*
+other/log/*
+temp/backup/*
+temp/update/*
 *.log
-tmp/
-temp/
 *.tmp
+*.lock
+dbsock.txt
 
-# ===== 用户上传与生成内容 =====
+# ===== 用户上传与生成内容（运行时产生） =====
 uploads/
 upload/
-assets/localimg/
-assets/upload/
 userfiles/
-
-# ===== 安装后数据导出 =====
-*.sql
-!install/*.sql
-!install/**/*.sql
-database/*.sql
-
-# ===== 打包产物 =====
-*.zip
-*.tar.gz
-*.rar
-*.7z
-*.bak
-*.old
+assets/upload/
 
 # ===== IDE / 系统文件 =====
 .idea/
@@ -47,8 +37,13 @@ database/*.sql
 .DS_Store
 Thumbs.db
 desktop.ini
+**/__MACOSX/
 
-# ===== Composer / 依赖（如后续引入） =====
+# ===== 依赖目录（如后续引入） =====
 vendor/
-composer.lock
 node_modules/
+
+# 说明：
+# - config.php、config/*.php 为占位配置模板，正常入库；部署时填写真实信息。
+# - archives/ 下的历史版本安装包（*.zip）为归档产物，正常入库。
+# - install/ 下的数据表脚本（*.sql）正常入库。

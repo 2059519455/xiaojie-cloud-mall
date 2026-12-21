@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【{sitename}】管理员订单通知</title>
+    <style>
+        .kami-section { margin: 15px 0; }
+        .admin-notice { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 15px; margin: 15px 0; border-radius: 4px; color: #856404; font-size: 14px; }
+        .admin-notice strong { color: #d39e00; }
+    </style>
+    </head>
+<body>
+    <div class="wrapper">
+        <div class="header">
+            <h1>订单通知</h1>
+            <div class="brand">{sitename}</div>
+        </div>
+        <div class="body">
+            <div class="admin-notice">
+                <strong>【管理员通知】</strong>此订单由用户 <strong>{email}</strong> 下单，请及时处理。
+            </div>
+
+            <h2>尊敬的 {username}，您好</h2>
+            <p>您的订单已处理 {sitename}，以下是订单详情。</p>
+
+            <table class="info-table">
+                <tr><td class="label">订单号</td><td class="value">{orderid}</td></tr>
+                <tr><td class="label">商品名称</td><td class="value">{goodsname}</td></tr>
+                <tr><td class="label">商品简介</td><td class="value">{goodsdesc}</td></tr>
+                <tr><td class="label">订单金额</td><td class="value">&yen;{money}</td></tr>
+                <tr><td class="label">下单时间</td><td class="value">{date}</td></tr>
+                <tr><td class="label">用户邮箱</td><td class="value">{email}</td></tr>
+            </table>
+
+            {kami_section}
+
+
+            <div class="divider"></div>
+            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="//{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
+
+        </div>
+        <div class="footer">
+            <p>{sitename} 官方团队<br>
+            <a href="//{domain}">{domain}</a> &middot; {date}</p>
+            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
+        </div>
+    </div>
+
+</body>
+</html>

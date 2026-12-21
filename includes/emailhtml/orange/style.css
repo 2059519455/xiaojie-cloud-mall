@@ -1,0 +1,33 @@
+/* orange theme - auto-generated */
+body { margin: 0; padding: 0; background-color: #f5f7fa; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrapper { max-width: 600px; margin: 0 auto; background: #ffffff; }
+.header { background: #fa8c16; padding: 32px 40px; }
+.header h1 { color: #ffffff; margin: 0; font-size: 20px; font-weight: 500; letter-spacing: 0.5px; }
+.header .brand { font-size: 14px; color: rgba(255,255,255,0.8); margin-top: 8px; }
+.body { padding: 40px; color: #333333; font-size: 14px; line-height: 1.8; }
+.body h2 { color: #d46b08; font-size: 18px; font-weight: 500; margin: 0 0 20px 0; padding-bottom: 12px; border-bottom: 1px solid #e8e8e8; }
+.body p { margin: 0 0 16px 0; color: #555; }
+.code-block { background: #fff7e6; border: 1px solid #ffd8bf; border-radius: 4px; padding: 20px; text-align: center; margin: 24px 0; }
+.code-block .code { color: #fa8c16; font-size: 36px; font-weight: 600; letter-spacing: 12px; font-family: "SF Mono", Monaco, "Courier New", monospace; }
+.code-block .hint { color: #888; font-size: 12px; margin-top: 12px; }
+.info-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+.info-table td { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+.info-table td.label { color: #888; width: 100px; }
+.info-table td.value { color: #333; }
+.alert-box { background: #fff7e6; border-left: 3px solid #faad14; padding: 16px 20px; margin: 20px 0; border-radius: 0 4px 4px 0; }
+.alert-box p { margin: 0; color: #666; font-size: 13px; }
+.btn { display: inline-block; background: #fa8c16; color: #ffffff; text-decoration: none; padding: 12px 40px; border-radius: 4px; font-size: 14px; font-weight: 500; margin: 16px 0; }
+.divider { height: 1px; background: #e8e8e8; margin: 24px 0; }
+.footer { background: #f5f7fa; padding: 24px 40px; text-align: center; border-top: 1px solid #e8e8e8; }
+.footer p { margin: 0; font-size: 12px; color: #999; line-height: 1.8; }
+.footer a { color: #d46b08; text-decoration: none; }
+.success-box { background: #f6ffed; border: 1px solid #b7eb8f; }
+.success-text { color: #389e0d; }
+.danger-box { background: #fff2f0; border-left: 3px solid #ff4d4f; }
+.danger-text { color: #cf1322; }
+@media (max-width: 600px) {
+    .header { padding: 24px 20px; }
+    .body { padding: 24px 20px; }
+    .footer { padding: 20px; }
+    .code-block .code { font-size: 28px; letter-spacing: 8px; }
+}

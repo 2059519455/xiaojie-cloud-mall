@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号登录提醒</title>
+    </head>
+<body>
+    <div class="wrapper">
+        <div class="header">
+            <h1>账号登录提醒</h1>
+            <div class="brand">{sitename}</div>
+        </div>
+        <div class="body">
+            <h2>您好，{username}</h2>
+            <p>您的账号刚刚成功登录，登录详情如下。</p>
+            <table class="info-table">
+                <tr><td class="label">登录账号</td><td class="value">{username}</td></tr>
+                <tr><td class="label">登录时间</td><td class="value">{time}</td></tr>
+                <tr><td class="label">登录方式</td><td class="value">{method}</td></tr>
+                <tr><td class="label">登录 IP</td><td class="value">{ip}</td></tr>
+            </table>
+            <div class="alert-box">
+                <p><strong>安全提示：</strong>若非本人操作，请立即修改登录密码，以防账号被盗。</p>
+            </div>
+            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="//{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
+        </div>
+        <div class="footer">
+            <p>{sitename} 官方团队<br>
+            <a href="//{domain}">{domain}</a> &middot; {date}</p>
+            <p style="margin-top:8px;color:#bbb;">此邮件为登录安全提醒，请勿直接回复</p>
+        </div>
+    </div>
+</body>
+</html>

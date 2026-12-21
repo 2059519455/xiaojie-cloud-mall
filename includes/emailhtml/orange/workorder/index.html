@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【{sitename}】工单通知</title>
+    </head>
+<body>
+    <div class="wrapper">
+        <div class="header">
+            <h1>工单通知</h1>
+            <div class="brand">{sitename}</div>
+        </div>
+        <div class="body">
+            <h2>尊敬的 {username}，您好</h2>
+            <p>您的工单有新的状态更新 {sitename}，请及时查看处理结果。</p>
+
+            <table class="info-table">
+                <tr><td class="label">工单状态</td><td class="value"><span style="color:#52c41a;font-weight:500;">已回复</span></td></tr>
+                <tr><td class="label">提交时间</td><td class="value">{date}</td></tr>
+                <tr><td class="label">提交IP</td><td class="value">{ip}</td></tr>
+            </table>
+
+
+            
+            <div class="divider"></div>
+            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="https://{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
+
+        </div>
+        <div class="footer">
+            <p>{sitename} 官方团队<br>
+            <a href="https://{domain}">{domain}</a> &middot; {date}</p>
+            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
+        </div>
+    </div>
+</body>
+</html>

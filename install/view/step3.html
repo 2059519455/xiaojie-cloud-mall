@@ -1,0 +1,311 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>数据库配置 - <?=$config['siteName']?>安装</title>
+    <?php require_once ('step-base.html');?>
+</head>
+<body>
+<div class="layui-container">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-col-md12">
+            <div class="layui-panel">
+                <div class="layui-card">
+                    <h1 class="install-h1">开始安装</h1>
+                    <div class="layui-card-body">
+                        <div class="layui-tabs-control">
+                            <div class="layui-tab-item layui-show">
+                                <div class="layui-row" >
+                                    <form class="layui-form" action="./install?s=install" id="installForm">
+                                        <?php if ($msg): ?>
+                                        <div class="layui-error">
+                                            <?php echo $msg; ?>
+                                        </div>
+                                        <?php endif; ?>
+                                        <div class="layui-notice">
+                                            <div id="layui-error" style="display:none"></div>
+                                            <div id="layui-success" style="display:none"></div>
+                                            <div id="layui-warmtips" style="display:none"></div>
+                                        </div>
+                                        <div id="fun-box" style="">
+                                            <div class="layui-form-item form-main">
+                                                <fieldset class="layui-elem-field layui-field-title" style="margin-top: 20px;">
+                                                    <legend>数据库设置</legend>
+                                                </fieldset>
+                                                <font color="red">安装前请确保数据库是空的，否则出现问题勿与作者联系</font><br>
+                                                <font color="red">注意安装失败可能是因为PHP版本不是7.4或更高版本</font>
+                                                
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">主机地址</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="text" name="hostname" class="layui-input" lay-verify="required"
+                                                               placeholder="请输入主机地址" value="localhost">
+                                                    </div>
+                                                </div>
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">数据库名</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="text" name="database" class="layui-input"
+                                                               lay-verify="required" placeholder="请输入数据库名">
+                                                    </div>
+                                                </div>
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">数据表前缀</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="text" name="prefix" value="shua" class="layui-input"
+                                                               lay-verify="required" placeholder="请设置数据表前缀">
+                                                               <font color="red">如果同一数据库运行多个<?=$config['siteName']?>可写不同的前缀</font>
+                                                    </div>
+                                                </div>
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">用户名</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="text" name="username" value="" class="layui-input" lay-verify="required"
+                                                               placeholder="请输入MYSQL用户名">
+                                                    </div>
+                                                </div>
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">密码</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="password" name="password" value="" class="layui-input" lay-verify="required"
+                                                               placeholder="请输入数据库密码">
+                                                    </div>
+                                                </div>
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">端口</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="text" name="port" class="layui-input" lay-verify="required"
+                                                               placeholder="MYSQL端口,一般为3306" value="3306">
+                                                    </div>
+                                                </div>
+
+                                                <fieldset class="layui-elem-field layui-field-title" style="margin-top: 30px;">
+                                                    <legend>管理员账号设置</legend>
+                                                </fieldset>
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">管理员账号</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="text" name="admin_user" value="admin" class="layui-input" lay-verify="required"
+                                                               placeholder="请设置后台登录账号">
+                                                    </div>
+                                                </div>
+                                                <div class="layui-form-item">
+                                                    <label class="layui-form-label required">管理员密码</label>
+                                                    <div class="layui-input-block">
+                                                        <input type="password" name="admin_pwd" value="123456" class="layui-input" lay-verify="required"
+                                                               placeholder="请设置后台登录密码">
+                                                        <font color="red">请牢记您的管理员账号和密码，密码将明文存储在数据库中</font>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="layui-form-item submit" id="submit-area">
+                                                <a type="submit" class="layui-btn layui-btn-normal layui-btn-radius" href="./index.php?s=step2">上一步</a>
+                                                <button type="submit" class="layui-btn layui-btn-danger layui-btn-radius" lay-submit lay-filter="submit" id="install-btn" style="text-align:center;">立即安装</button>
+                                                <a href="javascript:;" class="layui-btn layui-btn-primary layui-btn-radius layui-hide" id="next-step">下一步</a>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 加载条组件 -->
+                                        <div class="loading-container" id="loading-container" style="display:none">
+                                            <div class="loading-title">数据库安装进度</div>
+                                            <div class="loading-progress-bar">
+                                                <div class="loading-progress" id="loading-progress" style="width: 0%"></div>
+                                            </div>
+                                            <div class="loading-percentage" id="loading-percentage">0%</div>
+                                            <div class="loading-info" id="loading-info">
+                                                <!-- 安装过程信息将在这里显示 -->
+                                            </div>
+                                        </div>
+                                    </form>
+                                    <br>
+                                    <div class="layui-footer footer">
+                                        <h5>Powered  <?=$config['siteName']?></h5>
+                                        <h6>版权所有 2020-<?php echo date("Y");?> &copy; <?=$config['siteName']?></a></h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="text/javascript">
+    layui.use(['layer','jquery','form'],function (res) {
+        const layer = layui.layer,$ = layui.$,form=layui.form;
+        
+        const totalSteps = 11;
+        let currentStep = 0;
+        let isInstalling = false;
+        let cachedFormData = null;
+        
+        function updateProgress(step, message, type) {
+            currentStep = step;
+            var progress = Math.round((step / totalSteps) * 100);
+            $('#loading-progress').css('width', progress + '%');
+            $('#loading-percentage').text(progress + '%');
+            
+            var messageClass = type === 'success' ? 'success' : (type === 'error' ? 'error' : 'process');
+            var infoHtml = '<p class="' + messageClass + '">' + new Date().toLocaleTimeString() + ' - ' + message + '</p>';
+            $('#loading-info').append(infoHtml);
+            
+            var infoContainer = $('#loading-info')[0];
+            if(infoContainer) infoContainer.scrollTop = infoContainer.scrollHeight;
+        }
+        
+        function doInstall(formData, mode) {
+            if (isInstalling) return;
+            isInstalling = true;
+            
+            // 显示进度条（在原位置）
+            $('#loading-container').show();
+            $('#loading-info').html('');
+            
+            // 隐藏提交按钮区域
+            $('#submit-area').hide();
+            
+            var installBtn = $('#install-btn');
+            installBtn.text('安装中...').prop('disabled', true).addClass('layui-btn-disabled');
+            
+            var xhr = new XMLHttpRequest();
+            var postData = new FormData();
+            
+            for (var key in formData) {
+                if (formData.hasOwnProperty(key)) {
+                    postData.append(key, formData[key]);
+                }
+            }
+            if (mode) {
+                postData.append('install_mode', mode);
+            }
+            
+            xhr.open('POST', './index.php?s=step3', true);
+            
+            var receivedText = '';
+            
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 3 || xhr.readyState === 4) {
+                    var newText = xhr.responseText;
+                    var newLines = newText.substring(receivedText.length).split('\n');
+                    receivedText = newText;
+                    
+                    for (var i = 0; i < newLines.length; i++) {
+                        var line = newLines[i].trim();
+                        if (line.indexOf('progress:') === 0) {
+                            var parts = line.replace('progress:', '').split('|');
+                            if (parts.length >= 2) {
+                                var step = parseFloat(parts[0]);
+                                var message = parts[1];
+                                var type = parts.length > 2 ? parts[2] : 'process';
+                                updateProgress(step, message, type);
+                            }
+                        }
+                    }
+                }
+            };
+            
+            xhr.onload = function() {
+                isInstalling = false;
+                if (xhr.status === 200) {
+                    var response = xhr.responseText.trim();
+                    if (response.indexOf('success') !== -1 || response.indexOf('success|') !== -1) {
+                        updateProgress(totalSteps, '安装完成！即将跳转...', 'success');
+                        setTimeout(function() {
+                            window.location.href='./index.php?s=step4';
+                        }, 1500);
+                    } else {
+                        $('#submit-area').show();
+                        installBtn.text('重新安装').prop('disabled', false).removeClass('layui-btn-disabled');
+                        layer.msg('安装失败，请查看上方错误信息', {icon: 2});
+                    }
+                } else {
+                    updateProgress(currentStep, 'HTTP错误 ' + xhr.status, 'error');
+                    $('#submit-area').show();
+                    installBtn.text('重新安装').prop('disabled', false).removeClass('layui-btn-disabled');
+                }
+            };
+            
+            xhr.onerror = function() {
+                isInstalling = false;
+                updateProgress(currentStep, '网络连接错误', 'error');
+                $('#submit-area').show();
+                installBtn.text('重新安装').prop('disabled', false).removeClass('layui-btn-disabled');
+            };
+            
+            xhr.send(postData);
+        }
+        
+        function checkTables(formData) {
+            cachedFormData = formData;
+            var checkXhr = new XMLHttpRequest();
+            var checkData = new FormData();
+            
+            for (var key in formData) {
+                if (formData.hasOwnProperty(key)) {
+                    checkData.append(key, formData[key]);
+                }
+            }
+            checkData.append('action', 'check_tables');
+            
+            checkXhr.open('POST', './index.php?s=step3', true);
+            checkXhr.onload = function() {
+                var response = checkXhr.responseText.trim();
+                
+                if (response.indexOf('confirm') === 0) {
+                    layer.confirm('检测到数据库中已存在数据表，请选择安装方式', {
+                        btn: ['强制重新安装', '跳过'],
+                        area: ['400px', 'auto'],
+                        title: '安装方式选择',
+                        icon: 3,
+                        btn1: function(index, layero){
+                            layer.close(index);
+                            setTimeout(function(){
+                                doInstall(formData, 'force');
+                            }, 100);
+                            return false;
+                        },
+                        btn2: function(index, layero){
+                            layer.close(index);
+                            layer.alert('跳过模式下将保留原有数据库数据，<br><font color="red">管理员账号和密码不会重新保存</font>，<br>请使用原管理员账号登录后台。', {
+                                title: '提示',
+                                icon: 7,
+                                btn: ['确定'],
+                                yes: function(index2){
+                                    layer.close(index2);
+                                    setTimeout(function(){
+                                        doInstall(formData, 'skip');
+                                    }, 100);
+                                }
+                            });
+                            return false;
+                        }
+                    });
+                } else if (response === 'ok') {
+                    doInstall(formData, '');
+                } else if (response.indexOf('error:') === 0) {
+                    layer.msg(response.substring(6), {icon: 2});
+                } else {
+                    doInstall(formData, '');
+                }
+            };
+            checkXhr.onerror = function() {
+                layer.msg('网络错误，请重试', {icon: 2});
+            };
+            checkXhr.send(checkData);
+        }
+        
+        form.on('submit(submit)', function(data){
+            if (!data.field.admin_user || !data.field.admin_pwd) {
+                layer.msg('请填写管理员账号和密码', {icon: 2});
+                return false;
+            }
+            
+            checkTables(data.field);
+            return false;
+        });
+
+    })
+</script>
+</body>
+</html>

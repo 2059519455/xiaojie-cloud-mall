@@ -2,7 +2,7 @@
 
 > 基于彩虹云商城深度重构二开的自助下单商城系统，支持虚拟商品自动发货、卡密管理、分站代理、多通道支付、AI 助手与在线客服。
 
-本仓库用于沉淀版本记录、变更日志、部署说明与问题反馈渠道。**完整源码归档入库进行中**，当前以文档与版本标签为准；各稳定版以仓库 Release / Tag 为准，网络上其他渠道流传的分包可能被阉割、篡改或植入后门，请注意甄别。
+本仓库主干为 **v1.0.11-stable2** 完整源码，历史版本安装包统一归档在 `archives/` 目录，配套 Git Tag 与 Release 供对照下载。各版本以仓库 Tag / Release 为准，网络上其他渠道流传的分包可能被阉割、篡改，请注意甄别。
 
 - 当前版本：**v1.0.11-stable2**
 - 联系方式：QQ 2059519455
@@ -21,15 +21,15 @@
 
 | 组件 | 要求 |
 | --- | --- |
-| 后端语言 | PHP 7.4 及以上（推荐 7.4 – 8.1） |
-| 数据库 | MySQL 5.7+ / 8.0（InnoDB，utf8mb4），或兼容 MariaDB |
+| 后端语言 | PHP 7.4（仅支持 7.4） |
+| 数据库 | MySQL 5.5 ~ 5.7（InnoDB，utf8mb4），或兼容 MariaDB |
 | Web 服务器 | Nginx / Apache |
 | PHP 扩展 | PDO、cURL、OpenSSL、mbstring、gd |
 | 前端 | Layui / Layer 弹层，原生模板与 Bootstrap 样式 |
 
 > 具体以安装程序与 `docs/` 下部署文档为准。
 
-## 目录结构（源码入库后）
+## 目录结构
 
 ```
 jieyun-mall/
@@ -43,7 +43,10 @@ jieyun-mall/
 ├── user/           # 用户中心
 ├── install/        # 安装程序与数据表脚本
 ├── assets/         # 静态资源与本地兜底 CDN
+├── archives/       # 历史版本安装包（zip 归档）
 ├── docs/           # 开发与部署文档
+├── config.php      # 数据库配置模板（部署时填写）
+├── pay.php         # 统一支付路由
 └── index.php       # 站点入口
 ```
 
@@ -51,8 +54,8 @@ jieyun-mall/
 
 ### 1. 环境准备
 
-- 服务器运行 PHP 7.4 或更高版本，并开启 PDO、GD、cURL、OpenSSL、mbstring 等扩展；
-- 准备 MySQL 5.7+ / 8.0（InnoDB，utf8mb4）数据库并记下库名、用户名、密码。
+- 服务器运行 PHP 7.4（仅支持 7.4），并开启 PDO、GD、cURL、OpenSSL、mbstring 等扩展；
+- 准备 MySQL 5.5 ~ 5.7（InnoDB，utf8mb4）数据库并记下库名、用户名、密码。
 
 ### 2. 上传文件
 
@@ -102,7 +105,26 @@ jieyun-mall/
 
 ## 版本与变更记录
 
-完整变更日志见 [CHANGELOG.md](./CHANGELOG.md)，各版本以 Git Tag 标记。仓库历史版本安装包（如 V1.0.5 完整包）保留在仓库文件中供对照下载。
+完整变更日志见 [CHANGELOG.md](./CHANGELOG.md)，各版本以 Git Tag 标记。历史版本安装包归档于 `archives/`，与 Tag 一一对应：
+
+| 版本 | 归档安装包 | Tag |
+| --- | --- | --- |
+| v1.0.0 | `archives/v1.0.0.zip` | `v1.0.0` |
+| v1.0.1 | `archives/v1.0.1.zip` | `v1.0.1` |
+| v1.0.2 | `archives/v1.0.2.zip` | `v1.0.2` |
+| v1.0.3（开源版） | `archives/v1.0.3.zip` | `v1.0.3` |
+| v1.0.4 | `archives/v1.0.4.zip` | `v1.0.4` |
+| v1.0.5 | `archives/v1.0.5.zip` | `v1.0.5` |
+| v1.0.6.2 | `archives/v1.0.6.2.zip` | `v1.0.6.2` |
+| v1.0.7 | `archives/v1.0.7.zip` | `v1.0.7` |
+| v1.0.8（优化版） | `archives/v1.0.8.zip` | `v1.0.8` |
+| v1.0.9 | `archives/v1.0.9.zip` | `v1.0.9` |
+| v1.0.10 | `archives/v1.0.10.zip` | `v1.0.10` |
+| v1.0.11 | `archives/v1.0.11.zip` | `v1.0.11` |
+| v1.0.11-stable1 | `archives/v1.0.11-stable1.zip` | `v1.0.11-stable1` |
+| v1.0.11-stable2 | `archives/v1.0.11-stable2.zip` | `v1.0.11-stable2` |
+
+> 说明：主干源码对应最新版 v1.0.11-stable2；历史版本 Tag 标记的是 `archives/` 内对应安装包，早期版本未在主干保留解压源码。
 
 ## 问题反馈
 

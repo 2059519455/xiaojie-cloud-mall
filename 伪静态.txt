@@ -1,0 +1,4 @@
+location / {
+    rewrite ^/pay/([a-zA-Z0-9_]+)/([a-zA-Z0-9_]+)/?$ /pay.php?act=$1&pn=$2 last;
+    try_files $uri $uri/ /index.php?$query_string;
+}

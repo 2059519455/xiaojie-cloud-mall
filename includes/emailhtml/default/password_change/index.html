@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>密码修改成功通知</title>
+    </head>
+<body>
+    <div class="wrapper">
+        <div class="header"><h1>密码修改成功通知</h1><div class="brand">{sitename}</div></div>
+        <div class="body">
+<h2>尊敬的 {username}，您好</h2><p>您的登录密码已成功修改。</p><table class="info-table"><tr><th>修改时间</th><td>{time}</td></tr><tr><th>操作 IP</th><td>{ip}</td></tr></table><p style="color:#e74c3c;font-weight:bold;">如非本人操作，请立即联系客服冻结账号！</p>
+            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="//{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
+        </div>
+        <div class="footer">
+            <p>{sitename} 官方团队<br><a href="//{domain}">{domain}</a> &middot; {date}</p>
+            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
+        </div>
+    </div>
+</body>
+</html>

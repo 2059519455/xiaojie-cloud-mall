@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支付通道异常告警</title>
+    </head>
+<body>
+    <div class="wrapper">
+        <div class="header"><h1>支付通道异常告警</h1><div class="brand">{sitename}</div></div>
+        <div class="body">
+<h2 style="color:#e74c3c">支付通道异常告警</h2><p>系统检测到支付通道异常，请管理员立即处理。</p><table class="info-table"><tr><th>异常通道</th><td>{channel}</td></tr><tr><th>异常原因</th><td>{reason}</td></tr><tr><th>时间</th><td>{date}</td></tr></table>
+            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="//{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
+        </div>
+        <div class="footer">
+            <p>{sitename} 官方团队<br><a href="//{domain}">{domain}</a> &middot; {date}</p>
+            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
+        </div>
+    </div>
+</body>
+</html>

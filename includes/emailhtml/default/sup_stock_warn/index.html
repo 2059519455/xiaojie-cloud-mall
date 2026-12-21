@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【{sitename}】库存预警提醒</title>
+    </head>
+<body>
+    <div class="wrapper">
+        <div class="header">
+            <h1>库存预警提醒</h1>
+            <div class="brand">{sitename}</div>
+        </div>
+        <div class="body">
+            <p>供货商 <strong>{supplier}</strong> 您好：</p><p>以下商品库存不足，请及时补货：</p><p><strong>{goodsname}</strong></p><p>请登录供货商中心处理。</p>
+            <table class="info-table">
+                <tr><td class="label">预警商品</td><td class="value">{goodsname}</td></tr>
+            </table>
+            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="//{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
+        </div>
+        <div class="footer">
+            <p>{sitename} 官方团队<br>
+            <a href="//{domain}">{domain}</a> &middot; {date}</p>
+            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
+        </div>
+    </div>
+</body>
+</html>

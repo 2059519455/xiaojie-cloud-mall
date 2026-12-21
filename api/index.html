@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小杰云商城 API 开发文档 V2.0</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:#f5f7fa;color:#1f2937;line-height:1.6;font-size:14px;overflow-x:hidden}
+a{color:#2563eb;text-decoration:none}
+code{font-family:"SF Mono",Monaco,Inconsolata,"Fira Code","Cascadia Code","Source Code Pro",Consolas,"Liberation Mono","Courier New",monospace;font-size:13px}
+pre code{font-size:12.5px}
+:root{--primary:#2563eb;--primary-light:#3b82f6;--primary-dark:#1d4ed8;--bg:#f5f7fa;--bg-white:#fff;--text:#1f2937;--text-secondary:#6b7280;--text-tertiary:#9ca3af;--border:#e5e7eb;--radius:8px;--header-height:56px;--sidebar-width:240px}
+.header{position:fixed;top:0;left:0;right:0;height:var(--header-height);background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:1000}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),#7c3aed);color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.brand span{font-weight:600;font-size:15px;color:var(--text)}
+.version{background:#f3f4f6;color:var(--text-secondary);padding:2px 8px;border-radius:4px;font-size:12px;margin-left:6px}
+.menu-btn{width:36px;height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;border-radius:6px;transition:.2s}
+.menu-btn:hover{background:#f3f4f6}
+.menu-btn span{display:block;width:20px;height:2px;background:var(--text);border-radius:1px;transition:.3s}
+.menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-btn.active span:nth-child(2){opacity:0}
+.menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-nav{position:fixed;top:var(--header-height);left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:999;opacity:0;visibility:hidden;transition:.3s}
+.mobile-nav.active{opacity:1;visibility:visible}
+.mobile-nav-panel{position:absolute;top:0;left:0;width:280px;height:100%;background:#fff;overflow-y:auto;padding:16px;transform:translateX(-100%);transition:.3s}
+.mobile-nav.active .mobile-nav-panel{transform:translateX(0)}
+.mobile-nav-group{margin-bottom:20px}
+.mobile-nav-title{font-size:11px;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-left:12px}
+.mobile-nav-link{display:block;padding:10px 12px;border-radius:6px;color:var(--text-secondary);font-size:14px;margin-bottom:2px;transition:.15s}
+.mobile-nav-link:hover,.mobile-nav-link.active{background:#eff6ff;color:var(--primary);font-weight:500}
+.sidebar{position:fixed;top:var(--header-height);left:0;width:var(--sidebar-width);height:calc(100vh - var(--header-height));background:#fff;border-right:1px solid var(--border);overflow-y:auto;padding:16px 12px;z-index:100}
+.sidebar-group{margin-bottom:20px}
+.sidebar-group-title{font-size:11px;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-left:8px}
+.sidebar-link{display:block;padding:8px 10px;border-radius:6px;color:var(--text-secondary);font-size:13px;margin-bottom:2px;transition:.15s;cursor:pointer}
+.sidebar-link:hover,.sidebar-link.active{background:#eff6ff;color:var(--primary);font-weight:500}
+.main{margin-top:var(--header-height);margin-left:var(--sidebar-width);min-height:calc(100vh - var(--header-height));background:var(--bg-white)}
+.content{padding:24px 28px 60px;max-width:900px;margin:0 auto}
+.content h1{font-size:28px;font-weight:700;margin-bottom:14px;color:var(--text)}
+.content h2{font-size:20px;font-weight:600;margin:32px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--border);color:var(--text)}
+.content h3{font-size:16px;font-weight:600;margin:22px 0 10px;color:var(--text)}
+.content h4{font-size:14px;font-weight:600;margin:14px 0 6px;color:var(--text-secondary)}
+.content p{margin-bottom:12px;color:var(--text-secondary);line-height:1.7;font-size:14px}
+.content ul,.content ol{margin:0 0 14px 20px;color:var(--text-secondary);font-size:14px}
+.content li{margin-bottom:6px;line-height:1.7}
+.content strong{color:var(--text)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;margin-left:6px;vertical-align:middle}
+.badge-public{background:#dcfce7;color:#166534}
+.badge-auth{background:#dbeafe;color:#1e40af}
+.badge-admin{background:#fef3c7;color:#92400e}
+.badge-danger{background:#fee2e2;color:#991b1b}
+.endpoint{background:#1e293b;color:#e2e8f0;padding:10px 14px;border-radius:var(--radius);font-family:monospace;font-size:13px;margin:12px 0 18px;display:flex;align-items:center;gap:10px;overflow-x:auto}
+.endpoint .method{background:var(--primary);color:#fff;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap}
+.endpoint .method.get{background:#16a34a}
+.endpoint .method.post{background:#2563eb}
+.table-wrap{overflow-x:auto;margin:12px 0 18px;border:1px solid var(--border);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px}
+th{background:#f9fafb;padding:10px 12px;text-align:left;font-weight:600;color:var(--text);border-bottom:2px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text-secondary);vertical-align:top}
+tr:hover td{background:#f9fafb}
+.required{color:#dc2626;font-weight:600}
+pre{position:relative;background:#1e293b;color:#e2e8f0;padding:16px;border-radius:var(--radius);overflow-x:auto;margin:12px 0 18px;line-height:1.6}
+pre code{color:#e2e8f0;background:transparent;padding:0;font-size:12.5px}
+.copy-btn{position:absolute;top:8px;right:8px;padding:4px 12px;background:rgba(255,255,255,.1);color:#94a3b8;border:1px solid rgba(255,255,255,.15);border-radius:4px;font-size:11px;cursor:pointer;transition:.2s}
+.copy-btn:hover{background:rgba(255,255,255,.2);color:#fff}
+.alert{padding:12px 14px;margin:14px 0;border-radius:0 var(--radius) var(--radius) 0;border-left:4px solid;font-size:13px}
+.alert-info{background:#eff6ff;border-color:var(--primary);color:#1e40af}
+.alert-warning{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+.alert-danger{background:#fef2f2;border-color:#ef4444;color:#991b1b}
+.alert-success{background:#f0fdf4;border-color:#22c55e;color:#166534}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;transition:.2s}
+.card:hover{box-shadow:0 4px 12px rgba(0,0,0,.08);transform:translateY(-2px)}
+.card-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin:0 auto 10px}
+.card h4{font-size:14px;font-weight:600;margin-bottom:6px}
+.card p{font-size:12px;color:var(--text-secondary);margin:0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}
+.step-item{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
+.step-num{width:28px;height:28px;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;margin:0 auto 8px}
+.step-item strong{font-size:13px;display:block;margin-bottom:4px}
+.step-item p{font-size:12px;color:var(--text-secondary);margin:0}
+.tab-nav{display:flex;gap:4px;margin:14px 0 0;border-bottom:2px solid var(--border);padding-bottom:0}
+.tab-btn{padding:8px 16px;background:none;border:none;color:var(--text-secondary);font-size:13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s}
+.tab-btn:hover{color:var(--primary)}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.tab-content{display:none;padding:16px 0}
+.tab-content.active{display:block}
+.auth-compare{overflow-x:auto;margin:14px 0}
+.auth-compare table{min-width:600px}
+.auth-compare td,.auth-compare th{text-align:center}
+.auth-compare td:first-child,.auth-compare th:first-child{text-align:left}
+.section{display:none}
+.section.active{display:block}
+@media(max-width:768px){
+.sidebar{display:none}
+.main{margin-left:0}
+.content{padding:16px}
+.grid-3{grid-template-columns:1fr}
+.steps{grid-template-columns:repeat(2,1fr)}
+.endpoint{font-size:12px}
+}
+@media(min-width:769px){
+.menu-btn{display:none}
+.mobile-nav{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="logo">API</div>
+    <span>小杰云商城 <span class="version">V2.0</span></span>
+  </div>
+  <div class="menu-btn" id="menuBtn" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav" onclick="closeMenu(event)">
+  <div class="mobile-nav-panel" onclick="event.stopPropagation()">
+    <div class="mobile-nav-group">
+      <div class="mobile-nav-title">快速开始</div>
+      <a class="mobile-nav-link active" href="javascript:void(0)" onclick="showSection('overview',this);closeMenu()">概述</a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('quickstart',this);closeMenu()">5分钟接入</a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('auth',this);closeMenu()">认证机制</a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('sign',this);closeMenu()">签名算法</a>
+    </div>
+    <div class="mobile-nav-group">
+      <div class="mobile-nav-title">公共接口</div>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-siteinfo',this);closeMenu()">站点信息 <span class="badge badge-public">公开</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-classlist',this);closeMenu()">分类列表 <span class="badge badge-public">公开</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-goodslist',this);closeMenu()">商品列表 <span class="badge badge-public">公开</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-goodsdetails',this);closeMenu()">商品详情 <span class="badge badge-public">公开</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-getleftcount',this);closeMenu()">库存查询 <span class="badge badge-public">公开</span></a>
+    </div>
+    <div class="mobile-nav-group">
+      <div class="mobile-nav-title">认证接口</div>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-goods-auth',this);closeMenu()">商品(认证) <span class="badge badge-auth">认证</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-orders',this);closeMenu()">订单列表 <span class="badge badge-auth">认证</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-search',this);closeMenu()">订单查询 <span class="badge badge-auth">认证</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-pay',this);closeMenu()">余额下单 <span class="badge badge-auth">认证</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-refund',this);closeMenu()">退款申请 <span class="badge badge-auth">认证</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-refund-query',this);closeMenu()">退款查询 <span class="badge badge-auth">认证</span></a>
+    </div>
+    <div class="mobile-nav-group">
+      <div class="mobile-nav-title">密钥管理</div>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-token',this);closeMenu()">Token生成 <span class="badge badge-public">公开</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-rsainfo',this);closeMenu()">RSA密钥 <span class="badge badge-auth">认证</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-keylist',this);closeMenu()">API KEY <span class="badge badge-auth">认证</span></a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-transfer',this);closeMenu()">余额转账 <span class="badge badge-auth">认证</span></a>
+    </div>
+    <div class="mobile-nav-group">
+      <div class="mobile-nav-title">高级功能</div>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('api-clone',this);closeMenu()">数据克隆 <span class="badge badge-admin">管理</span></a>
+    </div>
+    <div class="mobile-nav-group">
+      <div class="mobile-nav-title">附录</div>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('error-code',this);closeMenu()">错误码速查</a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('sdk',this);closeMenu()">SDK示例</a>
+      <a class="mobile-nav-link" href="javascript:void(0)" onclick="showSection('faq',this);closeMenu()">常见问题</a>
+    </div>
+  </div>
+</div>
+
+<aside class="sidebar">
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">快速开始</div>
+    <a class="sidebar-link active" href="javascript:void(0)" onclick="showSection('overview',this)">概述</a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('quickstart',this)">5分钟接入</a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('auth',this)">认证机制</a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('sign',this)">签名算法</a>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">公共接口</div>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-siteinfo',this)">站点信息 <span class="badge badge-public">公开</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-classlist',this)">分类列表 <span class="badge badge-public">公开</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-goodslist',this)">商品列表 <span class="badge badge-public">公开</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-goodsdetails',this)">商品详情 <span class="badge badge-public">公开</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-getleftcount',this)">库存查询 <span class="badge badge-public">公开</span></a>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">认证接口</div>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-goods-auth',this)">商品(认证) <span class="badge badge-auth">认证</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-orders',this)">订单列表 <span class="badge badge-auth">认证</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-search',this)">订单查询 <span class="badge badge-auth">认证</span></a>
+<a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-pay',this)">余额下单 <span class="badge badge-auth">认证</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-refund',this)">退款申请 <span class="badge badge-auth">认证</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-refund-query',this)">退款查询 <span class="badge badge-auth">认证</span></a>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">密钥管理</div>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-token',this)">Token生成 <span class="badge badge-public">公开</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-rsainfo',this)">RSA密钥 <span class="badge badge-auth">认证</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-keylist',this)">API KEY <span class="badge badge-auth">认证</span></a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-transfer',this)">余额转账 <span class="badge badge-auth">认证</span></a>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">高级功能</div>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('api-clone',this)">数据克隆 <span class="badge badge-admin">管理</span></a>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">附录</div>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('error-code',this)">错误码速查</a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('sdk',this)">SDK示例</a>
+    <a class="sidebar-link" href="javascript:void(0)" onclick="showSection('faq',this)">常见问题</a>
+  </div>
+</aside>
+
+<div class="main">
+<div class="content">
+<div class="section active" id="overview">
+<h1>小杰云商城 API V2.0</h1>
+<p>小杰云商城 API 提供了一套完整的数字商品交易接口，支持商品查询、余额下单、订单管理、数据克隆等功能。适用于自建分站、小程序、自动化脚本等场景对接。</p>
+
+<div class="alert alert-info"><strong>接口基地址</strong><br>所有接口统一通过以下地址访问：<br><code>http://您的域名/api/index.php</code></div>
+
+<div class="grid-3">
+  <div class="card"><div class="card-icon" style="background:#e6f4ff;color:var(--primary)">⚡</div><h4>高性能</h4><p>毫秒级响应，支持高并发请求</p></div>
+  <div class="card"><div class="card-icon" style="background:#f6ffed;color:#389e0d">🔒</div><h4>高安全</h4><p>支持 MD5 / RSA 双重签名认证</p></div>
+  <div class="card"><div class="card-icon" style="background:#fff7e6;color:#d48806">📦</div><h4>全功能</h4><p>商品、订单、支付、克隆一站式接口</p></div>
+</div>
+
+<h2>通信协议</h2>
+<div class="table-wrap">
+<table>
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>协议</td><td>HTTPS / HTTP</td></tr>
+<tr><td>字符编码</td><td>UTF-8</td></tr>
+<tr><td>请求方式</td><td>GET / POST（建议 POST）</td></tr>
+<tr><td>响应格式</td><td>JSON</td></tr>
+<tr><td>Content-Type</td><td>application/x-www-form-urlencoded</td></tr>
+</table>
+</div>
+
+<h3>通用响应结构</h3>
+<pre><code class="language-json">{
+  "code": 1,           // 状态码，1=成功，负数=失败
+  "msg": "请求成功",    // 提示信息
+  "time": 1785200000,  // 服务器Unix时间戳
+  "data": { ... }      // 业务数据
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-info"><strong>关于 code 字段的说明</strong><br>顶层 <code>code</code> 表示 API 调用状态（1=成功，负数=失败），<code>data</code> 内的 <code>code</code> 或 <code>sub_code</code> 为业务执行结果，具体含义见各接口说明。请勿将两者混淆。</div>
+
+<h2>接入流程</h2>
+<div class="step-item"><div class="step-num">1</div><strong>注册分站</strong><p>在平台注册分站账号，获取 zid</p></div>
+<div class="step-item"><div class="step-num">2</div><strong>配置认证</strong><p>选择 MD5 或 RSA 认证方式并配置密钥</p></div>
+<div class="step-item"><div class="step-num">3</div><strong>调用接口</strong><p>按照文档构造请求，开始业务对接</p></div>
+<div class="step-item"><div class="step-num">4</div><strong>上线运营</strong><p>监控日志，处理异常，持续优化</p></div>
+</div>
+
+<h2>接口总览</h2>
+<div class="table-wrap">
+<table>
+<tr><th>分类</th><th>接口</th><th>认证</th><th>说明</th></tr>
+<tr><td rowspan="7">公共接口</td><td>siteinfo</td><td>无需</td><td>站点信息</td></tr>
+<tr><td>classlist</td><td>无需</td><td>分类列表</td></tr>
+<tr><td>classlistall</td><td>无需</td><td>全部分类（含子分类）</td></tr>
+<tr><td>subclasslist</td><td>无需</td><td>子分类列表</td></tr>
+<tr><td>goodslist</td><td>无需</td><td>商品列表</td></tr>
+<tr><td>goodsdetails</td><td>无需</td><td>商品详情</td></tr>
+<tr><td>getleftcount</td><td>无需</td><td>库存查询</td></tr>
+<tr><td rowspan="2">密钥管理</td><td>token</td><td>全局密钥</td><td>生成临时Token</td></tr>
+<tr><td>rsainfo / rsareset / rsastatus</td><td>认证</td><td>RSA密钥管理</td></tr>
+<tr><td rowspan="6">认证接口</td><td>goodslist / goodslistbycid / goodsdetails / getleftcount</td><td>认证</td><td>商品（分站价）</td></tr>
+<tr><td>orders / search</td><td>认证</td><td>订单管理</td></tr>
+<tr><td>pay</td><td>认证</td><td>余额下单</td></tr>
+<tr><td>refund / refund_query</td><td>认证</td><td>退款申请（支持自定义金额）/查询</td></tr>
+<tr><td>keylist / keycreate / keydelete / keydisable / keyenable</td><td>认证</td><td>API KEY管理</td></tr>
+<tr><td>transfer</td><td>认证</td><td>余额转账</td></tr>
+<tr><td>高级功能</td><td>clone</td><td>全局密钥</td><td>数据克隆</td></tr>
+</table>
+</div>
+
+<div class="section" id="quickstart">
+<h1>5分钟快速接入</h1>
+
+<h2>第一步：获取认证信息</h2>
+<p>登录分站后台，进入「API对接」页面，选择认证方式：</p>
+
+<h3>方式A：MD5签名（推荐新手）</h3>
+<ol><li>点击「创建API KEY」</li><li>复制 <code>apikey</code> 和 <code>secret</code></li><li>Secret 仅显示一次，请妥善保存</li></ol>
+
+<h3>方式B：RSA签名（推荐高安全场景）</h3>
+<ol><li>调用 <code>rsainfo</code> 接口自动生成密钥对</li><li>保存返回的 <code>merchant_private_key</code>（仅显示一次）</li><li>使用商户私钥对请求参数签名</li><li>请求时只传 <code>zid</code> + <code>timestamp</code> + <code>sign_type=RSA</code> + <code>sign</code>，公钥由服务端存储</li></ol>
+
+<h2>第二步：发起第一个请求</h2>
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab(this,'qs-php')">PHP</button>
+  <button class="tab-btn" onclick="switchTab(this,'qs-python')">Python</button>
+  <button class="tab-btn" onclick="switchTab(this,'qs-js')">JavaScript</button>
+</div>
+
+<div class="tab-content active" id="qs-php">
+<pre><code class="language-php">&lt;?php
+$apiUrl = 'http://您的域名/api/index.php';
+$apikey = 'XJ_YOUR_API_KEY';
+$secret = 'YOUR_SECRET';
+
+$timestamp = time();
+$sign = md5($apikey . $timestamp . $secret);
+
+$params = [
+    'act' => 'goodslist',
+    'apikey' => $apikey,
+    'timestamp' => $timestamp,
+    'sign' => $sign
+];
+
+$ch = curl_init($apiUrl);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
+$response = curl_exec($ch);
+curl_close($ch);
+
+$data = json_decode($response, true);
+print_r($data);
+?&gt;</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="tab-content" id="qs-python">
+<pre><code class="language-python">import hashlib, time, requests
+
+api_url = 'http://您的域名/api/index.php'
+apikey = 'XJ_YOUR_API_KEY'
+secret = 'YOUR_SECRET'
+
+timestamp = int(time.time())
+sign = hashlib.md5(f"{apikey}{timestamp}{secret}".encode()).hexdigest()
+
+params = {
+    'act': 'goodslist',
+    'apikey': apikey,
+    'timestamp': timestamp,
+    'sign': sign
+}
+
+r = requests.post(api_url, data=params, timeout=30)
+print(r.json())</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="tab-content" id="qs-js">
+<pre><code class="language-javascript">const crypto = require('crypto');
+const axios = require('axios');
+
+const apiUrl = 'http://您的域名/api/index.php';
+const apikey = 'XJ_YOUR_API_KEY';
+const secret = 'YOUR_SECRET';
+
+const timestamp = Math.floor(Date.now() / 1000);
+const sign = crypto.createHash('md5').update(apikey + timestamp + secret).digest('hex');
+
+axios.post(apiUrl, new URLSearchParams({
+    act: 'goodslist', apikey, timestamp, sign
+})).then(r => console.log(r.data));</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<h2>第三步：处理响应</h2>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "succ",
+  "time": 1785200000,
+  "data": [
+    {
+      "tid": 1,
+      "cid": 1,
+      "name": "QQ名片赞",
+      "price": 0.10,
+      "stock": 9999,
+      "isfaka": 0
+    }
+  ]
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-success"><strong>恭喜！</strong> 您已成功完成第一次 API 调用。</div>
+</div>
+
+<div class="section" id="auth">
+<h1>认证机制</h1>
+<p>接口分为<strong>公共接口</strong>和<strong>认证接口</strong>两类。公共接口无需认证即可调用；认证接口需通过以下三种方式之一完成身份验证。</p>
+
+<h2>方式一：账号密码（旧版兼容）</h2>
+<p>适用于同系统（小杰云商城）之间的对接。直接传递分站账号密码完成认证。</p>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>user</td><td>string</td><td class="required">是</td><td>分站登录账号</td></tr>
+<tr><td>pass</td><td>string</td><td class="required">是</td><td>分站登录密码（明文）</td></tr>
+</table>
+</div>
+<div class="alert alert-warning"><strong>安全提示</strong><br>此方式安全性较低，建议仅在内部系统间使用。</div>
+
+<h2>方式二：MD5签名（推荐）</h2>
+<p>适用于第三方系统对接。需先在用户中心创建 API KEY，获取 <code>apikey</code> 和 <code>secret</code>。</p>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>apikey</td><td>string</td><td class="required">是</td><td>API KEY</td></tr>
+<tr><td>timestamp</td><td>int</td><td class="required">是</td><td>Unix时间戳（秒），与服务器时间差≤300秒</td></tr>
+<tr><td>sign</td><td>string</td><td class="required">是</td><td>MD5签名</td></tr>
+</table>
+</div>
+
+<h2>方式三：RSA签名（高安全）</h2>
+<p>适用于高安全要求的对接场景。用户用<strong>商户私钥</strong>对请求参数签名，服务端根据 <code>zid</code> 查表获取存储的<strong>商户公钥</strong>进行验签。公钥无需在每次请求中传输，更加安全。</p>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>zid</td><td>int</td><td class="required">是</td><td>商户ID（分站ID）</td></tr>
+<tr><td>timestamp</td><td>int</td><td class="required">是</td><td>Unix时间戳（秒），与服务器时间差≤300秒</td></tr>
+<tr><td>sign_type</td><td>string</td><td class="required">是</td><td>固定值 <code>RSA</code></td></tr>
+<tr><td>sign</td><td>string</td><td class="required">是</td><td>RSA签名（Base64编码）</td></tr>
+</table>
+</div>
+<div class="alert alert-info"><strong>RSA签名流程</strong><br>1. 调用 <code>rsainfo</code> 接口获取商户公钥和私钥<br>2. 用 <code>cleanBase64()</code> 清理私钥（去掉 PEM 头尾和空白）<br>3. 用<strong>商户私钥</strong>对请求参数签名（支持 PKCS#8 和 PKCS#1）<br>4. 请求时只传 <code>zid</code> + <code>timestamp</code> + <code>sign_type=RSA</code> + <code>sign</code><br>5. 服务端根据 <code>zid</code> 查找存储的公钥进行验签</div>
+
+<div class="alert alert-danger"><strong>安全提醒</strong><br>Secret 和 RSA私钥仅创建时显示一次，请妥善保存。</div>
+
+<h2>认证方式对比</h2>
+<div class="table-wrap">
+<table>
+<tr><th>特性</th><th>账号密码</th><th>MD5签名</th><th>RSA签名</th></tr>
+<tr><td>安全性</td><td>⭐⭐</td><td>⭐⭐⭐⭐</td><td>⭐⭐⭐⭐⭐</td></tr>
+<tr><td>适用场景</td><td>内部系统</td><td>第三方对接</td><td>高安全要求</td></tr>
+<tr><td>密钥管理</td><td>无</td><td>apikey+secret</td><td>zid + 私钥（公钥存服务端）</td></tr>
+<tr><td>防重放攻击</td><td>❌</td><td>✅ 时间戳</td><td>✅ 时间戳</td></tr>
+<tr><td>IP白名单</td><td>❌</td><td>✅</td><td>❌</td></tr>
+</table>
+</div>
+</div>
+
+<div class="section" id="sign">
+<h1>签名算法</h1>
+
+<h2>MD5签名</h2>
+<div class="endpoint"><span class="method get">ALGO</span>MD5(apikey + timestamp + secret)</div>
+
+<h3>签名步骤</h3>
+<ol>
+<li>获取当前 Unix 时间戳（秒级）</li>
+<li>将 apikey、timestamp、secret 按顺序拼接为字符串</li>
+<li>对拼接后的字符串进行 MD5 哈希</li>
+<li>将 sign 参数附加到请求中</li>
+</ol>
+
+<pre><code class="language-php">$apikey    = 'XJ_A1B2C3D4E5F6';
+$secret    = 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6';
+$timestamp = time();
+$sign      = md5($apikey . $timestamp . $secret);</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-info"><strong>替代签名方式</strong><br>系统还支持：md5(ksort后 key=value&key2=value2 + secret)</div>
+
+<h2>RSA签名</h2>
+<div class="endpoint"><span class="method post">ALGO</span>SHA256WithRSA(排序后参数字符串, 商户私钥)</div>
+
+<h3>签名步骤</h3>
+<ol>
+<li>调用 <code>rsainfo</code> 接口获取商户公钥和私钥（私钥仅显示一次，务必保存）</li>
+<li>构建请求参数（不含 sign）</li>
+<li>对参数按键名升序排序（ksort）</li>
+<li>拼接为 key1=value1&key2=value2 格式（不URL编码）</li>
+<li>使用<strong>商户私钥</strong>对字符串进行 SHA256WithRSA 签名</li>
+<li>将签名结果 Base64 编码后作为 sign 参数</li>
+<li>请求时只传 zid + timestamp + sign_type=RSA + sign，<strong>无需传公钥</strong></li>
+</ol>
+
+<pre><code class="language-php">/**
+ * RSA 签名示例（PHP）
+ * 支持 PKCS#8 和 PKCS#1 两种私钥格式
+ */
+function cleanBase64($str) {
+    $str = preg_replace('/-----BEGIN\s*(RSA\s*)?PRIVATE\s*KEY-----/', '', $str);
+    $str = preg_replace('/-----END\s*(RSA\s*)?PRIVATE\s*KEY-----/', '', $str);
+    $str = preg_replace('/\s+/', '', $str);
+    return trim($str);
+}
+
+$params = [
+    'zid'       => 2,
+    'timestamp' => time(),
+    'sign_type' => 'RSA'
+];
+ksort($params);
+$paramStr = '';
+foreach ($params as $k => $v) {
+    $paramStr .= $k . '=' . $v . '&';
+}
+$paramStr = rtrim($paramStr, '&');
+
+// 清理私钥并构造 PEM
+$privateKeyRaw = cleanBase64($yourPrivateKey);
+$privateKey = "-----BEGIN PRIVATE KEY-----\n"
+            . chunk_split($privateKeyRaw, 64, "\n")
+            . "-----END PRIVATE KEY-----";
+
+// 先尝试 PKCS#8，失败则回退到 PKCS#1
+if (!openssl_sign($paramStr, $signature, $privateKey, OPENSSL_ALGO_SHA256)) {
+    $privateKeyPkcs1 = "-----BEGIN RSA PRIVATE KEY-----\n"
+                     . chunk_split($privateKeyRaw, 64, "\n")
+                     . "-----END RSA PRIVATE KEY-----";
+    openssl_sign($paramStr, $signature, $privateKeyPkcs1, OPENSSL_ALGO_SHA256);
+}
+$sign = base64_encode($signature);</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-warning"><strong>重要说明</strong><br>1. 待签名字符串中参数值<strong>不要</strong>进行 URL 编码<br>2. 时间戳与服务器时间差不能超过 300 秒<br>3. 私钥支持 PKCS#8 和 PKCS#1 两种格式，SDK 会自动识别<br>4. <strong>公钥由服务端存储</strong>，请求时无需传递，只需传 zid<br>5. <strong>特殊字符处理：</strong>若参数值包含 <code>&</code>、<code>=</code> 或空格等特殊字符，建议先进行 URL 编码，再参与签名。平台验签时会先解码。强烈建议参数值避免使用这些特殊字符，以免产生歧义。</div>
+</div>
+
+<div class="section" id="api-siteinfo">
+<h2>站点信息 <span class="badge badge-public">公开</span></h2>
+<div class="endpoint"><span class="method get">GET</span>/api/index.php?act=siteinfo</div>
+
+<h4>请求参数</h4>
+<p>无</p>
+
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>sitename</td><td>string</td><td>站点名称</td></tr>
+<tr><td>kfqq</td><td>string</td><td>客服QQ</td></tr>
+<tr><td>anounce</td><td>string</td><td>站点公告（HTML）</td></tr>
+<tr><td>modal</td><td>string</td><td>弹窗内容</td></tr>
+<tr><td>bottom</td><td>string</td><td>底部信息</td></tr>
+<tr><td>alert</td><td>string</td><td>全局提示</td></tr>
+<tr><td>gg_search</td><td>string</td><td>订单查询页说明</td></tr>
+<tr><td>version</td><td>string</td><td>系统版本</td></tr>
+<tr><td>orders</td><td>int</td><td>今日订单数</td></tr>
+<tr><td>orders1</td><td>int</td><td>昨日订单数</td></tr>
+<tr><td>sites</td><td>int</td><td>分站数量</td></tr>
+<tr><td>api_version</td><td>string</td><td>API版本</td></tr>
+</table>
+</div>
+
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "sitename": "小杰云商城",
+    "kfqq": "123456",
+    "anounce": "&lt;p&gt;公告内容&lt;/p&gt;",
+    "modal": "",
+    "bottom": "",
+    "alert": "",
+    "gg_search": "订单状态说明...",
+    "version": "2.0",
+    "build": "2026-07-28",
+    "orders": 100,
+    "orders1": 80,
+    "sites": 50,
+    "api_version": "2.0"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="api-classlist">
+<h2>分类列表 <span class="badge badge-public">公开</span></h2>
+<div class="endpoint"><span class="method get">GET</span>/api/index.php?act=classlist</div>
+
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>cid</td><td>int</td><td>分类ID</td></tr>
+<tr><td>zid</td><td>int</td><td>所属分站ID</td></tr>
+<tr><td>pid</td><td>int</td><td>父分类ID</td></tr>
+<tr><td>sort</td><td>int</td><td>排序</td></tr>
+<tr><td>name</td><td>string</td><td>分类名称</td></tr>
+<tr><td>shopimg</td><td>string</td><td>分类图片</td></tr>
+<tr><td>active</td><td>int</td><td>是否启用 0=否 1=是</td></tr>
+</table>
+</div>
+
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "succ",
+  "time": 1785200000,
+  "data": [
+    {
+      "cid": 1,
+      "zid": 1,
+      "pid": 0,
+      "sort": 1,
+      "name": "QQ业务",
+      "shopimg": "",
+      "active": 1
+    }
+  ]
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="api-goodslist">
+<h2>商品列表 <span class="badge badge-public">公开</span></h2>
+<div class="endpoint"><span class="method get">GET</span>/api/index.php?act=goodslist</div>
+
+<h4>说明</h4>
+<p>公共模式下返回主站价格；认证模式下返回分站专属价格。</p>
+
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>tid</td><td>int</td><td>商品ID</td></tr>
+<tr><td>cid</td><td>int</td><td>分类ID</td></tr>
+<tr><td>name</td><td>string</td><td>商品名称</td></tr>
+<tr><td>price</td><td>float</td><td>价格（公共=主站价，认证=分站价）</td></tr>
+<tr><td>value</td><td>int</td><td>默认数量</td></tr>
+<tr><td>isfaka</td><td>int</td><td>是否发卡商品 0=否 1=是</td></tr>
+<tr><td>stock</td><td>int|null</td><td>库存（null=无限）</td></tr>
+<tr><td>input</td><td>string</td><td>下单参数1名称</td></tr>
+<tr><td>inputs</td><td>string</td><td>下单参数2~5名称（|分隔）</td></tr>
+<tr><td>desc</td><td>string</td><td>商品描述</td></tr>
+<tr><td>alert</td><td>string</td><td>购买提示</td></tr>
+<tr><td>repeat</td><td>int</td><td>是否允许重复下单 0=否 1=是</td></tr>
+<tr><td>multi</td><td>int</td><td>是否支持倍数下单 0=否 1=是</td></tr>
+<tr><td>min</td><td>int</td><td>最小下单数量</td></tr>
+<tr><td>max</td><td>int</td><td>最大下单数量</td></tr>
+<tr><td>sales</td><td>int</td><td>销量</td></tr>
+<tr><td>validate</td><td>int</td><td>是否需要验证 0=否 1=是</td></tr>
+<tr><td>valiserv</td><td>string</td><td>验证服务</td></tr>
+<tr><td>prices</td><td>string</td><td>多规格价格（|分隔）</td></tr>
+<tr><td>close</td><td>int</td><td>是否下架 0=否 1=是</td></tr>
+<tr><td>shopimg</td><td>string</td><td>商品图片</td></tr>
+</table>
+</div>
+
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "succ",
+  "time": 1785200000,
+  "data": [
+    {
+      "tid": 1,
+      "cid": 1,
+      "name": "QQ名片赞1000",
+      "price": 0.10,
+      "value": 1,
+      "isfaka": 0,
+      "stock": null,
+      "input": "QQ号",
+      "inputs": "",
+      "desc": "24小时内到账",
+      "alert": "请确保QQ号正确",
+      "repeat": 0,
+      "multi": 1,
+      "min": 1,
+      "max": 100,
+      "sales": 999,
+      "close": 0,
+      "shopimg": ""
+    }
+  ]
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="api-goodsdetails">
+<h2>商品详情 <span class="badge badge-public">公开</span></h2>
+<div class="endpoint"><span class="method get">GET</span>/api/index.php?act=goodsdetails&tid={tid}</div>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>tid</td><td>int</td><td class="required">是</td><td>商品ID</td></tr>
+</table>
+</div>
+
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "succ",
+  "time": 1785200000,
+  "data": {
+    "tid": 1,
+    "cid": 1,
+    "sort": 1,
+    "name": "QQ名片赞1000",
+    "value": 1,
+    "price": 0.10,
+    "prices": "",
+    "input": "QQ号",
+    "inputs": "",
+    "desc": "24小时内到账",
+    "alert": "请确保QQ号正确",
+    "shopimg": "",
+    "validate": 0,
+    "valiserv": "",
+    "repeat": 0,
+    "multi": 1,
+    "close": 0,
+    "isfaka": 0,
+    "stock": null,
+    "min": 1,
+    "max": 100,
+    "sales": 999
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="api-getleftcount">
+<h2>库存查询 <span class="badge badge-public">公开</span></h2>
+<div class="endpoint"><span class="method get">GET</span>/api/index.php?act=getleftcount&tid={tid}</div>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>tid</td><td>int/string</td><td class="required">是</td><td>商品ID，支持批量查询（逗号分隔，最多20个）</td></tr>
+</table>
+</div>
+
+<h4>响应示例（单个）</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "succ",
+  "time": 1785200000,
+  "data": {
+    "tid": 1,
+    "stock": 999
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<h4>响应示例（批量）</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "succ",
+  "time": 1785200000,
+  "data": [
+    {"tid": 1, "stock": 999},
+    {"tid": 2, "stock": 500},
+    {"tid": 3, "stock": null}
+  ]
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="api-goods-auth">
+<h2>商品接口（认证模式） <span class="badge badge-auth">需认证</span></h2>
+<p>与公共接口同名，但需携带认证参数，返回分站专属价格。</p>
+
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=goodslist</div>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=goodslistbycid&cid={cid}</div>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=goodsdetails&tid={tid}</div>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=getleftcount&tid={tid}</div>
+
+<h4>认证参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>认证方式</th><th>参数</th><th>说明</th></tr>
+<tr><td>账号密码</td><td>user, pass</td><td>分站账号密码</td></tr>
+<tr><td>MD5签名</td><td>apikey, timestamp, sign</td><td>API KEY + 时间戳 + MD5签名</td></tr>
+<tr><td>RSA签名</td><td>zid, timestamp, sign_type, sign</td><td>商户ID + 时间戳 + RSA签名（公钥由服务端存储）</td></tr>
+</table>
+</div>
+
+<div class="alert alert-info"><strong>价格差异</strong><br>认证模式下，系统会根据分站的加价规则返回专属价格。公共模式返回主站基础价格。</div>
+</div>
+
+<div class="section" id="api-orders">
+<h2>订单列表 <span class="badge badge-auth">需认证</span></h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=orders</div>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>tid</td><td>int</td><td class="optional">否</td><td>按商品ID筛选</td></tr>
+<tr><td>limit</td><td>int</td><td class="optional">否</td><td>返回数量，默认50，最大500</td></tr>
+<tr><td>sign</td><td>int</td><td class="optional">否</td><td>1=自动标记为已处理（status=1）</td></tr>
+<tr><td>format</td><td>string</td><td class="optional">否</td><td>json(默认) / text</td></tr>
+</table>
+</div>
+
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>id</td><td>int</td><td>订单ID</td></tr>
+<tr><td>tid</td><td>int</td><td>商品ID</td></tr>
+<tr><td>input</td><td>string</td><td>下单参数1</td></tr>
+<tr><td>input2~5</td><td>string</td><td>下单参数2~5</td></tr>
+<tr><td>value</td><td>int</td><td>数量</td></tr>
+<tr><td>status</td><td>int</td><td>0=待处理 1=已完成 2=处理中 3=异常 4=已退款</td></tr>
+<tr><td>money</td><td>float</td><td>订单金额</td></tr>
+<tr><td>addtime</td><td>string</td><td>下单时间</td></tr>
+</table>
+</div>
+
+<h4>text格式响应</h4>
+<pre><code>账号----密码----参数3----参数4----参数5----数量
+账号2----密码2----参数3----参数4----参数5----数量</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-warning"><strong>注意事项</strong><br>当 sign=1 时，返回的订单会自动标记为已处理状态（status=1），适合自动化对接场景。</div>
+</div>
+
+<div class="section" id="api-search">
+<h2>订单查询 <span class="badge badge-auth">需认证</span></h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=search&id={id}</div>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>id</td><td>int</td><td class="required">是</td><td>订单ID</td></tr>
+</table>
+</div>
+
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>id</td><td>int</td><td>订单ID</td></tr>
+<tr><td>tid</td><td>int</td><td>商品ID</td></tr>
+<tr><td>status</td><td>int</td><td>0=待处理 1=已完成 2=处理中 3=异常 4=已退款</td></tr>
+<tr><td>type</td><td>int</td><td>对接类型 0=自营 1=社区 2=... 4=发卡</td></tr>
+<tr><td>money</td><td>float</td><td>订单金额</td></tr>
+<tr><td>addtime</td><td>string</td><td>下单时间</td></tr>
+<tr><td>endtime</td><td>string</td><td>完成时间</td></tr>
+<tr><td>result</td><td>string</td><td>处理结果/卡密信息</td></tr>
+<tr><td>data</td><td>object</td><td>对接平台返回的原始数据</td></tr>
+</table>
+</div>
+
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "succ",
+  "time": 1785200000,
+  "data": {
+    "id": 12345,
+    "tid": 1,
+    "status": 1,
+    "type": 0,
+    "money": 0.10,
+    "addtime": "2026-07-28 12:00:00",
+    "endtime": "2026-07-28 12:05:00",
+    "result": "处理成功",
+    "data": null
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="api-pay">
+<h2>余额下单 <span class="badge badge-auth">需认证</span></h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=pay</div>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>tid</td><td>int</td><td class="required">是</td><td>商品ID</td></tr>
+<tr><td>num</td><td>int</td><td class="optional">否</td><td>数量，默认1</td></tr>
+<tr><td>input</td><td>string</td><td class="required">是</td><td>下单参数1</td></tr>
+<tr><td>input2</td><td>string</td><td class="optional">否</td><td>下单参数2</td></tr>
+<tr><td>input3~5</td><td>string</td><td class="optional">否</td><td>下单参数3~5</td></tr>
+</table>
+</div>
+
+<div class="alert alert-info"><strong>关于 input2 ~ input5 的说明</strong><br>input2 ~ input5 是否必填，取决于该商品在后台设置的"下单参数"数量。请先调用 <code>goodsdetails</code> 接口查看商品的 <code>input</code> 和 <code>inputs</code> 字段，以确定需要传递哪些参数。</div>
+
+<div class="alert alert-success"><strong>注意</strong><br>下单使用账户余额扣款，请确保余额充足。支持 user+pass / MD5 / RSA 任意认证方式。</div>
+
+<h4>响应示例（普通商品）</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "sub_code": 0,
+    "message": "success",
+    "orderid": 12345,
+    "trade_no": "20260728123456"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<h4>响应示例（发卡商品）</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "sub_code": 0,
+    "message": "success",
+    "orderid": 12345,
+    "trade_no": "20260728123456",
+    "faka": true,
+    "kmdata": [
+      {"card": "卡号内容", "pass": "密码内容"},
+      {"card": "卡号内容2", "pass": "密码内容2"}
+    ]
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="api-refund">
+<h2>退款申请 <span class="badge badge-auth">需认证</span></h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=refund</div>
+
+<div class="alert alert-info"><strong>审核制退款 · 支持自定义申请金额</strong><br>本接口不直接退款，而是创建一条退款申请记录，等待管理员后台审核通过后，金额才会退回用户余额。<br>可通过 <code>money</code> 指定「待退款金额」：不传 / 留空 / 0 默认按订单金额全额申请；1.00 元订单可只申请 0.90 元。<br>管理员审核时可自定义<strong>实际退款金额</strong>，并扣除下级分站利润、供应商利润，实退金额可能小于申请金额。</div>
+
+<h4>前置条件</h4>
+<ul>
+<li>后台必须开启「自助退款」开关（<code>selfrefund=1</code>）</li>
+<li>订单状态必须为「待处理(0)」或「异常(3)」</li>
+<li>已完成的订单(status=1) 和 已退款的订单(status=4) 不可申请</li>
+</ul>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>id</td><td>int</td><td class="required">是</td><td>订单ID</td></tr>
+<tr><td>reason</td><td>string</td><td>否</td><td>退款原因（选填，最多255字符）</td></tr>
+<tr><td>money</td><td>decimal</td><td class="optional">否</td><td><strong>待退款金额（元）</strong>。不传 / 留空 / 0 = 按订单金额全额申请；可填部分金额（如 1.00 元订单填 0.90）；不得超过订单金额，不能为负，最多 2 位小数</td></tr>
+<tr><td colspan="4" style="background:#f8f9fa;"><strong>认证参数（三选一）</strong></td></tr>
+<tr><td>user + pass</td><td>string</td><td class="required">是</td><td>分站登录账号和密码</td></tr>
+<tr><td>apikey + timestamp + sign</td><td>string</td><td class="required">是</td><td>MD5签名认证参数</td></tr>
+<tr><td>zid + timestamp + nonce + sign_type=RSA + sign</td><td>string</td><td class="required">是</td><td>RSA签名认证参数（V2.0）</td></tr>
+</table>
+</div>
+
+<h4>请求示例（1.00 元订单只申请 0.90 元）</h4>
+<pre><code class="language-bash">curl -X POST "https://你的域名/api/index.php?act=refund" \
+  -d "id=9527" \
+  -d "money=0.90" \
+  -d "reason=商品与描述不符" \
+  -d "user=分站账号" \
+  -d "pass=分站密码"</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-success"><strong>不填金额时</strong><br>省略 <code>money</code> 参数，或传 <code>money=0</code> / <code>money=</code>，均按订单金额全额申请；认证方式可换成 API KEY MD5 签名或 RSA 签名。</div>
+
+<h4>响应示例 - 申请成功</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "申请提交成功",
+  "time": 1753879200,
+  "data": {
+    "request_id": 128,
+    "order_id": 9527,
+    "money": 0.90,
+    "order_money": 1.00,
+    "status": 0,
+    "status_text": "待审核",
+    "msg": "退款申请已提交（申请 ¥0.90），等待管理员审核。管理员可自定义实际退款金额，通过后才会退回余额。"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<h4>响应示例 - 申请失败</h4>
+<pre><code class="language-json">{
+  "code": -1,
+  "msg": "当前站点未开启自助退款功能，请联系管理员",
+  "time": 1753879200
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<h4>响应示例 - 申请金额超过订单金额</h4>
+<pre><code class="language-json">{
+  "code": -5,
+  "msg": "申请退款金额不能超过订单金额（¥1）",
+  "time": 1753879200
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-warning"><strong>注意事项</strong><br>1. 同一订单不可重复提交退款申请<br>2. 申请提交后请使用 <code>refund_query</code> 接口查询审核进度<br>3. 管理员审核通过后，订单状态自动变为「已退款(4)」，金额退回余额<br>4. <code>money</code> 是<strong>申请金额</strong>，不是实际退款金额；管理员可在审核页自定义实退金额（上限仍为订单金额）<br>5. 返回的 <code>order_money</code> 为订单金额，即申请金额的上限<br>6. 审核时还可同时扣除下级分站利润、供应商利润，发卡商品可回库卡密</div>
+</div>
+
+<div class="section" id="api-refund-query">
+<h2>退款查询 <span class="badge badge-auth">需认证</span></h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=refund_query</div>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>id</td><td>int</td><td class="required">是</td><td>订单ID</td></tr>
+<tr><td colspan="4" style="background:#f8f9fa;"><strong>认证参数（三选一）</strong></td></tr>
+<tr><td>user + pass</td><td>string</td><td class="required">是</td><td>分站登录账号和密码</td></tr>
+<tr><td>apikey + timestamp + sign</td><td>string</td><td class="required">是</td><td>MD5签名认证参数</td></tr>
+<tr><td>zid + timestamp + nonce + sign_type=RSA + sign</td><td>string</td><td class="required">是</td><td>RSA签名认证参数（V2.0）</td></tr>
+</table>
+</div>
+
+<h4>响应示例 - 有待审核申请</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "查询成功",
+  "time": 1753879200,
+  "data": {
+    "has_request": true,
+    "request_id": 128,
+    "order_id": 9527,
+    "money": 0.90,
+    "apply_money": 0.90,
+    "order_money": 1.00,
+    "status": 0,
+    "status_text": "待审核",
+    "reason": "下单信息填错了",
+    "admin_remark": "",
+    "created_at": "2025-07-30 12:00:00",
+    "updated_at": "2025-07-30 12:00:00"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<h4>响应示例 - 已通过</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "查询成功",
+  "time": 1753879200,
+  "data": {
+    "has_request": true,
+    "request_id": 128,
+    "order_id": 9527,
+    "money": 0.90,
+    "apply_money": 0.90,
+    "order_money": 1.00,
+    "status": 1,
+    "status_text": "已通过",
+    "reason": "下单信息填错了",
+    "admin_remark": "管理员同意退款",
+    "created_at": "2025-07-30 12:00:00",
+    "updated_at": "2025-07-30 14:30:00"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<h4>响应示例 - 无申请记录</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "查询成功",
+  "time": 1753879200,
+  "data": {
+    "has_request": false,
+    "msg": "该订单暂无退款申请记录"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<div class="alert alert-info"><strong>状态说明</strong><br><code>status=0</code> 待审核 | <code>status=1</code> 已通过（金额已退余额） | <code>status=2</code> 已拒绝</div>
+<div class="alert alert-info"><strong>金额字段说明</strong><br><code>money</code> / <code>apply_money</code> = 用户申请退款金额；<code>order_money</code> = 订单金额（申请上限）。<br>管理员审核时可自定义实际退款金额，因此<strong>已通过不等于按申请金额全额退</strong>；实际退款金额、分站/供应商利润扣除明细请到后台「退款审核管理」查看。</div>
+</div>
+
+<div class="section" id="api-token">
+<h2>Token生成 <span class="badge badge-public">公开</span></h2>
+<div class="endpoint"><span class="method get">GET</span>/api/index.php?act=token&key={key}</div>
+<h4>说明</h4>
+<p>用于APP或特定场景生成临时Token，配合全局密钥使用。</p>
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>key</td><td>string</td><td class="required">是</td><td>全局密钥（固定格式：md5("APP" + 域名 + "KEY")）</td></tr>
+</table>
+</div>
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "token": "加密后的Token字符串",
+    "time": 1785200000
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<div class="alert alert-warning"><strong>注意</strong><br>此接口主要用于内部系统间通信，普通第三方对接无需调用。</div>
+<div class="alert alert-danger"><strong>安全提醒</strong><br>1. Token 包含敏感权限信息，生成后请妥善保管，切勿泄露给第三方<br>2. Token 有效期较短，过期后需重新生成<br>3. 建议在服务端生成 Token，禁止在客户端直接调用此接口<br>4. 发现 Token 泄露应立即在后台重置全局密钥</div>
+</div>
+
+<div class="section" id="api-rsainfo">
+<h1>RSA密钥管理 <span class="badge badge-auth">需认证</span></h1>
+<p>RSA密钥管理接口用于生成、重置和查询商户的RSA密钥对，支持高安全级别的API对接。</p>
+<h2>获取/生成RSA密钥对</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=rsainfo</div>
+<h4>说明</h4>
+<p>首次调用会自动生成2048位RSA密钥对，私钥仅显示一次，请务必保存。后续调用仅返回公钥信息，不再暴露私钥。</p>
+<h4>认证参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>认证方式</th><th>参数</th><th>说明</th></tr>
+<tr><td>账号密码</td><td>user, pass</td><td>分站账号密码</td></tr>
+<tr><td>MD5签名</td><td>apikey, timestamp, sign</td><td>API KEY + 时间戳 + MD5签名</td></tr>
+</table>
+</div>
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>zid</td><td>int</td><td>商户ID</td></tr>
+<tr><td>merchant_public_key</td><td>string</td><td>商户公钥（Base64编码）</td></tr>
+<tr><td>merchant_private_key</td><td>string|null</td><td>商户私钥（仅首次生成时返回）</td></tr>
+<tr><td>key_fingerprint</td><td>string</td><td>公钥指纹（SHA256前16位）</td></tr>
+<tr><td>status</td><td>int</td><td>密钥状态 0=禁用 1=启用</td></tr>
+<tr><td>use_count</td><td>int</td><td>使用次数</td></tr>
+<tr><td>private_key_shown</td><td>int</td><td>私钥是否已展示过</td></tr>
+<tr><td>created_at</td><td>string</td><td>创建时间</td></tr>
+<tr><td>updated_at</td><td>string</td><td>更新时间</td></tr>
+</table>
+</div>
+<h4>响应示例 - 首次生成</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "RSA密钥对已自动生成",
+  "time": 1785200000,
+  "data": {
+    "zid": 2,
+    "merchant_public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...",
+    "merchant_private_key": "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC...",
+    "key_fingerprint": "a1b2c3d4e5f6g7h8",
+    "private_key_shown": 0,
+    "warning": "【重要】商户私钥仅在生成时显示一次，请立即保存！"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<h2>重置RSA密钥对</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=rsareset</div>
+<h4>说明</h4>
+<p>重置后会生成新的密钥对，旧私钥立即失效。新私钥仅在重置后首次调用时返回。</p>
+<h4>认证参数</h4>
+<p>同 rsainfo 接口（user+pass 或 apikey+sign）</p>
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "重置成功",
+  "time": 1785200000,
+  "data": {
+    "zid": 2,
+    "merchant_public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...",
+    "merchant_private_key": "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC...",
+    "key_fingerprint": "x1y2z3a4b5c6d7e8",
+    "warning": "【重要】RSA密钥对已重置！新私钥仅显示一次，旧私钥立即失效。"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<h2>查询RSA密钥状态</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=rsastatus</div>
+<h4>说明</h4>
+<p>安全查询接口，不返回任何密钥内容，仅返回状态和使用统计信息。</p>
+<h4>认证参数</h4>
+<p>同 rsainfo 接口</p>
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>zid</td><td>int</td><td>商户ID</td></tr>
+<tr><td>status</td><td>int</td><td>密钥状态 0=禁用 1=启用</td></tr>
+<tr><td>key_fingerprint</td><td>string</td><td>公钥指纹</td></tr>
+<tr><td>use_count</td><td>int</td><td>累计使用次数</td></tr>
+<tr><td>last_used_at</td><td>string</td><td>最后使用时间</td></tr>
+<tr><td>days_since_use</td><td>int</td><td>距离上次使用的天数</td></tr>
+<tr><td>created_at</td><td>string</td><td>创建时间</td></tr>
+<tr><td>updated_at</td><td>string</td><td>更新时间</td></tr>
+</table>
+</div>
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "zid": 2,
+    "status": 1,
+    "key_fingerprint": "a1b2c3d4e5f6g7h8",
+    "use_count": 15,
+    "last_used_at": "2026-07-28 14:30:00",
+    "days_since_use": 0,
+    "created_at": "2026-07-01 10:00:00",
+    "updated_at": "2026-07-28 14:30:00"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<div class="alert alert-danger"><strong>安全提醒</strong><br>1. 私钥仅生成/重置时显示一次，请务必妥善保存<br>2. 私钥泄露将导致账户被盗用，建议每 90 天主动更换一次<br>3. 私钥在服务端使用 AES-256-CBC 加密存储<br>4. 切勿将私钥硬编码在代码中、提交到 Git 仓库或发送给他人<br>5. RSA 签名请求中的 timestamp 与服务器时间差不得超过 5 分钟，防止重放攻击</div>
+</div>
+
+<div class="section" id="api-keylist">
+<h1>API KEY管理 <span class="badge badge-auth">需认证</span></h1>
+<p>API KEY管理接口用于创建、查询、删除和启停用API密钥，支持MD5签名认证方式。</p>
+<h2>API KEY列表</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=keylist</div>
+<h4>认证参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>认证方式</th><th>参数</th><th>说明</th></tr>
+<tr><td>账号密码</td><td>user, pass</td><td>分站账号密码</td></tr>
+<tr><td>MD5签名</td><td>apikey, timestamp, sign</td><td>已有API KEY + 时间戳 + MD5签名</td></tr>
+<tr><td>RSA签名</td><td>zid, timestamp, nonce, sign_type=RSA, sign</td><td>商户ID + 时间戳 + RSA签名</td></tr>
+</table>
+</div>
+<h4>响应字段</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>list</td><td>array</td><td>API KEY列表</td></tr>
+<tr><td>list[].id</td><td>int</td><td>KEY ID</td></tr>
+<tr><td>list[].name</td><td>string</td><td>KEY名称</td></tr>
+<tr><td>list[].apikey</td><td>string</td><td>API KEY值</td></tr>
+<tr><td>list[].ip_whitelist</td><td>string</td><td>IP白名单（逗号分隔）</td></tr>
+<tr><td>list[].status</td><td>int</td><td>状态 0=禁用 1=启用</td></tr>
+<tr><td>list[].use_count</td><td>int</td><td>使用次数</td></tr>
+<tr><td>list[].created_at</td><td>string</td><td>创建时间</td></tr>
+<tr><td>list[].last_used_at</td><td>string</td><td>最后使用时间</td></tr>
+<tr><td>max_keys</td><td>int</td><td>最大允许创建数量</td></tr>
+<tr><td>count</td><td>int</td><td>当前已有数量</td></tr>
+</table>
+</div>
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "list": [
+      {
+        "id": 1,
+        "name": "主站对接",
+        "apikey": "XJ_A1B2C3D4E5F6_7890",
+        "ip_whitelist": "1.2.3.4,5.6.7.8",
+        "status": 1,
+        "use_count": 1280,
+        "created_at": "2026-07-01 10:00:00",
+        "last_used_at": "2026-07-28 15:00:00"
+      }
+    ],
+    "max_keys": 5,
+    "count": 1
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<h2>创建API KEY</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=keycreate</div>
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>name</td><td>string</td><td>否</td><td>KEY名称，默认"API KEY"</td></tr>
+<tr><td>ip_whitelist</td><td>string</td><td>否</td><td>IP白名单，逗号分隔，留空则不限制</td></tr>
+<tr><td colspan="4" style="background:#f8f9fa;"><strong>认证参数（三选一）</strong></td></tr>
+<tr><td>user + pass</td><td>string</td><td class="required">是</td><td>分站账号密码</td></tr>
+<tr><td>apikey + timestamp + sign</td><td>string</td><td class="required">是</td><td>已有API KEY + 时间戳 + MD5签名</td></tr>
+<tr><td>zid + timestamp + nonce + sign_type=RSA + sign</td><td>string</td><td class="required">是</td><td>商户ID + 时间戳 + RSA签名</td></tr>
+</table>
+</div>
+<h4>响应示例 - 创建成功</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "创建成功",
+  "time": 1785200000,
+  "data": {
+    "id": 2,
+    "apikey": "XJ_X1Y2Z3A4B5C6_1234",
+    "secret": "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6",
+    "warning": "【重要】Secret 仅在创建时显示一次，请立即保存！"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<div class="alert alert-danger"><strong>重要</strong><br>Secret 仅在创建时显示一次，请务必立即保存。丢失后只能删除重新创建。</div>
+<h2>删除API KEY</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=keydelete&id={id}</div>
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>id</td><td>int</td><td class="required">是</td><td>要删除的KEY ID</td></tr>
+<tr><td colspan="4" style="background:#f8f9fa;"><strong>认证参数（三选一）</strong></td></tr>
+<tr><td>user + pass</td><td>string</td><td class="required">是</td><td>分站账号密码</td></tr>
+<tr><td>apikey + timestamp + sign</td><td>string</td><td class="required">是</td><td>MD5签名认证</td></tr>
+<tr><td>zid + timestamp + nonce + sign_type=RSA + sign</td><td>string</td><td class="required">是</td><td>RSA签名认证</td></tr>
+</table>
+</div>
+<h2>禁用API KEY</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=keydisable&id={id}</div>
+<h4>请求参数</h4>
+<p>同 keydelete 接口</p>
+<h2>启用API KEY</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=keyenable&id={id}</div>
+<h4>请求参数</h4>
+<p>同 keydelete 接口</p>
+<div class="alert alert-info"><strong>使用限制</strong><br>每个分站最多可创建 5 个 API KEY，可在后台配置调整。</div>
+<div class="alert alert-danger"><strong>安全最佳实践</strong><br>1. <strong>最小权限原则</strong>：为不同业务场景创建独立 KEY<br>2. <strong>IP 白名单</strong>：强烈建议为生产环境 KEY 绑定服务器 IP 白名单<br>3. <strong>定期轮换</strong>：建议每 90 天轮换一次 API KEY<br>4. <strong>环境隔离</strong>：开发、测试、生产环境应使用不同的 KEY<br>5. <strong>安全存储</strong>：切勿将 KEY 硬编码在代码中<br>6. <strong>监控告警</strong>：关注异常调用模式，发现异常立即禁用<br>7. <strong>应急响应</strong>：怀疑泄露时立即禁用 → 创建新 KEY → 更新所有使用方 → 删除旧 KEY<br>8. <strong>Secret 保护</strong>：Secret 仅在创建时显示一次，丢失后只能删除重建</div>
+</div>
+
+<div class="section" id="api-transfer">
+<h1>余额转账 <span class="badge badge-auth">需认证</span></h1>
+<p>余额转账接口用于将分站余额转账给其他用户，支持通过 ZID 转账。转账功能是否开启跟随后台管理 <code>/admin/transfer_config.php</code> 设置。</p>
+<h2>转账接口</h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=transfer</div>
+<h4>说明</h4>
+<p>将当前认证用户的余额转账给目标用户。转账会扣除手续费，手续费率和限额由后台配置决定。</p>
+<h4>认证参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>认证方式</th><th>参数</th><th>说明</th></tr>
+<tr><td>账号密码</td><td>user, pass</td><td>分站账号密码</td></tr>
+<tr><td>MD5签名</td><td>apikey, timestamp, sign</td><td>API KEY + 时间戳 + MD5签名</td></tr>
+<tr><td>RSA签名</td><td>zid, timestamp, nonce, sign_type=RSA, sign</td><td>商户ID + 时间戳 + RSA签名</td></tr>
+</table>
+</div>
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>targetId</td><td>int</td><td class="required">是</td><td>目标用户ZID</td></tr>
+<tr><td>amount</td><td>float</td><td class="required">是</td><td>转账金额（元）</td></tr>
+<tr><td>payPassword</td><td>string</td><td class="required">是</td><td>登录密码（用于安全验证）</td></tr>
+<tr><td>memo</td><td>string</td><td>否</td><td>转账备注，最多50字</td></tr>
+</table>
+</div>
+<h4>响应示例 - 转账成功</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "amount": 100.00,
+    "fee": 2.00,
+    "target_user": "target_user"
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<h4>响应示例 - 转账失败</h4>
+<pre><code class="language-json">{
+  "code": -1,
+  "msg": "余额不足，需支付：102.00 元",
+  "time": 1785200000
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+<h4>错误码说明</h4>
+<div class="table-wrap">
+<table>
+<tr><th>错误码</th><th>说明</th></tr>
+<tr><td>-1</td><td>转账功能已关闭 / 参数错误 / 余额不足 / 密码错误 / 目标用户不存在 / 日限额超限</td></tr>
+</table>
+</div>
+<div class="alert alert-warning"><strong>注意</strong><br>1. 转账功能是否开启由后台 <code>transfer_config.php</code> 控制<br>2. 转账会扣除手续费，实际扣款 = 转账金额 + 手续费<br>3. 单笔转账有最低和最高限额限制<br>4. 每日转账有总额限制</div>
+<div class="alert alert-danger"><strong>安全提醒</strong><br>1. 转账操作不可逆，请务必确认目标用户ZID正确<br>2. 建议转账前通过其他接口查询目标用户信息<br>3. 大额转账建议分多笔进行<br>4. 密码传输建议使用 HTTPS</div>
+</div>
+
+<div class="section" id="api-clone">
+<h2>数据克隆 <span class="badge badge-admin">全局密钥</span></h2>
+<div class="endpoint"><span class="method post">POST</span>/api/index.php?act=clone&key={key}</div>
+
+<h4>说明</h4>
+<p>用于同系统之间批量同步商品分类、商品、价格规则、对接站点等数据。需要全局克隆密钥。</p>
+
+<h4>请求参数</h4>
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+<tr><td>key</td><td>string</td><td class="required">是</td><td>全局克隆密钥（后台API配置页获取）</td></tr>
+</table>
+</div>
+
+<div class="alert alert-danger"><strong>安全提醒</strong><br>克隆密钥具有读取全站商品数据的权限，请勿泄露给第三方。</div>
+
+<h4>响应字段说明</h4>
+<div class="table-wrap">
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>class</td><td>array</td><td>商品分类列表，字段同「分类列表」接口</td></tr>
+<tr><td>tools</td><td>array</td><td>商品列表，字段同「商品列表」接口</td></tr>
+<tr><td>shequ</td><td>array</td><td>对接站点列表</td></tr>
+<tr><td>price</td><td>array</td><td>分站价格规则</td></tr>
+</table>
+</div>
+
+<h4>响应示例</h4>
+<pre><code class="language-json">{
+  "code": 1,
+  "msg": "请求成功",
+  "time": 1785200000,
+  "data": {
+    "class": [
+      {"cid": 1, "zid": 1, "pid": 0, "name": "QQ业务", "sort": 1, "active": 1}
+    ],
+    "tools": [
+      {"tid": 1, "cid": 1, "name": "QQ名片赞1000", "price": 0.10, "isfaka": 0}
+    ],
+    "shequ": [
+      {"id": 1, "name": "对接站点A", "url": "http://..."}
+    ],
+    "price": [
+      {"tid": 1, "zid": 2, "price": 0.15}
+    ]
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="error-code">
+<h1>错误码速查</h1>
+
+<div class="table-wrap">
+<table>
+<tr><th>错误码</th><th>说明</th><th>处理建议</th></tr>
+<tr><td><code>1</code></td><td>请求成功</td><td>正常</td></tr>
+<tr><td><code>-1</code></td><td>请求失败 / 业务错误</td><td>检查业务参数是否正确</td></tr>
+<tr><td><code>-2</code></td><td>数据库操作失败</td><td>联系管理员检查数据库</td></tr>
+<tr><td><code>-3</code></td><td>服务器内部错误</td><td>联系管理员检查服务器日志</td></tr>
+<tr><td><code>-4</code></td><td>认证失败</td><td>检查认证参数</td></tr>
+<tr><td><code>-5</code></td><td>缺少必要参数</td><td>对照文档检查必填参数是否完整</td></tr>
+<tr><td><code>-6</code></td><td>账号不存在</td><td>检查 user 参数是否正确</td></tr>
+<tr><td><code>-7</code></td><td>账号被封禁</td><td>联系管理员解封</td></tr>
+<tr><td><code>429</code></td><td>请求频率超限</td><td>降低请求频率或联系管理员调整限额</td></tr>
+</table>
+</div>
+
+<h3>认证相关错误</h3>
+<div class="table-wrap">
+<table>
+<tr><th>错误信息</th><th>原因</th><th>解决方案</th></tr>
+<tr><td>API密钥不存在</td><td>apikey 错误或已删除</td><td>检查 apikey 是否正确，或重新创建</td></tr>
+<tr><td>API密钥已被禁用</td><td>KEY 被管理员禁用</td><td>在后台启用该 KEY</td></tr>
+<tr><td>当前IP不在白名单内</td><td>请求IP不在白名单中</td><td>在后台添加当前IP到白名单</td></tr>
+<tr><td>MD5签名错误</td><td>签名算法不正确</td><td>检查 md5(apikey+timestamp+secret) 是否正确</td></tr>
+<tr><td>请求已过期</td><td>时间戳与服务器时间差>300秒</td><td>校准本地时间</td></tr>
+<tr><td>该商户未配置RSA密钥</td><td>未调用 rsainfo 生成密钥对</td><td>先调用 rsainfo 接口生成密钥</td></tr>
+<tr><td>RSA签名验证失败</td><td>签名与数据不匹配</td><td>检查待签名字符串拼接方式</td></tr>
+<tr><td>商户公钥格式错误</td><td>公钥内容损坏或格式不对</td><td>重置 RSA 密钥对</td></tr>
+</table>
+</div>
+</div>
+
+<div class="section" id="sdk">
+<h1>SDK与示例</h1>
+
+<h2>PHP完整SDK</h2>
+<pre><code class="language-php">&lt;?php
+class XiaojieAPI {
+    private $apiUrl, $apikey, $secret, $zid, $privateKey;
+    private $authType = 'md5';
+
+    public function __construct($apiUrl, $config = []) {
+        $this->apiUrl = rtrim($apiUrl, '/');
+        if (isset($config['apikey'])) {
+            $this->apikey = $config['apikey'];
+            $this->secret = $config['secret'];
+            $this->authType = 'md5';
+        } elseif (isset($config['zid'])) {
+            $this->zid = $config['zid'];
+            $this->privateKey = $config['private_key'];
+            $this->authType = 'rsa';
+        } elseif (isset($config['user'])) {
+            $this->user = $config['user'];
+            $this->pass = $config['pass'];
+            $this->authType = 'userpass';
+        }
+    }
+
+    public function request($act, $params = []) {
+        $params['act'] = $act;
+        if ($this->authType === 'md5') {
+            $params['apikey'] = $this->apikey;
+            $params['timestamp'] = time();
+            $params['sign'] = md5($this->apikey . $params['timestamp'] . $this->secret);
+        } elseif ($this->authType === 'rsa') {
+            $params['zid'] = $this->zid;
+            $params['timestamp'] = time();
+            $params['sign_type'] = 'RSA';
+            ksort($params);
+            $str = ''; foreach ($params as $k => $v) { if (is_array($v)) continue; $str .= $k . '=' . $v . '&'; }
+            $str = rtrim($str, '&');
+            $pem = "-----BEGIN PRIVATE KEY-----\n" . chunk_split($this->privateKey, 64, "\n") . "-----END PRIVATE KEY-----";
+            openssl_sign($str, $sig, $pem, OPENSSL_ALGO_SHA256);
+            $params['sign'] = base64_encode($sig);
+        } elseif ($this->authType === 'userpass') {
+            $params['user'] = $this->user;
+            $params['pass'] = $this->pass;
+        }
+        $ch = curl_init($this->apiUrl . '/api/index.php');
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
+        $res = curl_exec($ch); curl_close($ch);
+        return json_decode($res, true);
+    }
+
+    public function goodsList() { return $this->request('goodslist'); }
+    public function goodsDetails($tid) { return $this->request('goodsdetails', ['tid'=>$tid]); }
+    public function orders($tid = 0, $limit = 50) { return $this->request('orders', ['tid'=>$tid, 'limit'=>$limit]); }
+    public function searchOrder($id) { return $this->request('search', ['id'=>$id]); }
+    public function pay($tid, $input, $num = 1) { return $this->request('pay', ['tid'=>$tid, 'input'=>$input, 'num'=>$num]); }
+}
+
+// 使用示例 - MD5方式
+$api = new XiaojieAPI('http://您的域名', [
+    'apikey' => 'XJ_xxx',
+    'secret' => 'xxx'
+]);
+print_r($api->goodsList());
+?&gt;</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+
+<h2>Python SDK</h2>
+<pre><code class="language-python">import hashlib, time, requests
+
+class XiaojieAPI:
+    def __init__(self, api_url, **kwargs):
+        self.api_url = api_url.rstrip('/')
+        self.config = kwargs
+        self.auth_type = 'md5' if 'apikey' in kwargs else ('rsa' if 'zid' in kwargs else 'userpass')
+
+    def request(self, act, params=None):
+        if params is None: params = {}
+        params['act'] = act
+        if self.auth_type == 'md5':
+            params['apikey'] = self.config['apikey']
+            params['timestamp'] = int(time.time())
+            params['sign'] = hashlib.md5(f"{self.config['apikey']}{params['timestamp']}{self.config['secret']}".encode()).hexdigest()
+        elif self.auth_type == 'rsa':
+            import base64
+            from cryptography.hazmat.primitives import hashes, serialization
+            from cryptography.hazmat.primitives.asymmetric import padding
+            params['zid'] = self.config['zid']
+            params['timestamp'] = int(time.time())
+            params['sign_type'] = 'RSA'
+            sorted_params = dict(sorted(params.items()))
+            param_str = '&'.join([f"{k}={v}" for k, v in sorted_params.items()])
+            private_key = serialization.load_pem_private_key(
+                f"-----BEGIN PRIVATE KEY-----\n{self.config['private_key']}\n-----END PRIVATE KEY-----".encode(), password=None)
+            signature = private_key.sign(param_str.encode(), padding.PKCS1v15(), hashes.SHA256())
+            params['sign'] = base64.b64encode(signature).decode()
+        elif self.auth_type == 'userpass':
+            params['user'] = self.config['user']
+            params['pass'] = self.config['pass']
+        r = requests.post(f"{self.api_url}/api/index.php", data=params, timeout=30)
+        return r.json()
+
+# 使用示例
+api = XiaojieAPI("http://您的域名", apikey="XJ_xxx", secret="xxx")
+print(api.request('goodslist'))</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+</div>
+
+<div class="section" id="faq">
+<h1>常见问题</h1>
+
+<h3>Q: 为什么我的请求一直返回 "认证失败"？</h3>
+<p>A: 请按以下顺序排查：</p>
+<ol>
+<li>检查时间戳是否与服务器时间同步（差值不能超过300秒）</li>
+<li>检查 apikey 和 secret 是否正确（注意大小写）</li>
+<li>检查签名算法是否正确：md5(apikey + timestamp + secret)</li>
+<li>检查是否开启了对应的认证方式（后台API配置）</li>
+</ol>
+
+<h3>Q: RSA签名验证失败怎么办？</h3>
+<p>A: 常见问题及解决方案：</p>
+<ol>
+<li>确保已调用 rsainfo 接口生成密钥对</li>
+<li>私钥是 PKCS#8 格式（以 <code>-----BEGIN PRIVATE KEY-----</code> 开头）</li>
+<li>待签名字符串不要进行 URL 编码</li>
+<li>参数排序使用 ksort（按键名升序）</li>
+<li>sign 参数使用 Base64 编码</li>
+</ol>
+
+<h3>Q: 如何获取分站价格而不是主站价格？</h3>
+<p>A: 使用认证模式调用商品接口（携带 user+pass 或 apikey+sign），系统会自动返回分站专属价格。</p>
+
+<h3>Q: 下单时提示 "余额不足" 怎么办？</h3>
+<p>A: 余额下单使用分站账户余额扣款。请确保分站账户有足够余额，或先进行充值。</p>
+
+<h3>Q: 请求频率有限制吗？</h3>
+<p>A: 默认限制为 100 次/分钟。可在后台「API对接配置」中调整。超过限制将返回 429 状态码。</p>
+</div>
+
+</div>
+</div>
+
+<script>
+function toggleMenu() {
+    var btn = document.getElementById('menuBtn');
+    var nav = document.getElementById('mobileNav');
+    btn.classList.toggle('active');
+    nav.classList.toggle('active');
+}
+function closeMenu(e) {
+    if (e && e.target !== document.getElementById('mobileNav')) return;
+    document.getElementById('menuBtn').classList.remove('active');
+    document.getElementById('mobileNav').classList.remove('active');
+}
+function showSection(id, el) {
+    var secs = document.querySelectorAll('.section');
+    for (var i = 0; i < secs.length; i++) {
+        secs[i].classList.remove('active');
+    }
+    var mlinks = document.querySelectorAll('.mobile-nav-link');
+    for (var i = 0; i < mlinks.length; i++) {
+        mlinks[i].classList.remove('active');
+    }
+    var slinks = document.querySelectorAll('.sidebar-link');
+    for (var i = 0; i < slinks.length; i++) {
+        slinks[i].classList.remove('active');
+    }
+    var target = document.getElementById(id);
+    if (target) {
+        target.classList.add('active');
+    } else {
+        console.error('Section not found: ' + id);
+        var ov = document.getElementById('overview');
+        if (ov) ov.classList.add('active');
+    }
+    if (el) {
+        el.classList.add('active');
+    }
+    window.scrollTo(0, 0);
+    document.getElementById('mobileNav').classList.remove('active');
+    document.getElementById('menuBtn').classList.remove('active');
+}
+function switchTab(btn, id) {
+    var parent = btn.parentNode;
+    while (parent && !parent.classList.contains('tab-nav')) {
+        parent = parent.parentNode;
+    }
+    if (!parent) return;
+    var btns = parent.querySelectorAll('.tab-btn');
+    for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.remove('active');
+    }
+    btn.classList.add('active');
+    var tabs = document.querySelectorAll('.tab-content');
+    for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.remove('active');
+    }
+    var t = document.getElementById(id);
+    if (t) t.classList.add('active');
+}
+function copyCode(btn) {
+    var pre = btn.previousElementSibling;
+    var code = pre.querySelector('code') || pre;
+    var text = code.innerText || code.textContent;
+    function tip(msg, ok) {
+        var old = btn.innerText;
+        btn.innerText = msg;
+        btn.style.background = ok ? 'rgba(82,196,26,0.3)' : 'rgba(245,34,45,0.3)';
+        setTimeout(function() {
+            btn.innerText = old;
+            btn.style.background = '';
+        }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+            tip('已复制!', true);
+        }, function(err) {
+            tip('复制失败', false);
+        });
+    } else {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            var ok = document.execCommand('copy');
+            tip(ok ? '已复制!' : '复制失败', ok);
+        } catch (e) {
+            tip('复制失败', false);
+        }
+        document.body.removeChild(ta);
+    }
+}
+document.addEventListener('DOMContentLoaded', function() {
+    var ov = document.getElementById('overview');
+    if (ov && !document.querySelector('.section.active')) {
+        ov.classList.add('active');
+    }
+    var active = document.querySelector('.section.active');
+    if (active) {
+        var sid = active.id;
+        var links = document.querySelectorAll('.sidebar-link');
+        for (var i = 0; i < links.length; i++) {
+            links[i].classList.remove('active');
+            var oc = links[i].getAttribute('onclick') || '';
+            if (oc.indexOf("'" + sid + "'") !== -1) {
+                links[i].classList.add('active');
+            }
+        }
+    }
+    var hash = window.location.hash;
+    if (hash && hash.length > 1) {
+        var tid = hash.substring(1);
+        var t = document.getElementById(tid);
+        if (t && t.classList.contains('section')) {
+            var secs = document.querySelectorAll('.section');
+            for (var i = 0; i < secs.length; i++) {
+                secs[i].classList.remove('active');
+            }
+            t.classList.add('active');
+            var links = document.querySelectorAll('.sidebar-link');
+            for (var i = 0; i < links.length; i++) {
+                links[i].classList.remove('active');
+                var oc = links[i].getAttribute('onclick') || '';
+                if (oc.indexOf("'" + tid + "'") !== -1) {
+                    links[i].classList.add('active');
+                }
+            }
+            window.scrollTo(0, 0);
+        }
+    }
+    var lastW = window.innerWidth;
+    window.addEventListener('resize', function() {
+        var w = window.innerWidth;
+        if (lastW <= 768 && w > 768) {
+            document.getElementById('mobileNav').classList.remove('active');
+            document.getElementById('menuBtn').classList.remove('active');
+        }
+        lastW = w;
+    });
+});
+</script>
+</body>
+</html>
