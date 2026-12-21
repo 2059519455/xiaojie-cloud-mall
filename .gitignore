@@ -1,0 +1,54 @@
+# ===== 本地配置与密钥（禁止入库） =====
+config.php
+config/*.php
+!.gitkeep
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+
+# ===== 运行时缓存与日志 =====
+runtime/
+cache/
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+
+# ===== 用户上传与生成内容 =====
+uploads/
+upload/
+assets/localimg/
+assets/upload/
+userfiles/
+
+# ===== 安装后数据导出 =====
+*.sql
+!install/*.sql
+!install/**/*.sql
+database/*.sql
+
+# ===== 打包产物 =====
+*.zip
+*.tar.gz
+*.rar
+*.7z
+*.bak
+*.old
+
+# ===== IDE / 系统文件 =====
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Composer / 依赖（如后续引入） =====
+vendor/
+composer.lock
+node_modules/
