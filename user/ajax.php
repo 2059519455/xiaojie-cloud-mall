@@ -712,7 +712,8 @@ case 'uploadimg':
 		}
 		
 		// 严格检测真实图片类型（防止伪造）
-		$image_type = @exif_imagetype($tmp_name);
+		// 服务器未启用 exif 扩展，不能直接调用 exif_imagetype()，统一走 detect_image_type()
+		$image_type = detect_image_type($tmp_name);
 		$allowed_types = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP, IMAGETYPE_BMP];
 		if(!in_array($image_type, $allowed_types, true)) {
 			exit('{"code":-1,"msg":"只允许上传 JPG、PNG、GIF、WEBP、BMP 格式的真实图片"}');

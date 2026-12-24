@@ -65,6 +65,9 @@ class HubClient
                 'username' => $params['username'],
                 'station_id' => $d['station_id'],
                 'station_secret' => $d['station_secret'],
+                // 服务端注册账号凭据（附加配置里填的服务端账号 + 由其密码派生的校验密钥）
+                'portal_user' => isset($d['portal_user']) ? (string)$d['portal_user'] : $params['username'],
+                'portal_key' => isset($d['portal_key']) ? (string)$d['portal_key'] : '',
                 'domain' => $d['domain'],
                 'sitename' => $d['sitename'],
                 'bindtime' => date('Y-m-d H:i:s'),
@@ -87,6 +90,9 @@ class HubClient
             $c['username'] = $params['username'];
             $c['station_id'] = $res['data']['station_id'];
             $c['station_secret'] = $res['data']['station_secret'];
+            // 同步服务端注册账号凭据（密码变更后重新校验即可刷新）
+            $c['portal_user'] = isset($res['data']['portal_user']) ? (string)$res['data']['portal_user'] : $params['username'];
+            $c['portal_key'] = isset($res['data']['portal_key']) ? (string)$res['data']['portal_key'] : '';
             $c['domain'] = $res['data']['domain'];
             $c['sitename'] = $res['data']['sitename'];
             $this->saveCfg($c);

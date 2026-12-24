@@ -59,7 +59,25 @@ if ($my === 'view') {
     echo '<tr><th>联系方式</th><td>' . htmlspecialchars(isset($row['contact'])?$row['contact']:'') . '</td></tr>';
     echo '<tr><th>举报理由</th><td>' . htmlspecialchars($row['reason']) . '</td></tr>';
     echo '<tr><th>举报内容</th><td>' . nl2br(htmlspecialchars($row['content'])) . '</td></tr>';
-    echo '<tr><th>证据链接</th><td>' . (trim($row['evidence']) !== '' ? '<a href="' . htmlspecialchars($row['evidence']) . '" target="_blank">' . htmlspecialchars($row['evidence']) . '</a>' : '无') . '</td></tr>';
+    // 证据图片：站内相对路径转成可访问的完整地址，支持缩略图预览
+    $evRaw = trim((string)$row['evidence']);
+    $evHtml = '无';
+    if ($evRaw !== '') {
+        $evHtml = '<div style="display:flex;flex-wrap:wrap;gap:10px">';
+        foreach (explode(',', $evRaw) as $evOne) {
+            $evOne = trim($evOne);
+            if ($evOne === '') continue;
+            $evUrl = (preg_match('#^https?://#i', $evOne)) ? $evOne : '../' . ltrim($evOne, '/');
+            $evHtml .= '<div style="text-align:center">'
+                . '<a href="' . htmlspecialchars($evUrl, ENT_QUOTES, 'UTF-8') . '" target="_blank">'
+                . '<img src="' . htmlspecialchars($evUrl, ENT_QUOTES, 'UTF-8') . '" style="max-width:160px;max-height:160px;border:1px solid #ddd;border-radius:6px" onerror="this.style.display=\'none\'">'
+                . '</a>'
+                . '<div class="code" style="margin-top:4px;word-break:break-all;max-width:180px">' . htmlspecialchars($evOne, ENT_QUOTES, 'UTF-8') . '</div>'
+                . '</div>';
+        }
+        $evHtml .= '</div>';
+    }
+    echo '<tr><th>证据图片</th><td>' . $evHtml . '</td></tr>';
     echo '<tr><th>举报时间</th><td>' . htmlspecialchars($row['addtime']) . '</td></tr>';
     echo '<tr><th>当前状态</th><td>' . ($row['status'] == 0 ? '<span class="label label-warning">待处理</span>' : ($row['status'] == 1 ? '<span class="label label-success">已通过</span>' : '<span class="label label-default">已驳回</span>')) . '</td></tr>';
     if (intval($row['status']) !== 0) {

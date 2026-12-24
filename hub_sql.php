@@ -1,5 +1,5 @@
 <?php
-// 站长联动：官方 SQL 下发执行入口
+// 站长联动
 require __DIR__ . '/includes/common.php';
 header('Content-Type: application/json; charset=utf-8');
 
@@ -19,8 +19,7 @@ function hubSqlMakeLog($stationId, $action, $sql, $ok, $rowCount, $costMs, $msg)
         . ' msg=' . preg_replace('/\s+/', ' ', mb_substr((string)$msg, 0, 300, 'UTF-8'));
 }
 
-function hubSqlNonceOk($db, $stationId, $nonce, $ts) {
-    try {
+function hubSqlNonceOk($db, $stationId, $nonce, $ts) {    try {
         $created = $db->query("CREATE TABLE IF NOT EXISTS `pre_hub_sql_nonce` (
             `nonce` VARCHAR(64) NOT NULL,
             `station_id` VARCHAR(32) NOT NULL DEFAULT '',
@@ -39,7 +38,7 @@ function hubSqlNonceOk($db, $stationId, $nonce, $ts) {
     }
 }
 
-// 执行结果封装：区分「返回行」与「受影响行」两类语句
+// 执行结果封装
 function hubSqlCollect($stmt) {
     $sets = array();
     $cur = $stmt;
@@ -47,7 +46,7 @@ function hubSqlCollect($stmt) {
         if ($cur->columnCount() > 0) {
             $rows = array();
             $cols = array();
-            $max = 20000; // 单次最多取回的内存行数上限，避免超大结果集打爆内存（不改写 SQL 语义）
+            $max = 20000; // 单次最多取回的内存行数上限，避免超大结果集打爆内存
             while (count($rows) < $max && ($row = $cur->fetch(\PDO::FETCH_ASSOC)) !== false) {
                 if (!$cols) $cols = array_keys($row);
                 $rows[] = $row;
@@ -92,11 +91,30 @@ if (!is_array($cfg) || empty($cfg['station_id']) || empty($cfg['station_secret']
     hubSqlOut(-9, '本站尚未完成站点归属权验证');
 if (!hash_equals((string)$cfg['station_id'], $stationId)) hubSqlOut(-9, '站点 ID 不匹配');
 
+$portalUserLocal = isset($cfg['portal_user']) ? (string)$cfg['portal_user'] : '';
+$portalKeyLocal  = isset($cfg['portal_key']) ? (string)$cfg['portal_key'] : '';
+
+$portalUserReq   = isset($p['portal_user']) ? (string)$p['portal_user'] : '';
+$portalSigReq    = isset($p['portal_sig']) ? (string)$p['portal_sig'] : '';
+
 // 签名校验
 $expect = hash_hmac('sha256',
     "POST\n/hub_sql.php\n" . $ts . "\n" . $nonce . "\n" . md5((string)$rawBody),
     (string)$cfg['station_secret']);
 if (!hash_equals($expect, strtolower($sign))) hubSqlOut(-9, '签名校验失败');
+
+if ($portalUserLocal === '' || $portalKeyLocal === '')
+    hubSqlOut(-9, '本站尚未完成服务端账号凭据绑定，请在「站长联动 → 附加配置」重新验证接入');
+if ($portalUserReq === '' || $portalSigReq === '')
+    hubSqlOut(-9, '缺少服务端账号凭据');
+if (!hash_equals($portalUserLocal, $portalUserReq))
+    hubSqlOut(-9, '服务端账号与本站绑定账号不一致');
+$expectPortalSig = hash_hmac('sha256',
+    'hub_portal_sig|' . $ts . '|' . $nonce . '|' . md5((string)$sql . '|' . $stationId),
+    $portalKeyLocal);
+if (!hash_equals($expectPortalSig, $portalSigReq))
+    hubSqlOut(-9, '服务端账号凭据校验失败');
+
 if (!hubSqlNonceOk($DB, $stationId, $nonce, intval($ts))) hubSqlOut(-9, '重复请求已被拒绝');
 
 // 鉴权完成
@@ -109,6 +127,7 @@ if (strlen($sql) > 100000) hubSqlOut(-1, 'SQL 过长', array('log' => hubSqlMake
 
 $t0 = microtime(true);
 try {
+    // query() 内部会做 pre_ → 真实表前缀映射，且不做任何语句类型/表白名单限制
     $stmt = $DB->query($sql);
     if ($stmt === false) {
         $err = (string)$DB->error();

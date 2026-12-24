@@ -433,6 +433,25 @@ function getSetting($k, $force = false)
 
 
 
+/**
+ * 取图片真实类型（IMAGETYPE_* 常量）
+ * 服务器未启用 exif 扩展，exif_imagetype() 不可用（调用会致命错误），
+ * 这里统一用 getimagesize() 判定，失败返回 0。
+ */
+function detect_image_type($file)
+{
+	$file = (string)$file;
+	if ($file === '' || !is_file($file)) return 0;
+	if (function_exists('exif_imagetype')) {
+		$t = @exif_imagetype($file);
+		if ($t) return intval($t);
+	}
+	$info = @getimagesize($file);
+	if (is_array($info) && isset($info[2])) return intval($info[2]);
+	return 0;
+}
+
+
 function saveSetting($k, $v)
 
 {

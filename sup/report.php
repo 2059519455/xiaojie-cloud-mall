@@ -3,7 +3,6 @@
 require __DIR__ . '/bootstrap.php';
 
 use sup\Report;
-use sup\Auth;
 
 @header('Content-Type:text/html;charset=UTF-8');
 $sid = intval(isset($_GET['sid']) ? $_GET['sid'] : 0);
@@ -12,6 +11,13 @@ $title = '举报供货商';
 
 // 验证码场景：后台设置→验证场景→「供货商举报」开关 + 全局行为验证码类型。
 // 与全站共用 captcha_open / captcha_id / captcha_key；未开启行为验证时回落图形验证码。
+// 举报上传图片开关（后台「设置 → 供货商相关配置 → 举报上传图片」）
+$reportPicOn = isset($conf['sup_report_pic']) ? intval($conf['sup_report_pic']) : 1;
+
+// 登录检测：使用用户中心（会员）登录态，不做供货商登录检测
+$userLogged  = (isset($islogin2) && intval($islogin2) === 1 && !empty($userrow) && !empty($userrow['zid']));
+$loginUserZid = $userLogged ? intval($userrow['zid']) : 0;
+
 $_cap_type        = isset($conf['captcha_open']) ? intval($conf['captcha_open']) : 0;
 $_report_scene_on = isset($conf['captcha_open_report']) && intval($conf['captcha_open_report']) === 1;
 $use_behavior     = ($_report_scene_on && $_cap_type >= 1);
@@ -24,7 +30,7 @@ $msg = ''; $msgOk = false;
 if (isset($_POST['submit'])) {
     if (!$sup) { $msg = '供货商不存在'; }
     else {
-        $uid = Auth::isLogin() ? Auth::sid() : 0;
+        $uid = $loginUserZid; // 举报人：用户中心（会员）ZID，未登录为 0（游客）
         $reason = trim(strip_tags(daddslashes(isset($_POST['reason']) ? $_POST['reason'] : '')));
         $content = trim(strip_tags(daddslashes(isset($_POST['content']) ? $_POST['content'] : '')));
         $evidence = trim(strip_tags(daddslashes(isset($_POST['evidence']) ? $_POST['evidence'] : '')));
@@ -125,12 +131,20 @@ body{background:#f2f4f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
       <div class="f-label">详细描述</div>
       <textarea name="content" class="f-textarea" required placeholder="请描述具体情况（至少5个字），便于我们核实处理"></textarea>
       <div class="f-label">证据图片（选填，可直接上传或填地址）</div>
+      <?php if ($reportPicOn === 1): ?>
       <input type="file" id="evfile" accept="image/*" style="display:none" onchange="uploadEv()">
       <div class="vcode-row">
         <input type="text" id="evidence" name="evidence" class="f-input" placeholder="上传后自动填入，或手动填图片地址（多个用英文逗号分隔）">
         <button type="button" class="btn btn-default" onclick="$('#evfile').trigger('click')" style="white-space:nowrap"><i class="fa fa-upload"></i> 上传</button>
       </div>
       <div id="evPreview"></div>
+      <?php if (!$userLogged): ?>
+        <p class="tip" style="text-align:left;color:#e6a23c;margin-top:6px"><i class="fa fa-exclamation-circle"></i> 上传图片需先登录用户中心，不登录仍可手动填写图片地址。</p>
+      <?php endif; ?>
+      <?php else: ?>
+      <input type="text" id="evidence" name="evidence" class="f-input" placeholder="手动填图片地址（多个用英文逗号分隔）">
+      <p class="tip" style="text-align:left;color:#909399;margin-top:6px"><i class="fa fa-info-circle"></i> 当前未开启举报上传图片功能，请手动填写图片地址。</p>
+      <?php endif; ?>
       <div class="f-label">您的QQ号 <span style="color:#f56c6c">*</span></div>
       <input type="text" name="qq" class="f-input" placeholder="用于查询举报时的QQ号（5-12位数字）" required pattern="\d{5,12}">
       <div class="f-label">其他联系方式（选填）</div>
@@ -150,7 +164,10 @@ body{background:#f2f4f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
       <?php endif; ?>
       <button type="submit" name="submit" value="1" class="btn-submit">提交举报</button>
     </form>
-    <p class="tip">请勿恶意举报，虚假举报将被记录。我们会在 1-3 个工作日内处理。</p>
+    <p class="tip">请勿恶意举报，虚假举报将被记录。我们会在 1-3 个工作日内处理。<br>
+      <?php if ($userLogged): ?>当前举报人：用户中心会员（ZID: <?php echo $loginUserZid; ?>）
+      <?php else: ?>当前未登录用户中心，将以游客身份提交，可填写 QQ 号查询处理进度。<a href="../user/login.php" target="_blank" style="color:#409eff">登录用户中心</a><?php endif; ?>
+    </p>
   </div>
 
   <div class="card" id="queryBox" style="<?php echo !isset($_GET['q']) ? 'display:none' : ''; ?>">
@@ -185,7 +202,7 @@ function uploadEv(){
   var f=document.getElementById('evfile').files[0]; if(!f)return;
   var fd=new FormData(); fd.append('do','upload'); fd.append('type','report'); fd.append('file',f);
   var ii=layer.load(2);
-  jQuery.ajax({url:'ajax_user.php?act=uploadimg',data:fd,type:'POST',dataType:'json',processData:false,contentType:false,
+  jQuery.ajax({url:'ajax_report.php?act=upload',data:fd,type:'POST',dataType:'json',processData:false,contentType:false,
     success:function(d){ layer.close(ii); if(d.code==0){ var u=d.data.url; var el=document.getElementById('evidence'); var cur=el.value; el.value=cur?cur+','+u:u; document.getElementById('evPreview').innerHTML='<img class="ev-img" src="../'+u+'" style="max-width:100%;max-height:120px;border-radius:6px;margin-top:4px;cursor:pointer" onclick="window.open(\'../'+u+'\')">'; layer.msg('上传成功'); }else layer.alert(d.msg||'上传失败'); },
     error:function(){layer.close(ii);layer.msg('服务器错误');}
   });

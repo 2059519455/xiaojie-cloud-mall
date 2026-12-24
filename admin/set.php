@@ -200,8 +200,13 @@ if ($mod == "cleanbom") {
                                     </select></div>
                             </div>
                             <div class="form-group">
-                                <label class="col-sm-2 control-label">注册/登录通知</label>
-                                <div class="col-sm-10"><p class="form-control-static">供货商注册、登录等场景的短信/邮件开关已统一到 <a href="./notify.php">通知中心 → 场景矩阵</a> 配置，此处不再重复。</p></div>
+                                <label class="col-sm-2 control-label">举报上传图片</label>
+                                <div class="col-sm-10"><select class="form-control" name="sup_report_pic" default="<?php echo isset($conf['sup_report_pic']) ? intval($conf['sup_report_pic']) : 1; ?>">
+                                        <option value="0">关闭</option>
+                                        <option value="1">开启</option>
+                                    </select>
+                                    <p class="help-block">开启后，前台「举报供货商」页面可上传证据图片（需登录用户中心）；关闭后隐藏上传入口，仅允许手动填写图片地址。</p>
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-2 control-label">提现开关</label>
