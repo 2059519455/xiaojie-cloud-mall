@@ -60,7 +60,7 @@ if($my=='add')
 $domains=explode(',',$conf['fenzhan_domain']);
 $select='';
 foreach($domains as $domain){
-	$select.='<option value="'.$domain.'">'.$domain.'</option>';
+	$select.='<option value="'. $domain.'">'. $domain.'</option>';
 }
 echo '<div class="panel panel-default">
 <div class="panel-heading font-bold">添加一个分站</div>';
@@ -78,7 +78,7 @@ echo '<form action="./sitelist.php?my=add_submit" method="POST">
 <label>绑定域名:</label><br>
 <div class="input-group">
 <input type="text" class="form-control" name="qz" value="" placeholder="输入二级前缀" required>
-<div class="input-group-addon"><select name="domain">'.$select.'</select></div>
+<div class="input-group-addon"><select name="domain">'. $select.'</select></div>
 </div>
 </div>
 <div class="form-group">
@@ -100,7 +100,7 @@ echo '</div></div>';
 elseif($my=='edit')
 {
 $zid=intval($_GET['zid']);
-$row=$DB->getRow("SELECT * FROM pre_site WHERE zid='$zid' AND upzid='{$userrow['zid']}' AND power=1 LIMIT 1");
+$row=$DB->getRow("SELECT * FROM pre_site WHERE zid=:__cs0 AND upzid=:__cs1 AND power=1 LIMIT 1",array(':__cs0' => $zid,':__cs1' => $userrow['zid']));
 if(!$row)
 	showmsg('当前记录不存在！',3);
 echo '<div class="panel panel-default">
@@ -177,7 +177,7 @@ if($user==NULL or $pwd==NULL or $qz==NULL or $domain==NULL or $endtime==NULL){
 	showmsg('QQ格式不正确！');
 } elseif ($DB->getRow("SELECT zid FROM pre_site WHERE domain=:domain OR domain2=:domain LIMIT 1", [':domain'=>$domain]) || $qz=='www' || $domain==$_SERVER['HTTP_HOST'] || in_array($domain,explode(',',$conf['fenzhan_remain']))) {
 	showmsg('此前缀已被使用！');
-} elseif ($DB->getColumn("SELECT count(*) FROM pre_site WHERE upzid='{$userrow['zid']}' and addtime>'$thtime'")>20) {
+} elseif ($DB->getColumn("SELECT count(*) FROM pre_site WHERE upzid=:__cs0 and addtime>:__cs1",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime))>20) {
 	showmsg('你今天添加的分站较多，暂无法后台手动添加，请直接使用前台网址自助开通分站！',3);
 } else {
 if($conf['fenzhan_html']==1){
@@ -195,7 +195,7 @@ if($DB->exec($sql, $data)){
 elseif($my=='edit_submit')
 {
 $zid=intval($_GET['zid']);
-$rows=$DB->getRow("SELECT * FROM pre_site WHERE zid='$zid' AND upzid='{$userrow['zid']}' AND power=1 LIMIT 1");
+$rows=$DB->getRow("SELECT * FROM pre_site WHERE zid=:__cs0 AND upzid=:__cs1 AND power=1 LIMIT 1",array(':__cs0' => $zid,':__cs1' => $userrow['zid']));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 $domain2=trim(strtolower(htmlspecialchars(strip_tags(daddslashes($_POST['domain2'])))));
@@ -240,7 +240,7 @@ else
 elseif($my=='delete')
 {
 $zid=intval($_GET['zid']);
-$srow=$DB->getRow("SELECT * FROM pre_site WHERE zid='{$zid}' limit 1");
+$srow=$DB->getRow("SELECT * FROM pre_site WHERE zid=:__cs0 limit 1",array(':__cs0' => $zid));
 if($srow['rmb']>=1)showmsg('当前站点余额较多，无法删除',3);
 $sql="DELETE FROM pre_site WHERE zid='$zid' AND upzid='{$userrow['zid']}' AND power=1";
 if($DB->exec($sql)!==false)
@@ -251,15 +251,19 @@ else
 else
 {
 
-$numrows=$DB->getColumn("SELECT count(*) FROM pre_site WHERE upzid='{$userrow['zid']}' AND power=1");
+$numrows=$DB->getColumn("SELECT count(*) FROM pre_site WHERE upzid=:__cs0 AND power=1",array(':__cs0' => $userrow['zid']));
+$sqlParams = array();
 if(isset($_GET['zid'])){
 	$zid=intval($_GET['zid']);
-	$sql = " zid={$zid} AND upzid='{$userrow['zid']}' AND power=1";
+	$sql = " zid=:zid AND upzid=:upzid AND power=1";
+	$sqlParams = array(':zid'=>$zid, ':upzid'=>$userrow['zid']);
 }elseif(isset($_GET['kw'])){
-	$kw=daddslashes($_GET['kw']);
-	$sql = " (user='{$kw}' OR domain='{$kw}' OR qq='{$kw}' OR zid='{$kw}') AND upzid='{$userrow['zid']}' AND power=1";
+	$kw=$_GET['kw'];
+	$sql = " (user=:kw OR domain=:kw OR qq=:kw OR zid=:kw) AND upzid=:upzid AND power=1";
+	$sqlParams = array(':kw'=>$kw, ':upzid'=>$userrow['zid']);
 }else{
-	$sql = " upzid='{$userrow['zid']}' AND power=1";
+	$sql = " upzid=:upzid AND power=1";
+	$sqlParams = array(':upzid'=>$userrow['zid']);
 }
 $con='你共有 <b>'.$numrows.'</b> 个下级分站<br/>'.($conf['fenzhan_adds']==1?'<a href="./sitelist.php?my=add" class="btn btn-primary">添加分站</a>':null).'&nbsp;<a href="#" data-toggle="modal" data-target="#search" id="search" class="btn btn-success">搜索</a>';
 
@@ -278,7 +282,7 @@ $pages=ceil($numrows/$pagesize);
 $page=isset($_GET['page'])?intval($_GET['page']):1;
 $offset=$pagesize*($page - 1);
 
-$rs=$DB->query("SELECT * FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$pagesize");
+$rs=$DB->query("SELECT * FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$pagesize", $sqlParams);
 while($res = $rs->fetch())
 {
 $domains = $res['domain'];
@@ -287,7 +291,7 @@ if(!empty($res['domain3'])) $domains .= '<br/>'.$res['domain3'];
 if(!empty($res['domain4'])) $domains .= '<br/>'.$res['domain4'];
 if(!empty($res['domain5'])) $domains .= '<br/>'.$res['domain5'];
 if(!empty($res['domain6'])) $domains .= '<br/>'.$res['domain6'];
-echo '<tr><td><b>'.$res['zid'].'</b></td><td>'.$res['user'].'</td><td>'.$res['sitename'].'<br/>'.$res['qq'].'</td><td>'.$res['rmb'].'</td><td>'.$res['addtime'].'<br/>'.$res['endtime'].'</td><td>'.$domains.'</td><td><a href="./sitelist.php?my=edit&zid='.$res['zid'].'" class="btn btn-info btn-xs">编辑</a>&nbsp;<a href="./sitelist.php?my=delete&zid='.$res['zid'].'" class="btn btn-xs btn-danger" onclick="return confirm(\'你确实要删除此站点吗？\');">删除</a></td></tr>';
+echo '<tr><td><b>'.$res['zid'].'</b></td><td>'.$res['user'].'</td><td>'.$res['sitename'].'<br/>'.$res['qq'].'</td><td>'.$res['rmb'].'</td><td>'.$res['addtime'].'<br/>'.$res['endtime'].'</td><td>'. $domains.'</td><td><a href="./sitelist.php?my=edit&zid='.$res['zid'].'" class="btn btn-info btn-xs">编辑</a>&nbsp;<a href="./sitelist.php?my=delete&zid='.$res['zid'].'" class="btn btn-xs btn-danger" onclick="return confirm(\'你确实要删除此站点吗？\');">删除</a></td></tr>';
 }
 ?>
           </tbody>

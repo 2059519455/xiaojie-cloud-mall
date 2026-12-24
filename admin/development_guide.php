@@ -1,6 +1,5 @@
-<?php include '../common.php'; ?>
-<?php include './admin_config.php'; ?>
-<?php include './checklogin.php'; ?>
+<?php include '../includes/common.php'; ?>
+<?php if ($islogin != 1) exit("<script>window.location.href='./login.php';</script>"); ?>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -641,4 +640,3 @@ $user = $result->fetch_assoc();</code></pre>
     </script>
 </body>
 </html>
-<?php include '../foot.php'; ?>

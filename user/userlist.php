@@ -33,15 +33,19 @@ if($userrow['power']<1){
 $my=isset($_GET['my'])?$_GET['my']:null;
 
 
-$numrows=$DB->getColumn("SELECT count(*) FROM pre_site WHERE upzid='{$userrow['zid']}' AND power=0");
+$numrows=$DB->getColumn("SELECT count(*) FROM pre_site WHERE upzid=:__cs0 AND power=0",array(':__cs0' => $userrow['zid']));
+$sqlParams = array();
 if(isset($_GET['zid'])){
 	$zid=intval($_GET['zid']);
-	$sql = " zid={$zid} AND upzid='{$userrow['zid']}' AND power=0";
+	$sql = " zid=:zid AND upzid=:upzid AND power=0";
+	$sqlParams = array(':zid'=>$zid, ':upzid'=>$userrow['zid']);
 }elseif(isset($_GET['kw'])){
-	$kw=daddslashes($_GET['kw']);
-	$sql = " (user='{$kw}' OR qq='{$kw}' OR zid='{$kw}') AND upzid='{$userrow['zid']}' AND power=0";
+	$kw=$_GET['kw'];
+	$sql = " (user=:kw OR qq=:kw OR zid=:kw) AND upzid=:upzid AND power=0";
+	$sqlParams = array(':kw'=>$kw, ':upzid'=>$userrow['zid']);
 }else{
-	$sql = " upzid='{$userrow['zid']}' AND power=0";
+	$sql = " upzid=:upzid AND power=0";
+	$sqlParams = array(':upzid'=>$userrow['zid']);
 }
 $con='你共有 <b>'.$numrows.'</b> 个下级用户<br/><a href="#" data-toggle="modal" data-target="#search" id="search" class="btn btn-success">搜索</a>';
 
@@ -60,7 +64,7 @@ $pages=ceil($numrows/$pagesize);
 $page=isset($_GET['page'])?intval($_GET['page']):1;
 $offset=$pagesize*($page - 1);
 
-$rs=$DB->query("SELECT * FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$pagesize");
+$rs=$DB->query("SELECT * FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$pagesize", $sqlParams);
 while($res = $rs->fetch())
 {
 echo '<tr><td><b>'.$res['zid'].'</b></td><td>'.$res['user'].'</td><td>'.$res['qq'].'</td><td>'.$res['rmb'].'</td><td>'.$res['addtime'].'</td><td><a href="./userlist.php?my=edit&zid='.$res['zid'].'" class="btn btn-info btn-xs" disabled>编辑</a>&nbsp;<a href="./userlist.php?my=delete&zid='.$res['zid'].'" class="btn btn-xs btn-danger" onclick="return confirm(\'你确实要删除此站点吗？\');" disabled>删除</a></td></tr>';

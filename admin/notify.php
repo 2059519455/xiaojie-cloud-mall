@@ -38,7 +38,10 @@ function save_notify_settings($scenes)
     // —— 场景 × 通道 ——
     foreach ($scenes as $scene => $def) {
         foreach (array('sms', 'mail', 'msg') as $ch) {
-            saveSetting('notify_' . $scene . '_' . $ch, isset($_POST['n_' . $scene . '_' . $ch]) ? 1 : 0);
+            $v = isset($_POST['n_' . $scene . '_' . $ch]) ? 1 : 0;
+            // 站内信锁定场景：无论是否勾选，一律强制关闭（防止后台误开）
+            if ($ch === 'msg' && \lib\NotifyCenter::msgChannelLocked($scene)) $v = 0;
+            saveSetting('notify_' . $scene . '_' . $ch, $v);
         }
     }
     $CACHE->update();
@@ -247,7 +250,11 @@ $yn = array('0' => '关闭', '1' => '开启');
                 $key = 'notify_' . $scene . '_' . $ch;
                 if (array_key_exists($key, $conf)) $on = !empty($conf[$key]); else $on = !empty($def[$ch]);
               ?>
+              <?php if ($ch === 'msg' && \lib\NotifyCenter::msgChannelLocked($scene)): ?>
+              <td style="text-align:center" title="该场景站内信已按系统策略锁定，不可开启"><input type="checkbox" disabled checked><input type="hidden" name="n_<?php echo $scene; ?>_msg" value="0"><span class="text-muted" style="font-size:10px">锁</span></td>
+              <?php else: ?>
               <td style="text-align:center"><input type="checkbox" name="n_<?php echo $scene; ?>_<?php echo $ch; ?>" value="1" <?php echo $on ? 'checked' : ''; ?>></td>
+              <?php endif; ?>
               <?php endforeach; ?>
               <td class="nc-desc" style="color:#666"><?php echo htmlspecialchars($def['desc']); ?> <span class="label label-default" style="font-size:10px"><?php $to=$def['to']; echo $to=='admin'?'管理员':($to=='supplier'?'供货商':'用户'); ?></span></td>
             </tr>

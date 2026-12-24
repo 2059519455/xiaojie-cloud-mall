@@ -1258,7 +1258,7 @@ CREATE TABLE IF NOT EXISTS `shua_local_images` (
 DROP TABLE IF EXISTS `shua_local_update_config`;
 CREATE TABLE IF NOT EXISTS `shua_local_update_config` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `current_ver` varchar(50) NOT NULL DEFAULT '1.0.11-stable2',
+  `current_ver` varchar(50) NOT NULL DEFAULT '1.0.11-stable3',
   `auto_upgrade` tinyint(1) NOT NULL DEFAULT '1' COMMENT '0=关闭 1=开启（仅常规版本）',
   `subscribe_channel` varchar(200) NOT NULL DEFAULT 'preview,beta,rc,stable' COMMENT '订阅通道，逗号分隔',
   `last_check_time` int(11) NOT NULL DEFAULT '0',

@@ -47,9 +47,9 @@ class Auth
         $token = authcode($row['sid'] . "\t" . $session, 'ENCODE', SYS_KEY);
         ob_clean(); // 清空缓冲，确保 setcookie 的 header 能正常发出（与主站登录逻辑一致）
         // expire<=0 表示会话 cookie（关闭浏览器即失效），供"不记住登录"的短信/邮箱登录使用
-        setcookie('sup_token', $token, $expire > 0 ? time() + $expire : 0, '/');
+        setcookie('sup_token', $token, $expire > 0 ? time() + $expire : 0, '/', '', false, true);
     }
-    public static function clearLoginCookie() { setcookie('sup_token', '', time() - 3600, '/'); }
+    public static function clearLoginCookie() { setcookie('sup_token', '', time() - 3600, '/', '', false, true); }
     public static function clearOauthSession()
     {
         foreach (array('Oauth_qq_type', 'Oauth_qq_openid', 'Oauth_qq_token', 'Oauth_qq_nickname', 'Oauth_qq_faceimg') as $k) unset($_SESSION[$k]);

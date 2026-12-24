@@ -407,7 +407,7 @@ elseif($_GET['do']=='daily'){ //每天执行一次
 		if($cron_lasttime != date("Ymd")){
 			$days = intval($conf['tixian_days']);
 			$maxdays = $days+5;
-			$rs=$DB->query("SELECT A.id,A.zid,A.point,A.status,B.rmb,B.rmbtc FROM pre_points A LEFT JOIN pre_site B ON A.zid=B.zid WHERE A.action='提成' AND A.status=0 AND TO_DAYS(NOW())-TO_DAYS(A.addtime)>={$days} AND TO_DAYS(NOW())-TO_DAYS(A.addtime)<={$maxdays}");
+			$rs=$DB->query("SELECT A.id,A.zid,A.point,A.status,B.rmb,B.rmbtc FROM pre_points A LEFT JOIN pre_site B ON A.zid=B.zid WHERE A.action='提成' AND A.status=0 AND TO_DAYS(NOW())-TO_DAYS(A.addtime)>=:__cs0 AND TO_DAYS(NOW())-TO_DAYS(A.addtime)<=:__cs1",array(':__cs0' => $days,':__cs1' => $maxdays));
 			$c=0;
 			while($row = $rs->fetch()){
 				if($row['rmb']-$row['rmbtc']>$row['point']){
@@ -489,9 +489,9 @@ elseif($_GET['do']=='updatestatus'){ //订单状态监控
 				$out_trade_no = $row['out_trade_no'];
 				$srow=$DB->getRow("SELECT * FROM pre_pay WHERE trade_no=:trade_no LIMIT 1", [':trade_no' => $out_trade_no]);
 				if($srow && $srow['status']==0){
-					// 乐观锁：仅当status=0才更新，防并发
-					$updated = $DB->exec("UPDATE `pre_pay` SET `status`='1',`endtime`=:date,`api_trade_no`=:api_trade_no WHERE `trade_no`=:trade_no AND `status`='0'", [':date' => $date, ':api_trade_no' => $api_trade_no, ':trade_no' => $out_trade_no]);
-					if($updated){
+					// 乐观锁：仅当status=0才更新，execRows 返回真实影响行数，抢到 1 行才发货
+					$updated = $DB->execRows("UPDATE `pre_pay` SET `status`='1',`endtime`=:date,`api_trade_no`=:api_trade_no WHERE `trade_no`=:trade_no AND `status`='0'", [':date' => $date, ':api_trade_no' => $api_trade_no, ':trade_no' => $out_trade_no]);
+					if($updated === 1){
 						// 重读订单获取最新状态
 						$srow = $DB->getRow("SELECT * FROM pre_pay WHERE trade_no=:trade_no LIMIT 1", [':trade_no' => $out_trade_no]);
 						if($srow) processOrder($srow);

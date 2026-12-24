@@ -1535,20 +1535,24 @@ class Coupon
         if (!$row || intval($row['status']) != self::STATUS_UNUSED) {
             return false;
         }
-        $ok = $this->DB->exec(
-            "UPDATE pre_user_coupons SET status=:status, use_time=:use_time, trade_no=:trade_no, orderid=:orderid WHERE ucid=:ucid",
+        // 并发修复：仅当状态仍为 UNUSED 时才能核销，防止并发下同一张券被多单重复使用
+        // exec() 带参数返回布尔值，必须用 execRows() 取受影响行数，否则 ===1 恒为 false
+        $ok = $this->DB->execRows(
+            "UPDATE pre_user_coupons SET status=:status, use_time=:use_time, trade_no=:trade_no, orderid=:orderid WHERE ucid=:ucid AND status=:expect",
             array(
                 ':status'   => self::STATUS_USED,
                 ':use_time' => date('Y-m-d H:i:s'),
                 ':trade_no' => $tradeNo,
                 ':orderid'  => intval($orderid),
                 ':ucid'     => $ucid,
+                ':expect'   => self::STATUS_UNUSED,
             )
         );
-        if ($ok) {
+        if ($ok === 1) {
             $this->addLog($row['cid'], $row['userid'], $row['zid'], 1, '订单使用：' . $tradeNo);
+            return true;
         }
-        return $ok ? true : false;
+        return false;
     }
 
         // 退回优惠券（订单退款/取消时调用）
@@ -1565,14 +1569,15 @@ class Coupon
         if (!$row || intval($row['status']) != self::STATUS_USED) {
             return false;
         }
-        $ok = $this->DB->exec(
-            "UPDATE pre_user_coupons SET status=:status, orderid=0, trade_no=NULL WHERE ucid=:ucid",
-            array(':status' => self::STATUS_REFUND, ':ucid' => $ucid)
+        // 带 status=USED 条件 + execRows，保证并发/重复退款幂等
+        $ok = $this->DB->execRows(
+            "UPDATE pre_user_coupons SET status=:status, orderid=0, trade_no=NULL WHERE ucid=:ucid AND status=:expect",
+            array(':status' => self::STATUS_REFUND, ':ucid' => $ucid, ':expect' => self::STATUS_USED)
         );
-        if ($ok) {
+        if ($ok === 1) {
             $this->addLog($row['cid'], $row['userid'], $row['zid'], 3, $reason);
         }
-        return $ok ? true : false;
+        return $ok === 1;
     }
 
         // 场景触发自动发券
@@ -1935,10 +1940,18 @@ class Coupon
                 return false;
             }
         }
-        // 下单完成：要求最低订单金额
-        if (intval($rule['scene']) == self::SCENE_ORDER && isset($params['min_amount'])) {
+        // 下单完成 / 首次充值：要求最低金额
+        if (in_array(intval($rule['scene']), array(self::SCENE_ORDER, self::SCENE_RECHARGE), true) && isset($params['min_amount'])) {
             $need = floatval($params['min_amount']);
             $has  = isset($context['amount']) ? floatval($context['amount']) : 0;
+            if ($need > 0 && $has < $need) {
+                return false;
+            }
+        }
+        // 推广链接：要求成功邀请人数
+        if (intval($rule['scene']) == self::SCENE_PROMOTE && isset($params['invite_num'])) {
+            $need = intval($params['invite_num']);
+            $has  = isset($context['invite_num']) ? intval($context['invite_num']) : 0;
             if ($need > 0 && $has < $need) {
                 return false;
             }

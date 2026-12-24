@@ -57,7 +57,7 @@ $price_obj = new \lib\Price($userrow['zid'],$userrow);
 if($my=='edit')
 {
 $tid=intval($_GET['tid']);
-$row=$DB->getRow("SELECT * FROM pre_tools WHERE tid='$tid' LIMIT 1");
+$row=$DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $tid));
 $price_obj->setToolInfo($tid,$row);
 // 获取之前的分类和关键词参数
 $prev_cid = isset($_GET['cid']) ? intval($_GET['cid']) : 0;
@@ -100,7 +100,7 @@ echo '<div class="form-group">
 </div>
 <div class="form-group">
 <label>是否上架:</label><br>
-<select class="form-control" name="del" default="'.$price_obj->getToolDel($tid).'"><option value="0">1_是</option><option value="1">0_否</option></select>
+<select class="form-control" name="del" default="'. $price_obj->getToolDel($tid).'"><option value="0">1_是</option><option value="1">0_否</option></select>
 </div>
 <input type="submit" class="btn btn-primary btn-block" value="确定修改"></form>
 </div>
@@ -116,7 +116,7 @@ for (i = 0; i < items.length; i++) {
 elseif($my=='edit_submit')
 {
 $tid=intval($_GET['tid']);
-$rows=$DB->getRow("SELECT * FROM pre_tools WHERE tid='$tid' LIMIT 1");
+$rows=$DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $tid));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 $price_obj->setToolInfo($tid,$rows);
@@ -164,7 +164,7 @@ else
 }
 elseif($my=='reset')
 {
-if($DB->exec("UPDATE pre_site SET price=NULL WHERE zid='{$userrow['zid']}'"))
+if($DB->exec("UPDATE pre_site SET price=NULL WHERE zid=:__cs0",array(':__cs0' => $userrow['zid'])))
 	showmsg('重置成功！<br/><br/><a href="./shoplist.php">>>返回商品列表</a>',1);
 else
 	showmsg('重置失败！数据库操作异常，请稍后重试',4);
@@ -173,19 +173,22 @@ else
 {
 // 处理分类和关键词搜索
 $cid = intval($_GET['cid']);
-$kw = isset($_GET['kw']) ? trim(daddslashes($_GET['kw'])) : '';
+$kw = isset($_GET['kw']) ? trim($_GET['kw']) : '';
 
-// 构建查询条件
+// 构建查询条件（参数化）
 $where = " active=1";
+$sqlParams = array();
 if($cid > 0) {
-	$where .= " AND cid='$cid'";
+	$where .= " AND cid=:cid";
+	$sqlParams[':cid'] = $cid;
 }
 if(!empty($kw)) {
-	$where .= " AND name LIKE '%$kw%'";
+	$where .= " AND name LIKE :kw";
+	$sqlParams[':kw'] = '%' . $kw . '%';
 }
 
 // 计算商品数量
-$numrows=$DB->getColumn("SELECT count(*) FROM pre_tools WHERE{$where}");
+$numrows=$DB->getColumn("SELECT count(*) FROM pre_tools WHERE{$where}", $sqlParams);
 
 // 构建链接参数
 $link = '';
@@ -234,7 +237,7 @@ $pages=ceil($numrows/$pagesize);
 $page=isset($_GET['page'])?intval($_GET['page']):1;
 $offset=$pagesize*($page - 1);
 
-$rs=$DB->query("SELECT * FROM pre_tools WHERE{$sql} ORDER BY sort ASC LIMIT $offset,$pagesize");
+$rs=$DB->query("SELECT * FROM pre_tools WHERE{$sql} ORDER BY sort ASC LIMIT $offset,$pagesize", $sqlParams);
 while($res = $rs->fetch())
 {
 	$price_obj->setToolInfo($res['tid'],$res);

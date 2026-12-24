@@ -19,7 +19,7 @@ while($row = $rs->fetch()){
 		$productimg = '/assets/img/Product/default.png';
 	}
 	if($usershop)$productimg='../'.$productimg;
-	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid={$row['cid']} and active=1");
+	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $row['cid']));
 ?>
 		<div class="col-lg-4 col-xs-6">
 			<a class="widget animation-fadeInQuick goodTypeChange onclick" data-id="<?php echo $row["cid"]?>">
@@ -49,7 +49,7 @@ while($row = $rs->fetch()){
 		$productimg = 'assets/img/Product/default.png';
 	}
 	if($usershop)$productimg='../'.$productimg;
-	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid={$row['cid']} and active=1");
+	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $row['cid']));
 ?>
 			<tr class="widget animation-fadeInQuick onclick goodTypeChange" data-id="<?php echo $row["cid"]?>">
                 <td class="text-center" style="width: 100px;">

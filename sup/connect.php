@@ -16,7 +16,7 @@ if (isset($_GET['act']) && $_GET['act'] == 'qrlogin') {
         if ($row && $row['user']) {
             if ($row['status'] == 0) exit('{"code":-1,"msg":"当前账号已被封禁！"}');
             Auth::setLoginCookie($row, $password_hash);
-            $DB->exec("UPDATE pre_supplier SET lasttime=NOW() WHERE sid='{$row['sid']}'");
+            $DB->exec("UPDATE pre_supplier SET lasttime=NOW() WHERE sid=:__cs0",array(':__cs0' => $row['sid']));
             log_result('供货商扫码找回', 'User:' . $row['user'] . ' IP:' . $clientip, null, 1);
             exit('{"code":1,"msg":"登录成功，请在用户资料设置里重置密码","url":"./"}');
         }
@@ -42,7 +42,7 @@ if (($conf['login_qq'] == 1 || $conf['login_wx'] == 1) && $_GET['code'] && $_GET
     $col = $type == 'wx' ? 'wx_openid' : 'qq_openid';
     $typename = $type == 'wx' ? '微信' : 'QQ';
 
-    $row = $DB->getRow("SELECT * FROM pre_supplier WHERE {$col}='{$openid}' LIMIT 1");
+    $row = $DB->getRow("SELECT * FROM pre_supplier WHERE {$col}=:__cs0 LIMIT 1",array(':__cs0' => $openid));
     if ($row) {
         if (Auth::isLogin()) {
             @header('Content-Type:text/html;charset=UTF-8');
@@ -51,7 +51,7 @@ if (($conf['login_qq'] == 1 || $conf['login_wx'] == 1) && $_GET['code'] && $_GET
         if ($row['status'] == 0) sysmsg('当前账号已被封禁！');
         Auth::setLoginCookie($row, $password_hash);
         log_result('供货商快捷登录', 'User:' . $row['user'] . ' IP:' . $clientip, null, 1);
-        $DB->exec("UPDATE pre_supplier SET lasttime=NOW() WHERE sid='{$row['sid']}'");
+        $DB->exec("UPDATE pre_supplier SET lasttime=NOW() WHERE sid=:__cs0",array(':__cs0' => $row['sid']));
         $back = isset($_SESSION['Oauth_back']) ? $_SESSION['Oauth_back'] : '';
         $redirect = $back == 'index' ? '../' : ($back == 'recharge' ? './recharge.php' : ($back == 'workorder' ? './workorder.php' : './'));
         exit("<script>location.href='{$redirect}';</script>");

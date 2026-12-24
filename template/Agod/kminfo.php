@@ -1,13 +1,13 @@
 <?php
 $id = intval($_GET['id']);
 if (md5($id . SYS_KEY . $id) !== $_GET['skey']) exit("<script language='javascript'>alert('验证失败');history.go(-1);</script>");
-$row = $DB->getRow("SELECT * FROM pre_orders WHERE id='$id' LIMIT 1");
+$row = $DB->getRow("SELECT * FROM pre_orders WHERE id=:__cs0 LIMIT 1",array(':__cs0' => $id));
 if (!$row) exit("<script language='javascript'>alert('当前订单不存在！');history.go(-1);</script>");
-$tool = $DB->getRow("SELECT * FROM pre_tools WHERE tid='{$row['tid']}' LIMIT 1");
+$tool = $DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $row['tid']));
 if ($tool['is_curl'] != 4 && $row['djzt'] != 3) exit("<script language='javascript'>alert('非发卡类商品！');history.go(-1);</script>");
 $count = ($tool['value'] > 1 ? $tool['value'] : 1) * $row['value'];
-$rs = $DB->query("SELECT * FROM pre_faka WHERE tid='{$row['tid']}' AND orderid='$id' ORDER BY kid ASC LIMIT {$count}");
-$rs2 = $DB->query("SELECT * FROM pre_faka WHERE tid='{$row['tid']}' AND orderid='$id' ORDER BY kid ASC LIMIT {$count}");
+$rs = $DB->query("SELECT * FROM pre_faka WHERE tid=:__cs0 AND orderid=:__cs1 ORDER BY kid ASC LIMIT {$count}",array(':__cs0' => $row['tid'],':__cs1' => $id));
+$rs2 = $DB->query("SELECT * FROM pre_faka WHERE tid=:__cs0 AND orderid=:__cs1 ORDER BY kid ASC LIMIT {$count}",array(':__cs0' => $row['tid'],':__cs1' => $id));
 
 $kmdata = '';
 $kmdata2 = '';

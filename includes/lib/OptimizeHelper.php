@@ -111,6 +111,42 @@ class OptimizeHelper
         }
     }
 
+    /**
+     * 通用自动审计埋点：各后台 ajax 端点在入口处调用一次即可。
+     * @param mixed  $DB        数据库对象
+     * @param string $act       当前动作标识（$_GET['act']）
+     * @param array  $auditMap  动作=>中文名 映射；未在映射内的动作不记录
+     * @param string $operator  操作者账号
+     * @param int    $operatorType 操作者类型 0=主管理员 1=分站 2=供货商
+     * 说明：自动采集 GET/POST 中的 id/tid/zid/sid/status/money 等字段作为详情。
+     */
+    public static function auditAuto($DB, $act, array $auditMap, $operator = 'admin', $operatorType = 0)
+    {
+        if ($act === null || $act === '' || !isset($auditMap[$act])) return false;
+        try {
+            self::initTables($DB);
+            $detail = array();
+            foreach (array('id','tid','zid','sid','uid','orderid','trade_no','status','mod','op') as $k) {
+                if (isset($_GET[$k])) $detail[$k] = is_scalar($_GET[$k]) ? daddslashes($_GET[$k]) : '';
+            }
+            foreach (array('id','tid','zid','sid','uid','status','money','rmb','user') as $k) {
+                if (isset($_POST[$k])) $detail['post_'.$k] = is_scalar($_POST[$k]) ? daddslashes($_POST[$k]) : '';
+            }
+            return self::audit($DB, array(
+                'category' => 'operation',
+                'action' => $act,
+                'action_name' => $auditMap[$act],
+                'operator' => $operator,
+                'operator_type' => intval($operatorType),
+                'detail' => $detail,
+                'ip' => isset($GLOBALS['clientip']) ? $GLOBALS['clientip'] : '',
+                'result' => 1,
+            ));
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+
         // 把历史登录日志（shua_admin_login_history）迁移合并进审计日志（仅迁移一次）
     public static function migrateLoginHistory($DB)
     {
@@ -186,8 +222,8 @@ class OptimizeHelper
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => $timeout,
             CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; PayHealthCheck/1.0)',
             CURLOPT_HEADER => false,
             CURLOPT_FOLLOWLOCATION => true,

@@ -125,7 +125,7 @@ switch($act){
                 $table_name = "{$prefix}chat_ban";
                 
                 // 检查表是否存在
-                $stmt = $DB->query("SHOW TABLES LIKE '$table_name'");
+                $stmt = $DB->query("SHOW TABLES LIKE :__cs0",array(':__cs0' => $table_name));
                 $table_exists = $stmt->rowCount() > 0;
                 
                 if (!$table_exists) {

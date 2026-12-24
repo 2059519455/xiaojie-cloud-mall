@@ -105,6 +105,78 @@ class SiteMapTool {
         return $result;
     }
 
+    // ===== 字典按需分段：常驻只放工作规则，字段详情/避坑经验改为工具按需取 =====
+    // 把完整 dictionary 按 ===== 标题切成段（沿用 getMap 的运行时缓存，不重复查库）
+    private static function splitDictionary() {
+        $map = self::getMap();
+        $segs = array();
+        $curTitle = '_head';
+        $cur = array();
+        $dict = (isset($map['data']) && isset($map['data']['dictionary']) && is_array($map['data']['dictionary']))
+            ? $map['data']['dictionary'] : array();
+        foreach($dict as $line) {
+            if(strpos($line, '=====') !== false && preg_match('/={3,}/', $line)) {
+                if($cur) { $segs[$curTitle] = $cur; $cur = array(); }
+                $curTitle = trim($line, " =\t\n\r");
+            } else {
+                $cur[] = $line;
+            }
+        }
+        if($cur) $segs[$curTitle] = $cur;
+        return $segs;
+    }
+
+    private static function pickSegs($segs, $keys) {
+        $out = array();
+        foreach($keys as $kw) {
+            foreach($segs as $title => $lines) {
+                if(mb_strpos($title, $kw) !== false) {
+                    $out[] = '===== ' . $title . ' =====';
+                    $out = array_merge($out, $lines);
+                }
+            }
+        }
+        return $out;
+    }
+
+    // section -> 文本。light=常驻精简（规则/示例/模板/配置键，去掉大字段清单与语义避坑）
+    public static function sectionText($section) {
+        $segs = self::splitDictionary();
+        if(!$segs) return '';
+        $map = array(
+            'all'       => null,
+            'light'     => array('全局铁律', '模糊需求定位', '保留字', '写操作正确模板', '配置表实际存在的键'),
+            'rules'     => array('全局铁律', '保留字', '写操作正确模板'),
+            'examples'  => array('模糊需求定位'),
+            'schema'    => array('真实表结构'),
+            'semantics' => array('业务语义与避坑'),
+            'config'    => array('配置表实际存在的键'),
+        );
+        $section = is_string($section) ? strtolower(trim($section)) : 'all';
+        if(!array_key_exists($section, $map)) $section = 'all';
+        if($section === 'all') {
+            $lines = array();
+            foreach($segs as $title => $sl) {
+                $lines[] = '===== ' . $title . ' =====';
+                $lines = array_merge($lines, $sl);
+            }
+        } else {
+            $lines = self::pickSegs($segs, $map[$section]);
+        }
+        return implode("\n", $lines);
+    }
+
+    // 工具入口：返回标准结构，供 AI 按需取字典详情
+    public static function getSection($section) {
+        $text = self::sectionText($section);
+        $section = is_string($section) ? strtolower(trim($section)) : 'all';
+        return array(
+            'ok' => ($text !== ''),
+            'data' => array('section' => $section, 'text' => $text),
+            'msg' => ($text !== '' ? '站点知识加载完成（section=' . $section . '）' : '未取到站点知识')
+        );
+    }
+
         // 读取真实表结构：SHOW TABLES + SHOW FULL COLUMNS，全部兜底，绝不让 AI 入口崩掉
     private static function readSchema($root) {
         global $DB;
@@ -324,8 +396,7 @@ class SiteMapTool {
         $schemaText = array();
 
         $d[] = '===== 全局铁律（改任何代码/数据前必读）=====';
-        $d[] = '0) 本字典由运行时真实表结构自动生成（' . $check['generated_at'] . '，共 ' . count($tables) . ' 张表）。'
-            . '下面列出的字段名全部经过校验；系统提示或历史对话里若出现与本字典冲突的字段名（例如 pid、oid），一律以本字典为准，那些字段不存在，禁止使用。';
+        $d[] = '0) 本字典由运行时真实表结构自动生成，下面列出的字段名全部经过校验；系统提示或历史对话里若出现与本字典冲突的字段名（例如 pid、oid），一律以本字典为准，那些字段不存在，禁止使用。';
         $d[] = '1) 表前缀：真实前缀为 ' . $prefix . '_。你写的 SQL 里一律写 pre_xxx（如 pre_tools、pre_class、pre_config），'
             . 'PDO 层会自动替换成真实前缀；替换只作用于 SQL 字符串本身——用参数绑定传表名会失效。'
             . '错误写法 SHOW TABLES LIKE :n（:n=\'pre_pay\' 会去查名为 pre_pay 的表）；'

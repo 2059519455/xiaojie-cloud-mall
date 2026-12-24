@@ -240,21 +240,26 @@ $('#delSpeedy').on('click', function () {
 }
 function send_msg_mail($id)
 {
-	global $DB, $conf;
+	global $DB, $conf, $date;
 	$_var_0 = $DB->getRow("select * from pre_workorder where id=:id limit 1", array(':id' => $id));
-	$_var_1 = $DB->getRow("select zid,user,qq from pre_site where zid=:zid limit 1", array(':zid' => $_var_0["zid"]));
-	$_var_2 = $_var_1["qq"] . "@qq.com";
-	$_var_3 = $conf["sitename"] . "售后支持工单待反馈提醒";
-	$_var_4 = explode("*", $_var_0["content"]);
-	$_var_4 = mb_substr($_var_4[0], 0, 16, "utf-8");
-	$_var_5 = str_replace("\\", "/", $_SERVER["SCRIPT_NAME"]);
-	$_var_5 = substr($_var_5, 0, strrpos($_var_5, "/"));
-	$_var_5 = substr($_var_5, 0, strrpos($_var_5, "/"));
-	$_var_6 = (is_https() ? "https://" : "http://") . $_SERVER["HTTP_HOST"] . $_var_5 . "/";
-	$_var_7 = "尊敬的" . $_var_1["user"] . "：<br/>您于" . $_var_0["addtime"] . "提交的售后支持工单(ID:" . $id . ") 需要您进一步提供相关信息。请登录网站后台“我的工单”查看详情并回复。若3天内您仍未回复此工单，我们会做完成工单处理。<a href=\"" . $_var_6 . "user/workorder.php?my=view&id=" . $id . "\" target=\"_blank\">点此查看</a><br/><a href=\"" . $_var_6 . "user/workorder.php?my=view&id=" . $id . "\" target=\"_blank\">工单标题：" . $_var_4 . "</a><br/>----------------<br/>" . $conf["sitename"];
-	if (checkEmail($_var_2)) {
-		send_mail($_var_2, $_var_3, $_var_7);
-	}
+	if (!$_var_0) return;
+	$_var_1 = $DB->getRow("select zid,user,qq,email from pre_site where zid=:zid limit 1", array(':zid' => $_var_0["zid"]));
+	if (!$_var_1) return;
+	// 收件邮箱：优先注册邮箱，缺失时回退 QQ 邮箱（兼容老用户）
+	$_to = trim((string)($_var_1["email"] ?? ''));
+	if ($_to === '' && !empty($_var_1["qq"])) $_to = $_var_1["qq"] . "@qq.com";
+	if (!checkEmail($_to)) return;
+	// 统一邮件模板系统：workorder_feedback 场景，受 notify_workorder_feedback_mail / notify_enable 开关控制
+	if (!class_exists('\\lib\\MailSystem', false)) require_once ROOT . 'includes/lib/MailSystem.php';
+	$_title = mb_substr(explode("*", $_var_0["content"])[0], 0, 20, "utf-8");
+	\lib\MailSystem::send($_to, 'workorder_feedback', array(
+		'username'     => $_var_1["user"],
+		'workorder_id' => $id,
+		'title'        => $_title,
+		'workorder_type' => display_type($_var_0["type"]),
+		'addtime'      => $_var_0["addtime"],
+		'url'          => (is_https() ? "https://" : "http://") . $_SERVER["HTTP_HOST"] . "/user/workorder.php?my=view&id=" . $id,
+	), intval($_var_0["zid"]));
 }
 function display_type($type)
 {

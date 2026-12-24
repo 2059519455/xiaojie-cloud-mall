@@ -1,43 +1,52 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>【{sitename}】密码找回验证码</title>
-    </head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<title>【{sitename}】找回密码验证码</title>
+<style type="text/css">
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;}
+body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;}
+table{border-collapse:collapse;}
+img{border:0;height:auto;line-height:100%;outline:none;text-decoration:none;}
+
+.wrap{background:#eef2f1;padding:24px 12px;}
+.card{max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #dfe5e3;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei',sans-serif;}
+.brandbar{background:#1f7a5c;color:#ffffff;padding:16px 32px;font-size:15px;font-weight:600;letter-spacing:-.2px;}
+.pad{padding:30px 32px;}
+.eyebrow{font-size:11px;color:#1f7a5c;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.h1{font-size:22px;line-height:1.35;color:#1a2b25;font-weight:600;margin:0 0 12px;}
+.badge{display:inline-block;background:#e7f3ee;color:#1f7a5c;font-size:12px;font-weight:600;padding:3px 10px;border-radius:3px;margin-bottom:14px;}
+.lead{font-size:14px;line-height:1.75;color:#52645d;margin:0 0 24px;}
+.secttl{font-size:11px;color:#8a9993;font-weight:600;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid #e6ece9;padding-bottom:8px;margin:0 0 14px;}
+.code{background:#f4f9f7;border:1px solid #d9ebe4;border-radius:4px;padding:22px;text-align:center;}
+.code v{display:block;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:29px;letter-spacing:7px;color:#1a2b25;font-weight:600;}
+.code small{display:block;font-size:12px;color:#6b8178;margin-top:12px;}
+.kami{background:#f4f9f7;border:1px solid #d9ebe4;border-radius:4px;padding:20px;}
+.kami .cap{font-size:11px;color:#6b8178;margin-bottom:10px;}
+.kami v{display:block;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:15px;color:#1a2b25;line-height:1.9;white-space:pre-wrap;word-break:break-all;}
+.money v{display:block;font-size:32px;color:#1f7a5c;font-weight:600;}
+.money .cap{font-size:12px;color:#6b8178;}
+.stats td{text-align:center;padding:14px 6px;background:#f4f9f7;}
+.stats n{display:block;font-size:21px;color:#1f7a5c;font-weight:600;}
+.stats l{display:block;font-size:11px;color:#6b8178;margin-top:4px;}
+.fgrid{width:100%;}
+.fgrid td{padding:10px 8px;width:50%;vertical-align:top;}
+.flabel{font-size:11px;color:#8a9993;}
+.fvalue{font-size:13px;color:#1a2b25;font-weight:500;word-break:break-all;}
+.steps td{font-size:11px;color:#9aa8a3;padding-right:8px;}
+.steps .on{color:#1f7a5c;font-weight:600;}
+.tip{font-size:12px;color:#6b8178;line-height:1.7;background:#f4f9f7;border-radius:4px;padding:12px 14px;margin-top:20px;}
+.cta{display:inline-block;background:#1f7a5c;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;padding:10px 20px;border-radius:4px;margin-top:6px;}
+.foot{border-top:1px solid #e6ece9;padding:16px 32px;font-size:11px;color:#9aa8a3;line-height:1.9;}
+.foot a{color:#6b8178;text-decoration:none;}
+
+</style>
+</head>
 <body>
-    <div class="wrapper">
-        <div class="header">
-            <h1>密码找回</h1>
-            <div class="brand">{sitename}</div>
-        </div>
-        <div class="body">
-            <h2>尊敬的 {username}，您好</h2>
-            <p>您正在找回密码 {sitename}，您的密码找回验证码如下。验证码 <strong>{expire}</strong> 分钟内有效，请尽快完成验证。</p>
-
-            <div class="code-block">
-                <div class="code">{code}</div>
-                <div class="hint">验证码有效期 {expire} 分钟</div>
-            </div>
-            <table class="info-table">
-                <tr><td class="label">找回邮箱</td><td class="value">{email}</td></tr>
-                <tr><td class="label">找回域名</td><td class="value">{domain}</td></tr>
-                <tr><td class="label">申请时间</td><td class="value">{date}</td></tr>
-                <tr><td class="label">申请IP</td><td class="value">{ip}</td></tr>
-            </table>
-
-
-            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="https://{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
-
-            <div class="alert-box">
-                <p><strong>安全提示：</strong>请勿将验证码告知他人。如非本人操作，请忽略此邮件。验证码仅用于本次密码找回验证，过期后自动失效。</p>
-            </div>
-        </div>
-        <div class="footer">
-            <p>{sitename} 官方团队<br>
-            <a href="https://{domain}">{domain}</a> &middot; {date}</p>
-            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
-        </div>
-    </div>
+<div class="wrap"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" class="card" width="600" cellspacing="0" cellpadding="0"><tr><td><div class="brandbar">{sitename}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="pad"><div class="h1">找回密码验证码</div><div class="lead">您正在找回 {sitename} 的登录密码，请使用下方验证码继续。</div><div class="secttl">验证码</div><div class="code"><v>{code}</v><small>验证码有效期 {expire} 分钟，请尽快完成验证</small></div><div class="secttl">详细信息</div><table class="fgrid" cellspacing="0" cellpadding="0"><tr><td><div class="flabel">账号</div><div class="fvalue">{username}</div></td><td><div class="flabel">绑定邮箱</div><div class="fvalue">{email}</div></td><td><div class="flabel">请求 IP</div><div class="fvalue">{ip}</div></td></tr></table><div class="tip">验证码仅用于本次找回密码，请勿泄露。</div></td></tr></table><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="foot"><div>{sitename}</div><div><a href="//{domain}">{domain}</a> &middot; {date}</div><div>此邮件由系统自动发送，请勿直接回复</div></td></tr></table></td></tr></table></td></tr></table></div>
 </body>
 </html>

@@ -167,7 +167,7 @@ function checkConnect(){
 elseif($my == 'edit')
 {
     $id = intval($_GET['id']);
-    $row = $DB->getRow("select * from pre_shequ where id='$id' limit 1");
+    $row = $DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $id));
     if(!$row) showmsg('当前记录不存在！',3);
     $type_code = $row['type'];
     if(strpos($type_code, 'third_') === 0){
@@ -225,7 +225,7 @@ foreach($plugin_fields as $key=>$val){
         $label_text = ($key=='auth_type') ? '认证方式' : (($key=='paytype') ? '支付方式' : $key);
         echo '<div class="form-group">';
         echo '<label>'.$label_text.':</label>';
-        echo '<select class="form-control" name="'.$key.'" id="field_'.$key.'" onchange="onFieldChange(\''.$key.'\',this.value)">';
+        echo '<select class="form-control" name="'. $key.'" id="field_'. $key.'" onchange="onFieldChange(\''. $key.'\',this.value)">';
         foreach($val as $opt=>$optname){
             $selected = ($key=='auth_type' && $auth_type_val==$opt) ? ' selected' : '';
             echo '<option value="'.$opt.'"'.$selected.'>'.$optname.'</option>';
@@ -328,7 +328,7 @@ elseif($my == 'add_submit')
 elseif($my == 'edit_submit')
 {
     $id = intval($_GET['id']);
-    $row = $DB->getRow("select id from pre_shequ where id='$id' limit 1");
+    $row = $DB->getRow("select id from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $id));
     if(!$row) showmsg('当前记录不存在！',3);
 
     $type = trim(daddslashes($_POST['type']));
@@ -364,16 +364,16 @@ elseif($my == 'edit_submit')
 elseif($my == 'toggle_status')
 {
     $id = intval($_GET['id']);
-    $row = $DB->getRow("select status from pre_shequ where id='$id' limit 1");
+    $row = $DB->getRow("select status from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $id));
     if(!$row) exit(json_encode(['code'=>-1,'msg'=>'记录不存在']));
     $new_status = $row['status'] == 1 ? 0 : 1;
-    $DB->exec("UPDATE pre_shequ SET status='$new_status' WHERE id='$id'");
+    $DB->exec("UPDATE pre_shequ SET status=:__cs0 WHERE id=:__cs1",array(':__cs0' => $new_status,':__cs1' => $id));
     exit(json_encode(['code'=>0,'status'=>$new_status]));
 }
 elseif($my == 'delete')
 {
     $id = intval($_GET['id']);
-    $count = $DB->getColumn("SELECT COUNT(*) FROM pre_tools WHERE shequ='$id' AND is_curl=2");
+    $count = $DB->getColumn("SELECT COUNT(*) FROM pre_tools WHERE shequ=:__cs0 AND is_curl=2",array(':__cs0' => $id));
     if($count > 0){
         showmsg('该对接站点下还有 '.$count.' 个商品正在使用，无法删除！请先修改或删除相关商品。',3);
     }

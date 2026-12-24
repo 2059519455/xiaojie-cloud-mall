@@ -359,8 +359,8 @@ class usdt_plugin
             CURLOPT_RETURNTRANSFER => 1,
             CURLOPT_TIMEOUT        => 12,
             CURLOPT_CONNECTTIMEOUT => 6,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ));
         $res = curl_exec($ch);
         curl_close($ch);

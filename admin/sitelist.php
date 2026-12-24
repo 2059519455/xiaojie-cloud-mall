@@ -132,7 +132,7 @@ if($olddomain==NULL or $newdomain==NULL){
 } elseif(!preg_match('/^[a-zA-Z0-9\.\-\_]+$/',$newdomain) || strpos($newdomain,'.')===false){
 	showmsg('新域名不合法',3);
 } else {
-$sql="update pre_site set domain = replace(domain,'".$olddomain."','".$newdomain."'), domain2 = replace(domain2,'".$olddomain."','".$newdomain."')";
+$sql="update pre_site set domain = replace(domain,'". $olddomain."','". $newdomain."'), domain2 = replace(domain2,'". $olddomain."','". $newdomain."')";
 if($DB->exec($sql)!==false){
 	showmsg('批量修改域名成功！<br/><br/><a href="./sitelist.php">>>返回分站列表</a>',1);
 }else
@@ -184,7 +184,7 @@ echo '</div></div>';
 elseif($my=='add2')
 {
 $zid=$_GET['zid'];
-$row=$DB->getRow("select * from pre_site where zid='$zid' limit 1");
+$row=$DB->getRow("select * from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
 echo '<div class="block">
 <div class="block-title"><h3 class="panel-title">添加一个分站</h3></div>';
 echo '<div class="">';
@@ -212,7 +212,7 @@ echo '</div></div>';
 elseif($my=='edit')
 {
 $zid=$_GET['zid'];
-$row=$DB->getRow("select * from pre_site where zid='$zid' limit 1");
+$row=$DB->getRow("select * from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
 echo '<div class="block">
 <div class="block-title"><h3 class="panel-title">修改分站信息</h3><span class="pull-right"><a href="./siteprice.php?zid='.$zid.'" class="btn btn-default">自定义密价</a></div>';
 echo '<div class="">';
@@ -259,6 +259,10 @@ echo '<form action="./sitelist.php?my=edit_submit&zid='.$zid.'" method="POST">
 <div class="form-group">
 <label>注册邮箱:</label><br>
 <input type="email" class="form-control" name="email" value="'.htmlspecialchars($row['email']).'">
+</div>
+<div class="form-group">
+<label>手机号:</label><br>
+<input type="text" class="form-control" name="phone" value="'.htmlspecialchars($row['phone']).'">
 </div>
 <div class="form-group">
 <label>站长QQ:</label><br>
@@ -310,10 +314,10 @@ $description=$conf['description'];
 if($user==NULL or $pwd==NULL or $domain==NULL or $endtime==NULL){
 showmsg('保存错误,请确保每项都不为空!',3);
 } else {
-$rows=$DB->getRow("select user from pre_site where user='$user' limit 1");
+$rows=$DB->getRow("select user from pre_site where user=:__cs0 limit 1",array(':__cs0' => $user));
 if($rows)
 	showmsg('用户名已存在！',3);
-$rows=$DB->getRow("select * from pre_site where domain='$domain' limit 1");
+$rows=$DB->getRow("select * from pre_site where domain=:__cs0 limit 1",array(':__cs0' => $domain));
 if($rows || $domain==$_SERVER['HTTP_HOST'] || in_array($domain,explode('|',$conf['fenzhan_remain'])))
 	showmsg('域名已存在！',3);
 if($conf['fenzhan_html']==1){
@@ -330,7 +334,7 @@ if($DB->exec($sql)!==false){
 elseif($my=='add2_submit')
 {
 $zid=intval($_GET['zid']);
-$rows=$DB->getRow("select zid from pre_site where zid='$zid' limit 1");
+$rows=$DB->getRow("select zid from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 $power=intval($_POST['power']);
@@ -343,10 +347,10 @@ $description=$conf['description'];
 if($domain==NULL || $endtime==NULL){
 showmsg('保存错误,请确保每项都不为空!',3);
 } else {
-$rows=$DB->getRow("select zid from pre_site where domain='$domain' limit 1");
+$rows=$DB->getRow("select zid from pre_site where domain=:__cs0 limit 1",array(':__cs0' => $domain));
 if($rows || $domain==$_SERVER['HTTP_HOST'] || in_array($domain,explode('|',$conf['fenzhan_remain'])))
 	showmsg('域名已存在！',3);
-if($DB->exec("update pre_site set power='$power',domain='$domain',domain2='$domain2',qq='$qq',sitename='$sitename',keywords='$keywords',description='$description',endtime='$endtime' where zid='{$zid}'")!==false)
+if($DB->exec("update pre_site set power=:__cs0,domain=:__cs1,domain2=:__cs2,qq=:__cs3,sitename=:__cs4,keywords=:__cs5,description=:__cs6,endtime=:__cs7 where zid=:__cs8",array(':__cs0' => $power,':__cs1' => $domain,':__cs2' => $domain2,':__cs3' => $qq,':__cs4' => $sitename,':__cs5' => $keywords,':__cs6' => $description,':__cs7' => $endtime,':__cs8' => $zid))!==false)
 	showmsg('添加分站成功！<br/><br/><a href="./userlist.php">>>返回用户列表</a><br/><a href="./sitelist.php">>>返回分站列表</a>',1);
 else
 	showmsg('添加分站失败！'.$DB->error(),4);
@@ -355,7 +359,7 @@ else
 elseif($my=='edit_submit')
 {
 $zid=intval($_GET['zid']);
-$rows=$DB->getRow("select zid,rmb,rmbtc from pre_site where zid='$zid' limit 1");
+$rows=$DB->getRow("select zid,rmb,rmbtc from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 $power=intval($_POST['power']);
@@ -367,23 +371,32 @@ $domain5=trim(strtolower($_POST['domain5']));
 $domain6=trim(strtolower($_POST['domain6']));
 $rmb=$_POST['rmb'];
 $qq=trim($_POST['qq']);
+$phone=trim($_POST['phone'] ?? '');
 $email=trim($_POST['email']);
-if($email === ''){
-	$email_sql = ",email=NULL";
-}else{
-	$email_sql = ",email='$email'";
-}
 $endtime=$_POST['endtime'];
 $sitename=$_POST['sitename'];
 $pay_account=$_POST['pay_account'];
 $pay_name=$_POST['pay_name'];
-if(!empty($_POST['pwd']))$sql=",pwd='{$_POST['pwd']}'";
+$pwd=trim($_POST['pwd'] ?? '');
 if($sitename==NULL or $rmb==NULL or $domain==NULL or $endtime==NULL){
 showmsg('保存错误,请确保每项都不为空!',3);
 } else {
 if($rmb<$rows['rmbtc'])$rmbtc=$rmb;
 else $rmbtc=$rows['rmbtc'];
-if($DB->exec("update pre_site set power='$power',domain='$domain',domain2='$domain2',domain3='$domain3',domain4='$domain4',domain5='$domain5',domain6='$domain6',rmb='$rmb',rmbtc='$rmbtc',qq='$qq'{$email_sql},sitename='$sitename',pay_account='$pay_account',pay_name='$pay_name',endtime='$endtime'{$sql} where zid='{$zid}'")!==false)
+// 全参数化：所有外部输入一律走占位符，杜绝字符串拼接
+$set = "power=:__cs0,domain=:__cs1,domain2=:__cs2,domain3=:__cs3,domain4=:__cs4,domain5=:__cs5,domain6=:__cs6,rmb=:__cs7,rmbtc=:__cs8,qq=:__cs9,phone=:__cs15,sitename=:__cs10,pay_account=:__cs11,pay_name=:__cs12,endtime=:__cs13";
+$data = array(':__cs0' => $power,':__cs1' => $domain,':__cs2' => $domain2,':__cs3' => $domain3,':__cs4' => $domain4,':__cs5' => $domain5,':__cs6' => $domain6,':__cs7' => $rmb,':__cs8' => $rmbtc,':__cs9' => $qq,':__cs15' => $phone,':__cs10' => $sitename,':__cs11' => $pay_account,':__cs12' => $pay_name,':__cs13' => $endtime,':__cs14' => $zid);
+if($email === ''){
+	$set .= ", email=NULL";
+}else{
+	$set .= ", email=:__cs16";
+	$data[':__cs16'] = $email;
+}
+if($pwd !== ''){
+	$set .= ", pwd=:__cs17";
+	$data[':__cs17'] = $pwd;
+}
+if($DB->exec("update pre_site set {$set} where zid=:__cs14",$data)!==false)
 	showmsg('修改分站成功！<br/><br/><a href="./sitelist.php">>>返回分站列表</a>',1);
 else
 	showmsg('修改分站失败！'.$DB->error(),4);

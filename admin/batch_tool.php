@@ -15,7 +15,7 @@ if($_GET['act'] == 'getGoodsLiti'){
     @header('Content-Type: application/json; charset=UTF-8');
     $shequ = daddslashes($_POST['shequ']);
     $prid = daddslashes($_POST['prid']);
-    $row=$DB->getRow("SELECT * FROM `pre_shequ` WHERE type='daishua' AND id='{$shequ}' LIMIT 1");
+    $row=$DB->getRow("SELECT * FROM `pre_shequ` WHERE type='daishua' AND id=:__cs0 LIMIT 1",array(':__cs0' => $shequ));
 
     //exit('{"code":-1,"msg":"'.json_encode($row).'"}');
 

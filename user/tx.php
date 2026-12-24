@@ -46,7 +46,7 @@ if($conf['fenzhan_skimg']==1 && !file_exists(ROOT.'assets/img/skimg/sk_'.$userro
 }
 
 $DB->beginTransaction();
-$userrow = $DB->getRow("SELECT * FROM pre_site WHERE zid='{$userrow['zid']}' LIMIT 1 FOR UPDATE");
+$userrow = $DB->getRow("SELECT * FROM pre_site WHERE zid=:__cs0 LIMIT 1 FOR UPDATE",array(':__cs0' => $userrow['zid']));
 if($conf['tixian_limit']==1 && $money>$userrow['rmbtc'] || $money>$userrow['rmb'] || $money<=0){
 	exit("<script language='javascript'>alert('所输入的提现金额大于你所拥有的余额！');history.go(-1);</script>");
 }
@@ -69,7 +69,7 @@ if($DB->exec($sql, $data)){
 }
 }
 
-$numrows=$DB->getColumn("SELECT count(*) FROM pre_tixian WHERE zid='{$userrow['zid']}'");
+$numrows=$DB->getColumn("SELECT count(*) FROM pre_tixian WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
 
 ?>
 <div class="panel panel-default">
@@ -86,7 +86,7 @@ $numrows=$DB->getColumn("SELECT count(*) FROM pre_tixian WHERE zid='{$userrow['z
 	<?php }elseif($conf['fenzhan_skimg']==1){?>
 		请先上传收款图！ <a href="uset.php?mod=skimg" class="btn btn-warning btn-sm">点此上传</a>
 	<?php }elseif(!empty($userrow['pay_account']) && !empty($userrow['pay_name'])){?>
-		已绑定结算账号信息：结算方式：<?php echo display_type($userrow['pay_type']); ?> 账号：<?php echo $userrow['pay_account']; ?> 姓名：<?php echo $userrow['pay_name']; ?> <a href="uset.php?mod=user" class="btn btn-warning btn-sm">修改绑定</a>
+		已绑定结算账号信息：结算方式：<?php echo display_type($userrow['pay_type']); ?> 账号：<?php echo h($userrow['pay_account']); ?> 姓名：<?php echo h($userrow['pay_name']); ?> <a href="uset.php?mod=user" class="btn btn-warning btn-sm">修改绑定</a>
 	<?php }else{?>
 		请先绑定收款账号！ <a href="uset.php?mod=user" class="btn btn-warning btn-sm">点此设置</a>
 	<?php }?>
@@ -152,7 +152,7 @@ $numrows=$DB->getColumn("SELECT count(*) FROM pre_tixian WHERE zid='{$userrow['z
           <tbody>
 <?php
 
-$rs=$DB->query("SELECT * FROM pre_tixian WHERE zid='{$userrow['zid']}' ORDER BY id DESC LIMIT 10");
+$rs=$DB->query("SELECT * FROM pre_tixian WHERE zid=:__cs0 ORDER BY id DESC LIMIT 10",array(':__cs0' => $userrow['zid']));
 while($res = $rs->fetch())
 {
 echo '<tr><td><b>'.$res['id'].'</b></td><td>'.$res['money'].'</td><td>'.$res['realmoney'].'</td><td>'.display_type($res['pay_type']).'</td><td>'.$res['pay_account'].'</td><td>'.$res['pay_name'].'</td><td>'.$res['addtime'].'</td><td>'.($res['status']==1?$res['endtime']:null).'</td><td>'.display_zt($res['status'],$res['id']).'</td></tr>';

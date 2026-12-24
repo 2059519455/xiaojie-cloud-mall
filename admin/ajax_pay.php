@@ -2,6 +2,9 @@
 // 小杰云商城后台 · 支付配置异步接口
 include "../includes/common.php";
 if ($islogin != 1) exit(json_encode(array('code' => -1, 'msg' => '未登录')));
+// 修复：CSRF 守卫，阻断跨站提交支付配置变更
+if (!checkRefererHost()) exit(json_encode(array('code' => -1, 'msg' => '非法请求来源')));
+
 
 require_once ROOT . 'includes/paycompat.php';
 require_once ROOT . 'includes/lib/PayPlugin.php';

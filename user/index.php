@@ -4,7 +4,10 @@ require '../includes/common.php';
 if($islogin2==1){}else exit("<script language='javascript'>window.location.href='./login.php';</script>");
 
 if($_GET['mod']=='faka'){
-	exit("<script language='javascript'>window.location.href='../?mod=faka&&id={$_GET['id']}&skey={$_GET['skey']}';</script>");
+	// 安全加固：外部参数拼进 JS 跳转前先做 URL 编码 + HTML 转义，防止引号闭合导致 XSS
+	$_faka_id  = isset($_GET['id']) ? urlencode(htmlspecialchars((string)$_GET['id'], ENT_QUOTES, 'UTF-8')) : '';
+	$_faka_key = isset($_GET['skey']) ? urlencode(htmlspecialchars((string)$_GET['skey'], ENT_QUOTES, 'UTF-8')) : '';
+	exit("<script language='javascript'>window.location.href='../?mod=faka&id={$_faka_id}&skey={$_faka_key}';</script>");
 }
 $title = '用户中心';
 include 'head.php';

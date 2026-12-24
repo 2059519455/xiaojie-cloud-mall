@@ -2,9 +2,8 @@
 // 系统架构开发文档
 
 session_start();
-include '../config.php';
-include '../common.php';
-include '../head.php';
+include '../includes/common.php';
+include './head.php';
 
 // 管理员登录验证
 if ($islogin == 1) {
@@ -684,4 +683,5 @@ if ($islogin == 1) {
     </div>
 </div>
 
-<?php include '../foot.php'; ?>
+</body>
+</html>

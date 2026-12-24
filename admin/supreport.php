@@ -14,14 +14,16 @@ if ($act === 'handle') {
     $status = intval(isset($_POST['status']) ? $_POST['status'] : 0); // 1通过 2驳回
     $note = trim(strip_tags(daddslashes(isset($_POST['note']) ? $_POST['note'] : '')));
     $ban = intval(isset($_POST['ban']) ? $_POST['ban'] : 0);
+    $reward = intval(isset($_POST['reward']) ? $_POST['reward'] : 0);
     if (!in_array($status, array(1, 2), true)) exit('{"code":-1,"msg":"无效的处理状态"}');
     $rep = $DB->getRow("SELECT * FROM pre_supplier_report WHERE id=:id LIMIT 1", array(':id' => $id));
     if (!$rep) exit('{"code":-1,"msg":"举报记录不存在"}');
     if (intval($rep['status']) !== 0) exit('{"code":-1,"msg":"该举报已处理"}');
 
     $adminid = isset($adminuserrow) && isset($adminuserrow['id']) ? intval($adminuserrow['id']) : 0; // 超级管理员记 0
-    $DB->exec("UPDATE pre_supplier_report SET status=:st,handle_note=:nt,adminid=:aid,handle_time=NOW() WHERE id=:id",
-        array(':st' => $status, ':nt' => $note, ':aid' => $adminid, ':id' => $id));
+    $_rewardVal = ($status === 1 && $reward === 1) ? 1 : 0;
+    $DB->exec("UPDATE pre_supplier_report SET status=:st,handle_note=:nt,adminid=:aid,reward=:rw,handle_time=NOW() WHERE id=:id",
+        array(':st' => $status, ':nt' => $note, ':aid' => $adminid, ':rw' => $_rewardVal, ':id' => $id));
 
     // 通过且勾选封禁 → 关闭供货商账号
     $banned = 0;
@@ -53,6 +55,8 @@ if ($my === 'view') {
     echo '<tr><th width="120">供货商</th><td>' . htmlspecialchars(($row['sup_nick'] ? $row['sup_nick'] : $row['sup_user']) . '（ID:' . $row['sid'] . '）') . '</td></tr>';
     echo '<tr><th>商品ID</th><td>' . intval($row['tid']) . '</td></tr>';
     echo '<tr><th>举报人UID</th><td>' . intval($row['uid']) . '</td></tr>';
+    echo '<tr><th>举报人QQ</th><td>' . htmlspecialchars(isset($row['qq'])?$row['qq']:'') . '</td></tr>';
+    echo '<tr><th>联系方式</th><td>' . htmlspecialchars(isset($row['contact'])?$row['contact']:'') . '</td></tr>';
     echo '<tr><th>举报理由</th><td>' . htmlspecialchars($row['reason']) . '</td></tr>';
     echo '<tr><th>举报内容</th><td>' . nl2br(htmlspecialchars($row['content'])) . '</td></tr>';
     echo '<tr><th>证据链接</th><td>' . (trim($row['evidence']) !== '' ? '<a href="' . htmlspecialchars($row['evidence']) . '" target="_blank">' . htmlspecialchars($row['evidence']) . '</a>' : '无') . '</td></tr>';
@@ -60,6 +64,7 @@ if ($my === 'view') {
     echo '<tr><th>当前状态</th><td>' . ($row['status'] == 0 ? '<span class="label label-warning">待处理</span>' : ($row['status'] == 1 ? '<span class="label label-success">已通过</span>' : '<span class="label label-default">已驳回</span>')) . '</td></tr>';
     if (intval($row['status']) !== 0) {
         echo '<tr><th>处理备注</th><td>' . nl2br(htmlspecialchars($row['handle_note'])) . '</td></tr>';
+        if (intval($row['reward']) === 1) echo '<tr><th>举报奖励</th><td><span class="label label-success">已发放</span></td></tr>';
     }
     echo '</table>';
     if (intval($row['status']) === 0) {
@@ -67,6 +72,7 @@ if ($my === 'view') {
         echo '<input type="hidden" name="id" value="' . $id . '">';
         echo '<div class="form-group"><label>处理备注</label><textarea class="form-control" name="note" rows="2" placeholder="可选，填写处理说明"></textarea></div>';
         echo '<div class="checkbox"><label><input type="checkbox" name="ban" value="1"> 通过的同时封禁该供货商账号</label></div>';
+        echo '<div class="checkbox"><label><input type="checkbox" name="reward" value="1"> 举报成立，标记发放举报人奖励</label></div>';
         echo '<button type="button" class="btn btn-success" onclick="doHandle(1)">通过举报</button> ';
         echo '<button type="button" class="btn btn-default" onclick="doHandle(2)">驳回举报</button> ';
         echo '<a href="./supreport.php" class="btn btn-primary">返回列表</a>';
@@ -80,9 +86,10 @@ if ($my === 'view') {
 function doHandle(st){
   var note=$('textarea[name=note]').val()||'';
   var ban=$('input[name=ban]:checked').length?1:0;
+  var reward=$('input[name=reward]:checked').length?1:0;
   var id=$('input[name=id]').val();
   var idx=layer.load(2,{shade:[0.1,'#fff']});
-  $.post('./supreport.php',{act:'handle',id:id,status:st,note:note,ban:ban},function(d){
+  $.post('./supreport.php',{act:'handle',id:id,status:st,note:note,ban:ban,reward:reward},function(d){
     layer.close(idx);
     if(d.code==0){layer.alert(d.msg,{icon:1},function(){location.href='./supreport.php';});}
     else layer.alert(d.msg,{icon:2});
@@ -124,7 +131,7 @@ $pending = intval($DB->getColumn("SELECT COUNT(*) FROM pre_supplier_report WHERE
     <div class="table-responsive">
       <table class="table table-bordered table-hover" style="font-size:13px;">
         <thead><tr>
-          <th>ID</th><th>供货商</th><th>商品</th><th>理由</th><th>举报人</th><th>状态</th><th>举报时间</th><th>操作</th>
+          <th>ID</th><th>供货商</th><th>商品</th><th>理由</th><th>举报人</th><th>状态/奖励</th><th>举报时间</th><th>操作</th>
         </tr></thead>
         <tbody>
         <?php if (empty($rows)): ?>
@@ -135,8 +142,8 @@ $pending = intval($DB->getColumn("SELECT COUNT(*) FROM pre_supplier_report WHERE
             <td><?php echo htmlspecialchars(($r['sup_nick'] ? $r['sup_nick'] : $r['sup_user']) ?: ('ID:' . $r['sid'])); ?></td>
             <td><?php echo intval($r['tid']) ? ('#' . intval($r['tid'])) : '-'; ?></td>
             <td><?php echo htmlspecialchars($r['reason']); ?></td>
-            <td><?php echo intval($r['uid']) ? ('UID:' . intval($r['uid'])) : '游客'; ?></td>
-            <td><?php echo $r['status'] == 0 ? '<span class="label label-warning">待处理</span>' : ($r['status'] == 1 ? '<span class="label label-success">已通过</span>' : '<span class="label label-default">已驳回</span>'); ?></td>
+            <td><?php echo htmlspecialchars(isset($r['qq'])?$r['qq']:'') ?: (intval($r['uid']) ? ('UID:' . intval($r['uid'])) : '游客'); ?></td>
+            <td><?php echo $r['status'] == 0 ? '<span class="label label-warning">待处理</span>' : ($r['status'] == 1 ? '<span class="label label-success">已通过</span>' : '<span class="label label-default">已驳回</span>'); ?><?php if (intval($r['reward'])===1) echo ' <span class="label label-danger" title="已发奖励">奖</span>'; ?></td>
             <td><?php echo htmlspecialchars($r['addtime']); ?></td>
             <td><a href="./supreport.php?my=view&id=<?php echo intval($r['id']); ?>" class="btn btn-info btn-xs">查看<?php echo $r['status'] == 0 ? '/处理' : ''; ?></a></td>
           </tr>

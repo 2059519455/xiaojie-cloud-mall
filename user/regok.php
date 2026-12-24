@@ -17,14 +17,14 @@ include './head2.php';
 <?php
 if(isset($_GET['orderid'])){
 	$orderid = daddslashes($_GET['orderid']);
-	$row=$DB->getRow("SELECT * FROM pre_pay WHERE trade_no='{$orderid}' LIMIT 1");
+	$row=$DB->getRow("SELECT * FROM pre_pay WHERE trade_no=:__cs0 LIMIT 1",array(':__cs0' => $orderid));
 	if(!$row || $row['status']==0 || $row['tid']!=-2)showmsg('订单不存在或未完成支付！',3);
 	if(!$cookiesid || $row['userid']!=$cookiesid)showmsg('仅限查看自己开通的分站信息',3);
 	$input=explode('|',$row['input']);
 	$type = $input[0];
 	if($type == 'update'){
 		$zid = intval($input[1]);
-		$row=$DB->getRow("SELECT * FROM pre_site WHERE zid='{$zid}' LIMIT 1");
+		$row=$DB->getRow("SELECT * FROM pre_site WHERE zid=:__cs0 LIMIT 1",array(':__cs0' => $zid));
 		$kind = intval($row['power']);
 		$domain = $row['domain'];
 		$user = $row['user'];
@@ -45,7 +45,7 @@ if(isset($_GET['orderid'])){
 	$url = 'http://'.$domain.$sitepath.'/';
 }elseif(isset($_GET['zid'])){
 	$zid = intval($_GET['zid']);
-	$row=$DB->getRow("SELECT * FROM pre_site WHERE zid='{$zid}' LIMIT 1");
+	$row=$DB->getRow("SELECT * FROM pre_site WHERE zid=:__cs0 LIMIT 1",array(':__cs0' => $zid));
 	if(!$row || !$_SESSION['newzid'] || $_SESSION['newzid']!=$zid)showmsg('你所开通的分站信息不存在！',3);
 	$kind = intval($row['power']);
 	$domain = $row['domain'];

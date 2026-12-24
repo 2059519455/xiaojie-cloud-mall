@@ -10,6 +10,14 @@ $act = isset($_GET['act']) ? daddslashes($_GET['act']) : null;
 
 @header('Content-Type: application/json; charset=UTF-8');
 
+// ===== CSRF token 校验（渐进：携带即校验，未携带回落 Referer）=====
+if (!empty($_POST) && class_exists('\\lib\\CsrfGuard')) {
+    if (!\lib\CsrfGuard::check()) {
+        exit(json_encode(array('code'=>-403,'msg'=>'验证失败，请刷新页面重试')));
+    }
+}
+// ===== /CSRF =====
+
 // 对于system_info动作，允许直接访问，不需要严格的referer检查
 if ($act != 'system_info') {
     // 暂时禁用referer检查，测试是否是referer导致的问题
@@ -103,33 +111,36 @@ switch ($act) {
 		if ($srow['money'] <= 0) exit('{"code":-1,"msg":"订单金额不合法"}');
 		if ($srow['status'] == 0) {
 			if ($srow['money'] > $userrow['rmb']) exit('{"code":-3,"msg":"你的余额不足，请充值！"}');
-			
+
+			// 并发修复：先原子抢占支付单状态 status 0->1，只有抢到的请求才继续扣款，
+			// 避免两个并发请求都读到 status=0 后各自扣一次余额（check-then-act 竞态）。
+			$claimed = $DB->execRows("UPDATE `pre_pay` SET `type`='rmb',`status`='1',`endtime`=NOW() WHERE `trade_no`=:orderid AND `status`=0", [':orderid' => $orderid]);
+			if ($claimed !== 1) exit('{"code":-2,"msg":"当前订单已付款过，请勿重复提交"}');
+			$srow['type'] = 'rmb';
+			$srow['status'] = 1;
+
 			// 对于批量购买订单(tid=-3)，需要特殊处理
 			if ($srow['tid'] == -3) {
-				// 先扣费
+				// 已抢占状态，再扣费
 				if ($DB->exec("UPDATE `pre_site` SET `rmb`=`rmb`-:money WHERE `zid`=:zid", [':money' => $srow['money'], ':zid' => $userrow['zid']])) {
-					// 更新订单状态为已支付
-				$DB->exec("UPDATE `pre_pay` SET `type`='rmb',`status`='1',`endtime`=NOW() WHERE `trade_no`=:orderid", [':orderid' => $orderid]);
-					$srow['type'] = 'rmb';
-					$srow['status'] = 1;
-					
 					// 处理批量订单
 					if (processOrder($srow)) {
 						addPointRecord($userrow['zid'], $srow['money'], '消费', '批量购买 ' . $srow['name']);
 						exit('{"code":1,"msg":"您所购买的批量商品已付款成功，感谢购买！"}');
 					} else {
-						// 如果处理失败，回滚扣费
-					$DB->exec("UPDATE `pre_site` SET `rmb`=`rmb`+:money WHERE `zid`=:zid", [':money' => $srow['money'], ':zid' => $userrow['zid']]);
-					$DB->exec("UPDATE `pre_pay` SET `type`='',`status`='0',`endtime`=NULL WHERE `trade_no`=:orderid", [':orderid' => $orderid]);
+						// 如果处理失败，回滚扣费与订单状态
+						$DB->exec("UPDATE `pre_site` SET `rmb`=`rmb`+:money WHERE `zid`=:zid", [':money' => $srow['money'], ':zid' => $userrow['zid']]);
+						$DB->exec("UPDATE `pre_pay` SET `type`='',`status`='0',`endtime`=NULL WHERE `trade_no`=:orderid", [':orderid' => $orderid]);
 						api_error();
 					}
 				} else {
+					// 扣费失败，恢复订单状态供重试
+					$DB->exec("UPDATE `pre_pay` SET `type`='',`status`='0',`endtime`=NULL WHERE `trade_no`=:orderid", [':orderid' => $orderid]);
 					api_error();
 				}
 			} else {
-				// 普通订单处理
-			if ($DB->exec("UPDATE `pre_site` SET `rmb`=`rmb`-:money WHERE `zid`=:zid", [':money' => $srow['money'], ':zid' => $userrow['zid']]) && $DB->exec("UPDATE `pre_pay` SET `type`='rmb',`status`='1',`endtime`=NOW() WHERE `trade_no`=:orderid", [':orderid' => $orderid])) {
-					$srow['type'] = 'rmb';
+				// 普通订单处理：已原子抢占状态，现在扣费
+				if ($DB->exec("UPDATE `pre_site` SET `rmb`=`rmb`-:money WHERE `zid`=:zid", [':money' => $srow['money'], ':zid' => $userrow['zid']])) {
 					if ($orderid = processOrder($srow)) {
 						addPointRecord($userrow['zid'], $srow['money'], '消费', '购买 ' . $srow['name'] . ' (' . $orderid . ')', $orderid);
 						exit('{"code":1,"msg":"您所购买的商品已付款成功，感谢购买！","orderid":"' . $orderid . '"}');
@@ -138,6 +149,8 @@ switch ($act) {
 						api_error();
 					}
 				} else {
+					// 扣费失败，恢复订单状态供重试
+					$DB->exec("UPDATE `pre_pay` SET `type`='',`status`='0',`endtime`=NULL WHERE `trade_no`=:orderid", [':orderid' => $orderid]);
 					api_error();
 				}
 			}
@@ -828,7 +841,7 @@ switch ($act) {
 				$sql = "INSERT INTO `pre_cart` (`userid`,`zid`,`tid`,`input`,`num`,`money`,`addtime`,`blockdj`,`status`,`address`) VALUES (:userid, :zid, :tid, :input, :num, :money, NOW(), :blockdj, 0, :address)";
 				$data = [':userid' => $cookiesid, ':zid' => $siterow['zid'] ? $siterow['zid'] : 1, ':tid' => $tid, ':input' => $input, ':num' => $num, ':money' => $need, ':blockdj' => $blockdj ? $blockdj : 0, ':address' => $address];
 				if ($DB->exec($sql, $data)) {
-					$cart_count = $DB->getColumn("SELECT count(*) FROM pre_cart WHERE userid='$cookiesid' AND status<=1");
+					$cart_count = $DB->getColumn("SELECT count(*) FROM pre_cart WHERE userid=:__cs0 AND status<=1",array(':__cs0' => $cookiesid));
 					exit('{"code":0,"msg":"加入购物车成功！","need":"' . $need . '","cart_count":"' . $cart_count . '"}');
 				} else {
 					api_error();
@@ -1042,7 +1055,7 @@ switch ($act) {
 		$myrow = $DB->getRow("SELECT * FROM pre_kms WHERE km=:km AND type=1 LIMIT 1", [':km' => $km]);
 		if (!$myrow) exit('{"code":-1,"msg":"此卡密不存在！"}');
 		if ($myrow['status'] == 1) exit('{"code":-1,"msg":"此卡密已被使用！"}');
-		$res = $DB->getRow("SELECT * FROM pre_tools WHERE tid='{$myrow['tid']}' AND active=1 LIMIT 1");
+		$res = $DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 AND active=1 LIMIT 1",array(':__cs0' => $myrow['tid']));
 		if (!$res) exit('{"code":-1,"msg":"当前卡密对应的商品不存在"}');
 		if ($res['is_curl'] == 4) {
 			$isfaka = 1;
@@ -1138,6 +1151,10 @@ switch ($act) {
 			if ($tool['multi'] == 1 && $tool['min'] > 0 && $num < $tool['min']) exit('{"code":-1,"msg":"当前商品最小下单数量为' . $tool['min'] . '"}');
 			if ($tool['multi'] == 1 && $tool['max'] > 0 && $num > $tool['max']) exit('{"code":-1,"msg":"当前商品最大下单数量为' . $tool['max'] . '"}');
 
+			// 并发修复：所有校验通过后才原子抢占卡密（status 0->1），抢不到说明已被并发使用
+			$claimed = $DB->execRows("UPDATE `pre_kms` SET `status`=1, `usetime`=NOW() WHERE `kid`=:kid AND `status`=0", [':kid' => $myrow['kid']]);
+			if ($claimed !== 1) exit('{"code":-1,"msg":"此卡密已被使用，请刷新后重试！"}');
+
 			$trade_no = 'kid:' . $myrow['kid'];
 			$input = $inputvalue . ($inputvalue2 ? '|' . $inputvalue2 : null) . ($inputvalue3 ? '|' . $inputvalue3 : null) . ($inputvalue4 ? '|' . $inputvalue4 : null) . ($inputvalue5 ? '|' . $inputvalue5 : null);
 			$srow['tid'] = $tid;
@@ -1149,9 +1166,12 @@ switch ($act) {
 			$srow['money'] = 0;
 			if ($orderid = processOrder($srow)) {
 				unset($_SESSION['addsalt']);
-				$DB->query("UPDATE `pre_kms` SET `status`=1,`orderid`='$orderid',`usetime`=NOW() where `kid`='{$myrow['kid']}'");
+				// 卡密已在下单前原子抢占，这里只补齐 orderid
+				$DB->query("UPDATE `pre_kms` SET `orderid`=:oid WHERE `kid`=:kid", [':oid'=>$orderid, ':kid'=>$myrow['kid']]);
 				exit('{"code":1,"msg":"下单成功！你可以在进度查询中查看订单进度","orderid":"' . $orderid . '"}');
 			} else {
+				// 下单失败释放卡密，避免卡密被白白占用
+				$DB->exec("UPDATE `pre_kms` SET `status`=0, `usetime`=NULL WHERE `kid`=:kid AND `orderid`=0", [':kid'=>$myrow['kid']]);
 				api_error();
 			}
 		} else {
@@ -1169,7 +1189,13 @@ switch ($act) {
 			if (strlen($qq) == 17 && is_numeric($qq)) {
 				$rs = $DB->query("SELECT A.*,B.`name` FROM `pre_orders` A LEFT JOIN `pre_tools` B ON A.`tid`=B.`tid` WHERE A.`tradeno`=:qq ORDER BY A.`id` DESC LIMIT $start,$limit", array(':qq' => $qq));
 			} else if (is_numeric($qq)) {
-				$rs = $DB->query("SELECT A.*,B.`name` FROM `pre_orders` A LEFT JOIN `pre_tools` B ON A.`tid`=B.`tid` WHERE A.`id`=:qq AND A.`userid`=:cookiesid ORDER BY A.`id` DESC LIMIT $start,$limit", array(':qq' => $qq, ':cookiesid' => $cookiesid));
+				// 数字订单ID查询：与后台「只能查询本人订单」选择框联动
+				// 关闭(0)=全站可按ID查；开启(1)=仅查本人
+				if ($conf['queryorderlimit'] == 1) {
+					$rs = $DB->query("SELECT A.*,B.`name` FROM `pre_orders` A LEFT JOIN `pre_tools` B ON A.`tid`=B.`tid` WHERE A.`id`=:qq AND A.`userid`=:cookiesid ORDER BY A.`id` DESC LIMIT $start,$limit", array(':qq' => $qq, ':cookiesid' => $cookiesid));
+				} else {
+					$rs = $DB->query("SELECT A.*,B.`name` FROM `pre_orders` A LEFT JOIN `pre_tools` B ON A.`tid`=B.`tid` WHERE A.`id`=:qq ORDER BY A.`id` DESC LIMIT $start,$limit", array(':qq' => $qq));
+				}
 			} else {
 				exit('{"code":-1,"msg":"请输入正确的订单号"}');
 			}
@@ -1299,9 +1325,17 @@ switch ($act) {
 			if ($skey !== $expected_skey) {
 				throw new Exception('验证失败');
 			}
-			
+
 			// 4. 查询订单基本信息
-			$row = $DB->getRow("SELECT * FROM pre_orders WHERE id=:id LIMIT 1", array(':id' => $id));
+			// 安全加固：登录用户只能查看属于自己的订单，防止拿到 skey 后越权遍历他人订单/卡密。
+			// 游客（免登录凭条）场景保持原样，凭 skey 访问。
+			$orderParams = array(':id' => $id);
+			$ownerWhere = '';
+			if ($islogin2 == 1 && isset($userrow['zid'])) {
+				$ownerWhere = ' AND userid=:uid';
+				$orderParams[':uid'] = $userrow['zid'];
+			}
+			$row = $DB->getRow("SELECT * FROM pre_orders WHERE id=:id{$ownerWhere} LIMIT 1", $orderParams);
 			if (!$row) {
 				throw new Exception('当前订单不存在！');
 			}
@@ -1355,7 +1389,8 @@ switch ($act) {
 					if (!empty($km_data)) {
 						$kminfo = '<div style="max-height:200px;overflow-y:auto;">';
 						foreach ($km_data as $km) {
-							$kminfo .= '<p style="margin:5px 0;">' . $km . '</p>';
+							// 安全修复：卡密内容输出前转义，防止卡密中的 HTML/JS 造成存储型 XSS
+							$kminfo .= '<p style="margin:5px 0;">' . htmlspecialchars($km, ENT_QUOTES, 'UTF-8') . '</p>';
 						}
 						$kminfo .= '</div>';
 					}
@@ -1460,7 +1495,7 @@ switch ($act) {
 			$cookiesid = isset($cookiesid) ? $cookiesid : 0;
 			
 			// 2. 查询购物车数据
-			$cart_list = $DB->query("SELECT * FROM pre_cart WHERE userid=:cookiesid AND status<=1 ORDER BY addtime DESC", array(':cookiesid' => $cookiesid));
+			$cart_list = $DB->query("SELECT * FROM pre_cart WHERE userid=:cookiesid AND status<=1 ORDER BY addtime DESC LIMIT 500", array(':cookiesid' => $cookiesid));
 			
 			// 3. 处理购物车数据
 			$cart_data = array();
@@ -1513,6 +1548,10 @@ switch ($act) {
 		if ($conf['gift_open'] != 1) {
 			exit('{"code":-1,"msg":"抽奖功能未开启"}');
 		}
+		// 抽奖强制登录：后台开启后游客不可参与
+		if ($conf['gift_login'] == 1 && $islogin2 != 1) {
+			exit('{"code":-9,"msg":"请先登录后再参与抽奖","login":1,"loginurl":"./user/login.php"}');
+		}
 		
 		// 检查每日抽奖次数
 		$today = date("Y-m-d");
@@ -1552,15 +1591,30 @@ switch ($act) {
 		if ($conf['gift_open'] != 1) {
 			exit('{"code":-1,"msg":"抽奖功能未开启"}');
 		}
+		// 抽奖强制登录：后台开启后游客不可参与
+		if ($conf['gift_login'] == 1 && $islogin2 != 1) {
+			exit('{"code":-9,"msg":"请先登录后再参与抽奖","login":1,"loginurl":"./user/login.php"}');
+		}
 		
 		// 验证token
 		$token = isset($_POST['token']) ? $_POST['token'] : '';
 		if (!$token || !isset($_SESSION['gift_token']) || $token != $_SESSION['gift_token']) {
 			exit('{"code":-1,"msg":"验证失败"}');
 		}
-		
-		// 检查每日抽奖次数
+
+		// 并发防护：按用户标识+日期加命名锁，串行化"次数检查+插入"，防止多会话并发超抽
 		$today = date("Y-m-d");
+		$_gift_lock_key = 'gift_' . md5((string)$cookiesid . '_' . $today);
+		$_gift_locked = $DB->getColumn("SELECT GET_LOCK(:k, 5)", array(':k' => $_gift_lock_key));
+		if (intval($_gift_locked) !== 1) {
+			exit('{"code":-1,"msg":"操作过于频繁，请稍后重试"}');
+		}
+		// 所有 exit 路径均释放锁（PHP 的 exit 不执行 finally）
+		register_shutdown_function(function () use ($DB, $_gift_lock_key) {
+			try { $DB->exec("SELECT RELEASE_LOCK(:k)", array(':k' => $_gift_lock_key)); } catch (Throwable $e) {}
+		});
+
+		// 检查每日抽奖次数（锁内实时统计）
 		$today_count = $DB->getColumn("SELECT count(*) FROM pre_giftlog WHERE userid=:cookiesid AND DATE(addtime)=:today", array(':cookiesid' => $cookiesid, ':today' => $today));
 		
 		if ($today_count >= $conf['cjcishu']) {
@@ -1615,6 +1669,17 @@ switch ($act) {
 			$gift_id = $DB->lastInsertId();
 			$_SESSION['gift_id'] = $gift_id;
 			$_SESSION['gift_tid'] = $win_gift['tid'];
+
+			// 抽奖商品场景自动发券（scene=2）：按中奖商品 tid 匹配规则；仅登录用户发券
+			try {
+				$_lottery_uid = intval($cookiesid);
+				if ($_lottery_uid > 0 && class_exists('\\lib\\Coupon')) {
+					$_couponSrv = new \lib\Coupon();
+					$_couponSrv->trigger(\lib\Coupon::SCENE_LOTTERY, $_lottery_uid, $_lottery_uid, array('tid' => intval($win_gift['tid'])));
+				}
+			} catch (Exception $e) {
+			} catch (Throwable $e) {
+			}
 			
 			// 清除token
 			unset($_SESSION['gift_token']);

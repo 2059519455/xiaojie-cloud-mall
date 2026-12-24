@@ -36,8 +36,8 @@ function shequ_get_curl($url, $post = 0, $referer = 0, $cookie = 0, $header = 0,
 	$server_hash = md5($_SERVER["SERVER_SOFTWARE"] . $_SERVER["SERVER_ADDR"]);
 	$ch = curl_init();
 	curl_setopt($ch, CURLOPT_URL, $url);
-	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
 	if ($server_hash == $conf["server_hash"] && $conf["proxy"] == 1) {
 		curl_setopt($ch, CURLOPT_PROXYAUTH, CURLAUTH_BASIC);
 		curl_setopt($ch, CURLOPT_PROXY, $conf["proxy_server"]);
@@ -165,7 +165,12 @@ function setClassSort($cid, $sort = 0)
 }
 function get_app_token($key)
 {
-	$addsalt = md5(mt_rand(0, 999) . time());
+	// 使用密码学安全随机，避免 mt_rand(0,999)+time() 低熵被预测
+	try {
+		$addsalt = bin2hex(random_bytes(16));
+	} catch (Throwable $e) {
+		$addsalt = md5(uniqid('', true) . SYS_KEY . microtime(true));
+	}
 	if (strtolower($key) === md5("APP" . $_SERVER["HTTP_HOST"] . "KEY")) {
 		$_SESSION["addsalt"] = $addsalt;
 	}
@@ -177,22 +182,27 @@ function processInvite($key)
 	global $DB;
 	global $date;
 	global $clientip;
-	if (!$key) {
+	// 修复：推广参数来自 $_GET['i']，原代码直接拼进 SQL 造成注入。全部改为参数化绑定。
+	if (!$key || !is_string($key)) {
 		return NULL;
 	}
-	$inviterow = $DB->getRow("SELECT * FROM `pre_invite` WHERE `key` = '" . $key . "' LIMIT 1");
-	$inviteshoprow = $DB->getRow("SELECT * FROM `pre_inviteshop` WHERE `id` = '" . $inviterow["nid"] . "' LIMIT 1");
-	if ($inviterow && $inviteshoprow && $inviteshoprow['active'] == 1) {
+	$inviterow = $DB->getRow("SELECT * FROM `pre_invite` WHERE `key` = :key LIMIT 1", array(':key' => $key));
+	if (!$inviterow) return false;
+	$inviteshoprow = $DB->getRow("SELECT * FROM `pre_inviteshop` WHERE `id` = :nid LIMIT 1", array(':nid' => $inviterow['nid']));
+	if ($inviteshoprow && $inviteshoprow['active'] == 1) {
 		$date = date("Y-m-d") . " 00:00:00";
+		$iid = $inviterow['id'];
 		if ($inviteshoprow['type'] == 1) {
-			if ($DB->getColumn("SELECT count(*) FROM `pre_invitelog` WHERE `iid`='" . $inviterow["id"] . "' AND `type`='1' AND `ip`='" . $clientip . "'") == 0 && $inviterow['status'] == 0) {
+			$cnt = $DB->getColumn("SELECT count(*) FROM `pre_invitelog` WHERE `iid`=:iid AND `type`='1' AND `ip`=:ip", array(':iid' => $iid, ':ip' => $clientip));
+			if ($cnt == 0 && $inviterow['status'] == 0) {
 				return "captcha";
 			} else {
 				return false;
 			}
 		} else {
-			if ($DB->getColumn("SELECT count(*) FROM `pre_invitelog` WHERE `iid`='" . $inviterow["id"] . "' AND `type`='0' AND `ip`='" . $clientip . "' and `date`>'" . $date . "'") == 0 && $clientip != $inviterow["ip"]) {
-				$DB->query("INSERT INTO `pre_invitelog`(`iid`,`type`,`date`,`ip`,`status`) VALUES ('" . $inviterow["id"] . "', 0, '" . $date . "', '" . $clientip . "', 0)");
+			$cnt = $DB->getColumn("SELECT count(*) FROM `pre_invitelog` WHERE `iid`=:iid AND `type`='0' AND `ip`=:ip AND `date`>:d", array(':iid' => $iid, ':ip' => $clientip, ':d' => $date));
+			if ($cnt == 0 && $clientip != $inviterow["ip"]) {
+				$DB->query("INSERT INTO `pre_invitelog`(`iid`,`type`,`date`,`ip`,`status`) VALUES (:iid, 0, :d, :ip, 0)", array(':iid' => $iid, ':d' => $date, ':ip' => $clientip));
 				$invite_id = $DB->lastInsertId();
 				setcookie("invite", $invite_id, time() + 7200, '/');
 			}
@@ -309,6 +319,11 @@ function checkIfActive($string)
 }
 function checkRefererHost()
 {
+	// 受后台「安全中心」referer_check 开关控制；关闭则直接放行（返回 true）
+	// 未加载 common.php 的独立脚本按开启处理（defined 回落）
+	if (defined('SEC_REFERER_ON') && SEC_REFERER_ON === 0) {
+		return true;
+	}
 	if (!$_SERVER['HTTP_REFERER']) {
 		return false;
 	}

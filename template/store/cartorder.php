@@ -3,11 +3,11 @@ if (!defined('IN_CRONLITE')) die();
 if(checkmobile()){include_once TEMPLATE_ROOT.'store/cartorderm.php';exit;}
 
 $orderid=trim(daddslashes($_GET['orderid']));
-$row=$DB->getRow("select * from pre_pay where trade_no='$orderid' limit 1");
+$row=$DB->getRow("select * from pre_pay where trade_no=:__cs0 limit 1",array(':__cs0' => $orderid));
 if(!$row)sysmsg('当前订单不存在');
 if($row['status']==1)exit("<script language='javascript'>alert('当前订单已完成支付！');window.location.href='./?buyok=1';</script>");
 
-$share_link = '我钱不够买这个东西，能够帮我买一下嘛~，这是付款订单,谢谢啦 '.$siteurl.'?mod=cartorder&orderid='.$orderid.'&set';
+$share_link = '我钱不够买这个东西，能够帮我买一下嘛~，这是付款订单,谢谢啦 '. $siteurl.'?mod=cartorder&orderid='. $orderid.'&set';
 
 $DataList = $row['input'];
 ?>

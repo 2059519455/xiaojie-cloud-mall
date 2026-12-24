@@ -13,7 +13,7 @@ if($userrow['power']==0){
 }
 $price = $conf['fenzhan_upgrade'];
 if($userrow['upzid']>1){
-	$upsite = $DB->getRow("SELECT zid,power,ktfz_price2 FROM pre_site WHERE zid='{$userrow['upzid']}' LIMIT 1");
+	$upsite = $DB->getRow("SELECT zid,power,ktfz_price2 FROM pre_site WHERE zid=:__cs0 LIMIT 1",array(':__cs0' => $userrow['upzid']));
 	if($upsite && $upsite['power']==2){
 		if($upsite['ktfz_price2'] && $upsite['ktfz_price2']>0){
 			$price = $upsite['ktfz_price2'];
@@ -24,7 +24,7 @@ if($userrow['upzid']>1){
 if($_GET['act']=='submit'){
 	if(!checkRefererHost())exit();
 	if($price>$userrow['rmb'])exit("<script language='javascript'>alert('你的余额不足，请充值！');window.location.href='./';</script>");
-	$DB->exec("UPDATE `pre_site` SET `power`=2,`rmb`=`rmb`-'{$price}' WHERE `zid`='{$userrow['zid']}'");
+	$DB->exec("UPDATE `pre_site` SET `power`=2,`rmb`=`rmb`-:__cs0 WHERE `zid`=:__cs1",array(':__cs0' => $price,':__cs1' => $userrow['zid']));
 	addPointRecord($userrow['zid'], $price, '消费', '升级到专业版分站');
 	if(isset($tc_point) && $tc_point>0){
 		changeUserMoney($upsite['zid'], $tc_point, true, '提成', '你网站的用户升级分站获得'.$tc_point.'元提成');

@@ -82,12 +82,12 @@ while($row = $rs->fetch()){
 		$productimg = '/assets/img/Product/default.png';
 	}
 	if($usershop)$productimg='../'.$productimg;
-	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid={$primary['cid']} and active=1");
+	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $primary['cid']));
 	// 计算该一级分类及其二级分类下的商品总数
 	$total_count = $count;
 	if(isset($secondary_classes[$primary['cid']])){
 		foreach($secondary_classes[$primary['cid']] as $secondary){
-			$total_count += $DB->getColumn("SELECT count(*) from pre_tools where cid={$secondary['cid']} and active=1");
+			$total_count += $DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $secondary['cid']));
 		}
 	}
 ?>
@@ -102,7 +102,7 @@ while($row = $rs->fetch()){
 					<div style="margin-top:10px;">
 						<strong style="font-size:12px;">二级分类：</strong><br>
 						<?php foreach($secondary_classes[$primary['cid']] as $secondary){
-							$sec_count=$DB->getColumn("SELECT count(*) from pre_tools where cid={$secondary['cid']} and active=1");
+							$sec_count=$DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $secondary['cid']));
 						?>
 						<button type="button" data-id="<?php echo $secondary["cid"]?>" class="btn btn-xs btn-success btn-block goodTypeChange" style="margin:2px 0;"> <?php echo $secondary["name"]?> (<?php echo $sec_count?>)</button>
 						<?php }?>
@@ -129,12 +129,12 @@ while($row = $rs->fetch()){
 		$productimg = 'assets/img/Product/default.png';
 	}
 	if($usershop)$productimg='../'.$productimg;
-	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid={$primary['cid']} and active=1");
+	$count=$DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $primary['cid']));
 	// 计算该一级分类及其二级分类下的商品总数
 	$total_count = $count;
 	if(isset($secondary_classes[$primary['cid']])){
 		foreach($secondary_classes[$primary['cid']] as $secondary){
-			$total_count += $DB->getColumn("SELECT count(*) from pre_tools where cid={$secondary['cid']} and active=1");
+			$total_count += $DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $secondary['cid']));
 		}
 	}
 ?>
@@ -150,7 +150,7 @@ while($row = $rs->fetch()){
 			<div style="padding-left:20px;">
 				<strong style="font-size:12px;">二级分类：</strong><br>
 				<?php foreach($secondary_classes[$primary['cid']] as $secondary){
-					$sec_count=$DB->getColumn("SELECT count(*) from pre_tools where cid={$secondary['cid']} and active=1");
+					$sec_count=$DB->getColumn("SELECT count(*) from pre_tools where cid=:__cs0 and active=1",array(':__cs0' => $secondary['cid']));
 				?>
 				<button type="button" data-id="<?php echo $secondary["cid"]?>" class="btn btn-xs btn-success goodTypeChange" style="margin:2px;"> <?php echo $secondary["name"]?> (<?php echo $sec_count?>)</button>
 				<?php }?>
@@ -225,10 +225,10 @@ document.addEventListener('DOMContentLoaded', function() {
 		<input type="hidden" name="cid" id="cid" value="0"/>
 		<?php if(isset($_GET['cid'])){
 			$current_cid = intval($_GET['cid']);
-			$current_class = $DB->getRow("SELECT * FROM pre_class WHERE cid='$current_cid'");
+			$current_class = $DB->getRow("SELECT * FROM pre_class WHERE cid=:__cs0",array(':__cs0' => $current_cid));
 			if($current_class && $current_class['pid'] > 0){
 				// 当前是二级分类，获取其父分类
-				$parent_class = $DB->getRow("SELECT * FROM pre_class WHERE cid='{$current_class['pid']}'");
+				$parent_class = $DB->getRow("SELECT * FROM pre_class WHERE cid=:__cs0",array(':__cs0' => $current_class['pid']));
 			}
 		}?>
 		<div class="form-group">

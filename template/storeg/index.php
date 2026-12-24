@@ -5,7 +5,7 @@ if($_GET['buyok']==1||$_GET['chadan']==1){include_once TEMPLATE_ROOT.'store/quer
 if(isset($_GET['tid']) && !empty($_GET['tid']))
 {
 	$tid=intval($_GET['tid']);
-    $tool=$DB->getRow("select tid from pre_tools where tid='$tid' limit 1");
+    $tool=$DB->getRow("select tid from pre_tools where tid=:__cs0 limit 1",array(':__cs0' => $tid));
     if($tool)
     {
 		exit("<script language='javascript'>window.location.href='./?mod=buy&tid=".$tool['tid']."';</script>");

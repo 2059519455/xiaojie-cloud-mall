@@ -2,7 +2,7 @@
 if(!defined('IN_CRONLITE'))exit();
 
 $id=isset($_GET['id'])?intval($_GET['id']):sysmsg('文章ID不存在');
-$row=$DB->getRow("select * from " . DBQZ . "article where id='$id' and active=1 limit 1");
+$row=$DB->getRow("select * from " . DBQZ . "_article where id='$id' and active=1 limit 1");
 if(!$row)
 	sysmsg('当前文章不存在！');
 
@@ -10,9 +10,9 @@ if(!$row)
 if(!$row) {
 	exit();
 }
-$downResult = $DB->getRow("SELECT * FROM " . DBQZ . "article WHERE id<'$id' AND active=1 ORDER BY id DESC LIMIT 1");
-$upResult = $DB->getRow("SELECT * FROM " . DBQZ . "article WHERE id>'$id' AND active=1 ORDER BY id DESC LIMIT 1");
-$DB->exec("UPDATE `" . DBQZ . "article` SET `count`=`count`+1 WHERE id='$id'");
+$downResult = $DB->getRow("SELECT * FROM " . DBQZ . "_article WHERE id<'$id' AND active=1 ORDER BY id DESC LIMIT 1");
+$upResult = $DB->getRow("SELECT * FROM " . DBQZ . "_article WHERE id>'$id' AND active=1 ORDER BY id DESC LIMIT 1");
+$DB->exec("UPDATE `" . DBQZ . "_article` SET `count`=`count`+1 WHERE id='$id'");
 
 // 调试信息
 echo "<!-- 调试: 数据库前缀=" . DBQZ . ", 文章ID=" . $id . ", 文章标题=" . $row['title'] . " -->";

@@ -51,7 +51,7 @@ if ($my == "add") {
 <div class="block-title"><h3 class="panel-title">添加卡密</h3></div>
 <div class="">
 <form action="./fakakms.php?my=add_submit" method="POST" onsubmit="return checkAdd()">
-<input type="hidden" name="backurl" value="<?php echo $_SERVER["HTTP_REFERER"];?>"/>
+<input type="hidden" name="backurl" value="<?php echo htmlspecialchars(isset($_SERVER["HTTP_REFERER"]) ? $_SERVER["HTTP_REFERER"] : '', ENT_QUOTES | ENT_HTML5, 'UTF-8');?>"/>
 <div class="form-group">
 	<div class="input-group">
 		<span class="input-group-addon">
@@ -183,7 +183,8 @@ if ($my == "add") {
 				showmsg("添加卡密失败！" . $DB->error());
 			}
 		}
-		showmsg("成功添加<b>" . $c . "</b>张卡密！<br/><br/><a href=\"" . $_POST["backurl"] . "\">>>返回发卡库存列表</a>", 1);
+		$backurl = isset($_POST["backurl"]) && preg_match('#^[a-zA-Z0-9_.?=&\-/]+$#', $_POST["backurl"]) ? $_POST["backurl"] : 'fakalist.php';
+		showmsg("成功添加<b>" . $c . "</b>张卡密！<br/><br/><a href=\"" . $backurl . "\">>>返回发卡库存列表</a>", 1);
 	}
 } elseif ($my == "del") {
 	if (!checkRefererHost()) {

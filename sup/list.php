@@ -95,6 +95,15 @@ aria-hidden="true" style="display: none;">
 // 不再用 userid=供货商sid（userid 实为买家标识）或已废弃的 power/sid 字段。
 $sqls = "A.tid IN (SELECT tid FROM pre_tools WHERE goods_sid='" . intval($sid) . "')";
 $links = "";
+// 商品维度筛选：点某商品的"订单"时只显示该商品订单（须归属本供货商，防越权）
+$_tid = isset($_GET["tid"]) ? intval($_GET["tid"]) : 0;
+if ($_tid > 0) {
+    $_own = intval($DB->getColumn("SELECT COUNT(*) FROM pre_tools WHERE tid=:tid AND goods_sid=:sid", array(':tid'=>$_tid, ':sid'=>intval($sid))));
+    if ($_own > 0) {
+        $sqls .= " AND A.tid='" . $_tid . "'";
+        $links .= "&tid=" . $_tid;
+    }
+}
 // 日期参数仅接受 YYYY-MM-DD，杜绝拼接注入
 $starttime = isset($_GET["starttime"]) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET["starttime"]) ? $_GET["starttime"] : '';
 $endtime = isset($_GET["endtime"]) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET["endtime"]) ? $_GET["endtime"] : '';

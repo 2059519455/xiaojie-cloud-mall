@@ -1,19 +1,9 @@
 <?php
 // 供货商控制台 · 框架头部（结构重写版 v2）
-if($conf['cdnpublic']==1){
-	$cdnpublic = '//lib.baomitu.com/';
-}elseif($conf['cdnpublic']==2){
-	$cdnpublic = 'https://cdn.bootcdn.net/ajax/libs/';
-}elseif($conf['cdnpublic']==4){
-	$cdnpublic = '//s1.pstatp.com/cdn/expire-1-M/';
-}else{
-	$cdnpublic = '//lib.baomitu.com/';
-}
-if(!empty($conf['staticurl'])){
-	$cdnserver = '//'.$conf['staticurl'].'/';
-}else{
-	$cdnserver = '../';
-}
+// 模板路由统一：CDN 映射收敛到 lib\TemplateRoute（等价迁移，URL 不变）
+require_once SYSTEM_ROOT . 'lib/TemplateRoute.php';
+$cdnpublic = \lib\TemplateRoute::cdnPrefix($conf, 'sup');
+$cdnserver = \lib\TemplateRoute::cdnServer($conf);
 
 if(substr($suprow['user'],0,3)=='qq_' && !empty($suprow['nickname'])){
 	$nickname = htmlspecialchars($suprow['nickname']);
@@ -96,7 +86,8 @@ if(isset($suprow['power'])){
 	elseif($suprow['power']==1) $_mt='0,2,3';
 	else $_mt='0,1';
 	$_read = array_filter(explode(',',(string)(isset($suprow['msgread'])?$suprow['msgread']:'')));
-	$_rs = $DB->query("SELECT id FROM pre_message WHERE type IN ($_mt) AND active=1 AND touid=0 ORDER BY id DESC LIMIT 50");
+	$_dsid = intval(isset($suprow['sid']) ? $suprow['sid'] : 0);
+	$_rs = $DB->query("SELECT id FROM pre_message WHERE active=1 AND ((type IN ($_mt) AND touid=0) OR (type=5 AND touid=$_dsid)) ORDER BY id DESC LIMIT 50");
 	while($_r = $_rs->fetch()){ if(!in_array($_r['id'],$_read)) $sup_unread++; }
 }
 
@@ -425,9 +416,25 @@ if(isset($suprow['power'])){
                 var code = s.replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '');
                 try{ (0, eval)(code); }catch(err){}
               });
-            }else{
-              layer.msg('操作成功', {icon:1});
+              return;
             }
+            // showmsg 输出的 panel HTML：提取提示文本 + 跳转链接，弹窗后跳转
+            if(resp.indexOf('class="panel') !== -1 && resp.indexOf('panel-body') !== -1){
+              var $panel = $('<div>'+resp+'</div>');
+              var bodyHtml = $panel.find('.panel-body').first().html() || '';
+              var link = $panel.find('.panel-body a[href]').first().attr('href') || '';
+              var icon = /panel-success/.test(resp) ? 1 : (/panel-danger/.test(resp) ? 2 : 0);
+              // 去掉"返回上一页"链接，只保留主提示文案
+              var tmp = $('<div>'+bodyHtml+'</div>');
+              tmp.find('hr').remove();
+              tmp.find('a').each(function(){ var t=$(this).text(); if(/返回上一页/.test(t)) $(this).remove(); });
+              var text = $.trim(tmp.text() || '操作成功');
+              var doJump = function(){ if(link && link.indexOf('javascript:')!==0 && /^(\.\/|\/|https?:|\?)/.test(link)) location.href = link; };
+              if(icon===1){ layer.alert(text, {icon:1}, doJump); }
+              else { layer.alert(text, {icon:icon}, doJump); }
+              return;
+            }
+            layer.msg('操作成功', {icon:1});
           },
           error: function(){
             layer.close(ii); $btn.prop('disabled', false);

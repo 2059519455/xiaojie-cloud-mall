@@ -230,20 +230,20 @@ function syncCategories($shequ, $config, $task) {
 // 获取同步位置记录
 function getSyncPosition($shequ_id) {
     global $DB;
-    $pos = $DB->getColumn("SELECT v FROM pre_config WHERE k='sync_pos_".$shequ_id."'");
+    $pos = $DB->getColumn("SELECT v FROM pre_config WHERE k='sync_pos_". $shequ_id."'");
     return $pos ? intval($pos) : 0;
 }
 
 // 设置同步位置记录
 function setSyncPosition($shequ_id, $position) {
     global $DB;
-    $DB->exec("REPLACE INTO pre_config SET k=:k, v=:v", [':k' => 'sync_pos_'.$shequ_id, ':v' => strval($position)]);
+    $DB->exec("REPLACE INTO pre_config SET k=:k, v=:v", [':k' => 'sync_pos_'. $shequ_id, ':v' => strval($position)]);
 }
 
 // 重置同步位置记录
 function resetSyncPosition($shequ_id) {
     global $DB;
-    $DB->exec("REPLACE INTO pre_config SET k=:k, v='0'", [':k' => 'sync_pos_'.$shequ_id]);
+    $DB->exec("REPLACE INTO pre_config SET k=:k, v='0'", [':k' => 'sync_pos_'. $shequ_id]);
 }
 
 // 写「上架日志」到系统真实表 pre_toollogs

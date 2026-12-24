@@ -24,11 +24,11 @@ if($mod=='set'){
     $success = true;
     $DB->beginTransaction();
     try {
-        $DB->exec("REPLACE INTO pre_config SET `k`='music_open',`v`='{$music_open}'");
-        $DB->exec("REPLACE INTO pre_config SET `k`='musicurl',`v`='{$musicurl}'");
-        $DB->exec("REPLACE INTO pre_config SET `k`='music_volume',`v`='{$music_volume}'");
-        $DB->exec("REPLACE INTO pre_config SET `k`='music_autoplay',`v`='{$music_autoplay}'");
-        $DB->exec("REPLACE INTO pre_config SET `k`='music_loop',`v`='{$music_loop}'");
+        $DB->exec("REPLACE INTO pre_config SET `k`='music_open',`v`=:__cs0",array(':__cs0' => $music_open));
+        $DB->exec("REPLACE INTO pre_config SET `k`='musicurl',`v`=:__cs0",array(':__cs0' => $musicurl));
+        $DB->exec("REPLACE INTO pre_config SET `k`='music_volume',`v`=:__cs0",array(':__cs0' => $music_volume));
+        $DB->exec("REPLACE INTO pre_config SET `k`='music_autoplay',`v`=:__cs0",array(':__cs0' => $music_autoplay));
+        $DB->exec("REPLACE INTO pre_config SET `k`='music_loop',`v`=:__cs0",array(':__cs0' => $music_loop));
         
         saveSetting('music_open',$music_open);
         saveSetting('musicurl',$musicurl);

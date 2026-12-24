@@ -9,6 +9,7 @@ class NotifyCenter
     {
         return array(
             'register'    => array('name' => '用户注册',   'desc' => '注册成功/注册验证码', 'sms' => 1, 'mail' => 1, 'msg' => 0, 'to' => 'user'),
+            'register_success' => array('name' => '注册成功通知', 'desc' => '用户注册成功欢迎通知（不复用注册验证码模板）', 'sms' => 0, 'mail' => 1, 'msg' => 0, 'to' => 'user'),
             'login'       => array('name' => '用户登录',   'desc' => '登录验证码/异常登录提醒', 'sms' => 1, 'mail' => 1, 'msg' => 0, 'to' => 'user'),
             'findpass'    => array('name' => '找回密码',   'desc' => '找回密码验证码', 'sms' => 1, 'mail' => 1, 'msg' => 0, 'to' => 'user'),
             'changebind'  => array('name' => '换绑验证',   'desc' => '邮箱/手机换绑验证码', 'sms' => 1, 'mail' => 1, 'msg' => 0, 'to' => 'user'),
@@ -32,6 +33,7 @@ class NotifyCenter
             'password_change'=> array('name' => '密码修改',   'desc' => '登录密码修改成功安全提醒', 'sms' => 0, 'mail' => 0, 'msg' => 0, 'to' => 'user'),
             'login_alert'    => array('name' => '异常登录',   'desc' => '异地/新设备登录安全提醒', 'sms' => 0, 'mail' => 0, 'msg' => 0, 'to' => 'user'),
             'workorder_close'=> array('name' => '工单关闭',   'desc' => '工单处理完成关闭通知用户', 'sms' => 0, 'mail' => 0, 'msg' => 0, 'to' => 'user'),
+            'workorder_feedback'=> array('name' => '工单反馈提醒', 'desc' => '管理员回复工单后提醒用户查看/补充（发给用户本人，走邮件模板）', 'sms' => 0, 'mail' => 1, 'msg' => 0, 'to' => 'user'),
             'stock_alert'    => array('name' => '库存告警',   'desc' => '商品库存不足告警管理员', 'sms' => 0, 'mail' => 0, 'msg' => 0, 'to' => 'admin'),
             'daily_report'   => array('name' => '运营日报',   'desc' => '每日经营数据报表发送管理员', 'sms' => 0, 'mail' => 0, 'msg' => 0, 'to' => 'admin'),
             // 供货商场景（to=supplier，收件人取供货商自身 email/phone）
@@ -68,7 +70,24 @@ class NotifyCenter
         return $out;
     }
 
-        // 取某场景某通道是否开启，未配置则用默认值，并兼容旧短信开关
+        // 站内信强制锁定场景：这些场景永不发站内信（注册验证码/登录/找回等验证类 + 所有发给管理员的）。
+    // 交易结果类（发卡/充值/退款等发给用户本人的凭据）以及「注册成功欢迎通知」(register_success/sup_register) 不在锁定范围内。
+    public static function msgChannelLocked($scene)
+    {
+        // 注册验证码 / 登录 / 找回密码 / 换绑 / 重置 / 通用验证码 / 订单查询验证码
+        // 注意：register_success（用户注册成功欢迎）与 sup_register（供货商注册成功欢迎）已按业务解锁，允许发站内信。
+        $verifyScenes = array('register', 'login', 'findpass', 'changebind',
+            'reset', 'verifycode', 'query');
+        if (in_array($scene, $verifyScenes, true)) return true;
+        // 所有发给管理员的场景（工单/订单/支付告警/系统通知/日报/库存 等）
+        $defs = self::scenes();
+        if (isset($defs[$scene]) && isset($defs[$scene]['to']) && $defs[$scene]['to'] === 'admin') return true;
+        // 未在场景中定义但历史按管理员处理的，保守锁定
+        if (!isset($defs[$scene])) return true;
+        return false;
+    }
+
+    // 取某场景某通道是否开启，未配置则用默认值，并兼容旧短信开关
     public static function channelEnabled($scene, $channel)
     {
         global $conf;
@@ -180,6 +199,10 @@ class NotifyCenter
     private static function sendMsg($scene, $vars, $opt = array())
     {
         global $DB, $date, $conf;
+        // 站内信锁定兜底：被锁场景一律不写站内信；后台手动定向群发(force_touid)不受影响
+        if (empty($opt['force_touid']) && self::msgChannelLocked($scene)) {
+            return array('code' => -5, 'msg' => '该场景站内信已锁定');
+        }
         $defs = self::scenes();
         $def = isset($defs[$scene]) ? $defs[$scene] : array('name' => $scene, 'to' => 'admin');
         $toAdmin = !isset($def['to']) || $def['to'] === 'admin';

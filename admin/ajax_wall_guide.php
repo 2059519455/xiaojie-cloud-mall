@@ -3,6 +3,9 @@ include("../includes/common.php");
 $act=isset($_GET['act'])?$_GET['act']:null;
 
 if($islogin==1){}else exit('{"code":-1,"msg":"未登录"}');
+// 修复：CSRF 守卫，阻断跨站提交引导配置变更
+if(!checkRefererHost()) exit('{"code":-1,"msg":"非法请求来源"}');
+
 
 switch($act){
     case 'set':
@@ -28,7 +31,7 @@ switch($act){
                         $v = '#2193b0'; // 默认主题色
                     }
                 }
-                $DB->exec("INSERT INTO pre_config SET `k`='{$k}',`v`='{$v}' ON DUPLICATE KEY UPDATE `v`='{$v}'");
+                $DB->exec("INSERT INTO pre_config SET `k`=:__cs0,`v`=:__cs1 ON DUPLICATE KEY UPDATE `v`=:__cs2",array(':__cs0' => $k,':__cs1' => $v,':__cs2' => $v));
                 continue;
             }
         }

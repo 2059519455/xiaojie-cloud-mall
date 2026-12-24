@@ -83,7 +83,7 @@ foreach (payplugin_types($conf) as $pt) {
           <tbody>
 <?php
 $flag=false;
-$rs=$DB->query("SELECT * FROM pre_points WHERE zid='{$userrow['zid']}' AND action='充值' ORDER BY id DESC LIMIT 10");
+$rs=$DB->query("SELECT * FROM pre_points WHERE zid=:__cs0 AND action='充值' ORDER BY id DESC LIMIT 10",array(':__cs0' => $userrow['zid']));
 while($res = $rs->fetch())
 {
 $flag=true;

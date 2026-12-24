@@ -295,11 +295,25 @@ class MailSystem {
             $subject = str_replace($key, $val, $subject);
             $content = str_replace($key, $val, $content);
         }
+        // 兜底：模板含 {content} 但调用方未提供 content 时，用场景默认文案替换，
+        // 避免 balance_change 回退 system 模板、工单关闭等场景发出裸占位符。
+        if (strpos($content, '{content}') !== false) {
+            $__contentMap = array(
+                'workorder_close' => '您提交的工单已处理完成，请登录用户中心查看。',
+                'register_success' => '注册成功，欢迎使用我们的服务。',
+                'stock_alert' => '商品库存不足，请登录后台及时处理。',
+                'system' => '您有一条新的系统通知，请登录查看。',
+            );
+            $__fallback = isset($__contentMap[$scene]) ? $__contentMap[$scene] : $__contentMap['system'];
+            $content = str_replace('{content}', self::escapeVar($__fallback, $is_html), $content);
+        }
 
-        // 如果kami为空，删除卡密区域
+        // 如果kami为空，删除卡密区域（兼容旧模板 kami-section 与新主题模板 kami 结构）
         if (empty($vars['kami']) && empty($vars['{kami}'])) {
             $content = preg_replace('/<!-- 卡密信息.*?-->/s', '', $content);
             $content = preg_replace('/<div[^>]*class="kami-section"[^>]*>.*?<\/div>/s', '', $content);
+            // 新主题模板：卡密框为 <div class="kami">…<v>{kami}</v></div>（green 主题前带 secttl 小标题）
+            $content = preg_replace('/(?:<div[^>]*class="secttl"[^>]*>[^<]*<\/div>)?<div[^>]*class="[^"]*\bkami\b[^"]*"[^>]*>.*?<v>[^<]*<\/v><\/div>/s', '', $content);
         }
 
         // 删除重复的卡密安全提示（保留第一个，删除后续相同的）
@@ -557,6 +571,14 @@ class MailSystem {
             return ['code' => -1, 'msg' => self::msg('email_invalid')];
         }
 
+        // 邮件验证码跟随全站统一通知开关（与短信验证码 SmsCode 对称）：
+        // 总开关 notify_enable 或本场景 notify_<scene>_mail 关闭时不发送验证码。
+        $ncFile = defined('ROOT') ? ROOT . 'includes/lib/NotifyCenter.php' : dirname(__DIR__) . '/lib/NotifyCenter.php';
+        if (!class_exists('\lib\NotifyCenter', false) && file_exists($ncFile)) require_once $ncFile;
+        if (class_exists('\lib\NotifyCenter', false) && !\lib\NotifyCenter::channelEnabled($scene, 'mail')) {
+            return ['code' => -2, 'msg' => '邮件验证码通道已关闭，请联系管理员'];
+        }
+
         if (self::isEmailBlacklisted($email, $DB, $config)) {
             return ['code' => -1, 'msg' => self::msg('email_blacklisted')];
         }
@@ -744,8 +766,8 @@ class MailSystem {
             $code = mt_rand($min, $max);
         }
 
-        // 验证码由自身邮件安全配置(email_*_open / send_interval 等)管控，
-        // 不重复走业务通知的 notify_<scene>_mail 开关，避免关闭业务通知时误伤登录/注册验证码。
+        // 场景开关已在 sendCode 开头通过 NotifyCenter::channelEnabled 统一判定，
+        // 此处透传 skip_notify_check=1 避免 send() 层重复判定。
         $codeCfg = $config;
         $codeCfg['skip_notify_check'] = 1;
         $result = self::send($email, $scene, [

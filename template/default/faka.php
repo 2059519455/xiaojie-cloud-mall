@@ -3,12 +3,12 @@ if(!defined('IN_CRONLITE'))exit();
 
 $id=intval($_GET['id']);
 if(md5($id.SYS_KEY.$id)!==$_GET['skey'])exit("<script language='javascript'>alert('验证失败');history.go(-1);</script>");
-$row=$DB->getRow("SELECT * FROM pre_orders WHERE id='$id' LIMIT 1");
+$row=$DB->getRow("SELECT * FROM pre_orders WHERE id=:__cs0 LIMIT 1",array(':__cs0' => $id));
 if(!$row)exit("<script language='javascript'>alert('当前订单不存在！');history.go(-1);</script>");
-$tool=$DB->getRow("SELECT * FROM pre_tools WHERE tid='{$row['tid']}' LIMIT 1");
+$tool=$DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $row['tid']));
 if($tool['is_curl']!=4 && $row['djzt']!=3)exit("<script language='javascript'>alert('非发卡类商品！');history.go(-1);</script>");
 $count = ($tool['value']>1?$tool['value']:1)*$row['value'];
-$rs=$DB->query("SELECT * FROM pre_faka WHERE tid='{$row['tid']}' AND orderid='$id' ORDER BY kid ASC LIMIT {$count}");
+$rs=$DB->query("SELECT * FROM pre_faka WHERE tid=:__cs0 AND orderid=:__cs1 ORDER BY kid ASC LIMIT {$count}",array(':__cs0' => $row['tid'],':__cs1' => $id));
 $kmdata='';
 $rcount=0;
 while($res = $rs->fetch())
@@ -23,7 +23,7 @@ while($res = $rs->fetch())
 if(strlen($kmdata)>2)$kmdata=substr($kmdata,0,-2);
 // if($rcount<$count){
 // $scount = $count-$rcount;
-// $rs=$DB->query("SELECT * FROM pre_faka WHERE tid='{$row['tid']}' AND orderid=0 ORDER BY kid ASC LIMIT {$scount}");
+// $rs=$DB->query("SELECT * FROM pre_faka WHERE tid=:__cs0 AND orderid=0 ORDER BY kid ASC LIMIT {$scount}",array(':__cs0' => $row['tid']));
 // while($res = $rs->fetch())
 // {
 // if(!empty($res['pw'])){
@@ -31,7 +31,7 @@ if(strlen($kmdata)>2)$kmdata=substr($kmdata,0,-2);
 // }else{
 // $kmdata.=$res['km']."\r\n";
 // }
-// $DB->exec("update `pre_faka` set `orderid`='$id',`usetime`='$date' where `kid`='{$res['kid']}'");
+// $DB->exec("update `pre_faka` set `orderid`=:__cs0,`usetime`=:__cs1 where `kid`=:__cs2",array(':__cs0' => $id,':__cs1' => $date,':__cs2' => $res['kid']));
 // }
 // }
 ?>

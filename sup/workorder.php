@@ -5,6 +5,11 @@ $title='我的工单';
 include './head.php';
 if(!\sup\Auth::isLogin()) exit("<script language='javascript'>window.location.href='./login.php?back=workorder';</script>");
 $sid = \sup\Auth::sid();
+// 工单安全验证场景：后台「工单验证」开关 + 全局行为验证码类型；未开启行为验证时回落图形验证码
+$_wo_cap_type     = isset($conf['captcha_open']) ? intval($conf['captcha_open']) : 0;
+$_wo_scene_on     = isset($conf['captcha_open_workorder']) && intval($conf['captcha_open_workorder']) === 1;
+$_wo_use_behavior = ($_wo_scene_on && $_wo_cap_type >= 1);
+$_wo_verifycode   = (!$_wo_use_behavior && function_exists('imagecreate') && file_exists(__DIR__ . '/code.php')) ? 1 : 0;
 ?>
 <style>
 .gdan_gout{width:100%;height:auto;background-color:#fff;padding-bottom:1em}
@@ -45,9 +50,9 @@ function display_status($status){
 		return '<font color="blue">待处理</font>';
 }
 
-$count1=$DB->getColumn("SELECT count(*) FROM pre_workorder WHERE sid='{$suprow['sid']}' AND status=1");
-$count2=$DB->getColumn("SELECT count(*) FROM pre_workorder WHERE sid='{$suprow['sid']}' AND status=0");
-$count3=$DB->getColumn("SELECT count(*) FROM pre_workorder WHERE sid='{$suprow['sid']}'");
+$count1=$DB->getColumn("SELECT count(*) FROM pre_workorder WHERE zid=:__cs0 AND ts=1 AND status=1",array(':__cs0' => $suprow['sid']));
+$count2=$DB->getColumn("SELECT count(*) FROM pre_workorder WHERE zid=:__cs0 AND ts=1 AND status=0",array(':__cs0' => $suprow['sid']));
+$count3=$DB->getColumn("SELECT count(*) FROM pre_workorder WHERE zid=:__cs0 AND ts=1",array(':__cs0' => $suprow['sid']));
 
 $my=isset($_GET['my'])?$_GET['my']:null;
 
@@ -63,14 +68,14 @@ if($my=='add')
 <?php
 if(isset($_GET['orderid']) && $_GET['orderid'] && md5($_GET['orderid'].SYS_KEY.$_GET['orderid'])===$_GET['skey']){
 	$orderid = intval($_GET['orderid']);
-	$res=$DB->getRow("SELECT id,tid,input FROM pre_orders WHERE id='{$orderid}' LIMIT 1");
-	$toolname=$DB->getColumn("SELECT name FROM pre_tools WHERE tid='{$res['tid']}' LIMIT 1");
+	$res=$DB->getRow("SELECT id,tid,input FROM pre_orders WHERE id=:__cs0 LIMIT 1",array(':__cs0' => $orderid));
+	$toolname=$DB->getColumn("SELECT name FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $res['tid']));
 	echo '<input type="text" name="orderid" value="'.$orderid.'_'.$toolname.'_'.$res['input'].'" class="form-control" disabled/><input type="hidden" name="orderid" value="'.$orderid.'"/><input type="hidden" name="skey" value="'.$_GET['skey'].'"/>';
 }else{
 	echo '<select name="orderid" class="form-control"><option value="0">选择异常的订单（非订单问题不用选）</option>';
-	$rs=$DB->query("SELECT id,tid,input FROM pre_orders WHERE userid='{$suprow['sid']}' ORDER BY id DESC LIMIT 20");
+	$rs=$DB->query("SELECT id,tid,input FROM pre_orders WHERE tid IN (SELECT tid FROM pre_tools WHERE goods_sid=:__cs0) ORDER BY id DESC LIMIT 20",array(':__cs0' => $suprow['sid']));
 	while($res = $rs->fetch()){
-		$toolname=$DB->getColumn("SELECT name FROM pre_tools WHERE tid='{$res['tid']}' LIMIT 1");
+		$toolname=$DB->getColumn("SELECT name FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $res['tid']));
 		echo '<option value="'.$res['id'].'">'.$res['id'].'_'.$toolname.'_'.$res['input'].'</option>';
 	}
 	echo '</select>';
@@ -100,14 +105,55 @@ if(isset($_GET['orderid']) && $_GET['orderid'] && md5($_GET['orderid'].SYS_KEY.$
 </div>
 <?php }?>
 <div class="form-group">
+<?php if($_wo_use_behavior): ?>
+<div id="wo_captcha"><div id="wo_captcha_text" style="color:#909399;font-size:13px;padding:8px 0">正在加载安全验证...</div></div>
+<div id="wo_captchaform"></div>
+<input type="hidden" name="captcha_type" value="<?php echo $_wo_cap_type; ?>">
+<?php elseif($_wo_verifycode === 1): ?>
 <div class="input-group">
 <span class="input-group-addon" style="padding: 0">
 <img id="codeimg" src="./code.php?r=<?php echo time();?>" height="43" onclick="this.src='./code.php?r='+Math.random();" title="点击更换验证码">
 </span>
 <input type="text" name="code" class="form-control input-lg" required="required" placeholder="输入验证码"/>
 </div>
+<?php endif; ?>
 </div>
-<input type="submit" class="btn btn-primary btn-block" value="提交"></form>
+<input type="submit" id="woSubmit" class="btn btn-primary btn-block" value="提交"></form>
+<?php if($_wo_use_behavior): ?>
+<script src="../assets/js/captcha_bridge.js?ver=<?php echo function_exists('asset_ver') ? asset_ver() : '1'; ?>"></script>
+<script>
+(function(){
+  var capType = <?php echo intval($_wo_cap_type); ?>;
+  var capId = <?php echo json_encode(isset($conf['captcha_id']) ? (string)$conf['captcha_id'] : ''); ?>;
+  var verified = false;
+  if (window.CaptchaBridge && (capType === 1 || capType === 4)) {
+    window.CaptchaBridge.init({
+      type: capType,
+      captchaId: capId,
+      captchaUrl: '../ajax.php?act=captcha&t=' + (new Date()).getTime(),
+      container: '#wo_captcha',
+      product: 'popup',
+      onReady: function(){ var t=document.getElementById('wo_captcha_text'); if(t) t.style.display='none'; },
+      onSuccess: function(result){
+        verified = true;
+        var box = document.getElementById('wo_captchaform');
+        if (box && window.CaptchaBridge.resultToInputs) box.innerHTML = window.CaptchaBridge.resultToInputs(result);
+      }
+    });
+  } else if (capType === 2 || capType === 3) {
+    verified = true;
+  }
+  var form = document.getElementById('woSubmit');
+  if (form) form.addEventListener('click', function(e){
+    if ((capType === 1 || capType === 4) && !verified) {
+      e.preventDefault();
+      if (window.layer) layer.msg('请先完成安全验证'); else alert('请先完成安全验证');
+      return false;
+    }
+  });
+})();
+</script>
+<?php endif; ?>
 <br/><a href="./workorder.php">>>返回工单列表</a>
 </div>
 <div class="panel-footer">
@@ -120,7 +166,7 @@ if(isset($_GET['orderid']) && $_GET['orderid'] && md5($_GET['orderid'].SYS_KEY.$
 elseif($my=='view')
 {
 $id=intval($_GET['id']);
-$rows=$DB->getRow("SELECT * FROM pre_workorder WHERE id='$id' AND sid='{$suprow['sid']}' LIMIT 1");
+$rows=$DB->getRow("SELECT * FROM pre_workorder WHERE id=:__cs0 AND zid=:__cs1 AND ts=1 LIMIT 1",array(':__cs0' => $id,':__cs1' => $suprow['sid']));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 $contents = explode('*',$rows['content']);
@@ -187,21 +233,35 @@ $orderid=intval($_POST['orderid']);
 $type=intval($_POST['type']);
 $content=str_replace(array('*','^','|'),'',trim(strip_tags(daddslashes($_POST['content']))));
 $picurl=strip_tags(daddslashes($_POST['picurl']));
-$code = isset($_POST['code'])?$_POST['code']:null;
-if (!$code || !isset($_SESSION['vc_code']) || strtolower($code) != $_SESSION['vc_code']) {
-	unset($_SESSION['vc_code']);
-	showmsg('验证码错误！');
+// 安全验证：行为验证码（极验/顶象/VAPTCHA）或图形验证码，按后台场景开关分流
+if ($_wo_use_behavior) {
+    try {
+        require_once ROOT . 'includes/lib/CaptchaVerify.php';
+        $bkconf = $conf;
+        $bkconf['captcha_open_workorder'] = 1;
+        $clientip_wo = isset($clientip) ? $clientip : (function_exists('get_client_ip') ? get_client_ip() : '');
+        \lib\CaptchaVerify::check('workorder', $bkconf, $sid, $clientip_wo);
+    } catch (\Throwable $e) {
+        showmsg('安全验证失败，请重试！');
+    }
+} elseif ($_wo_verifycode === 1) {
+    $code = isset($_POST['code'])?$_POST['code']:null;
+    if (!$code || !isset($_SESSION['vc_code']) || strtolower($code) != $_SESSION['vc_code']) {
+        unset($_SESSION['vc_code']);
+        showmsg('验证码错误！');
+    }
+    unset($_SESSION['vc_code']);
 }
 if (empty($content)) {
 	showmsg('描述信息不能为空！');
-} elseif ($orderid>0 && !$DB->getRow("SELECT id FROM pre_orders WHERE id='$orderid' AND userid='{$suprow['sid']}' LIMIT 1") && md5($orderid.SYS_KEY.$orderid)!==$_POST['skey']) {
+} elseif ($orderid>0 && !$DB->getRow("SELECT id FROM pre_orders WHERE id=:__cs0 AND tid IN (SELECT tid FROM pre_tools WHERE goods_sid=:__cs1) LIMIT 1",array(':__cs0' => $orderid,':__cs1' => $suprow['sid'])) && md5($orderid.SYS_KEY. $orderid)!==$_POST['skey']) {
 	showmsg('你只能选择自己的订单');
-} elseif ($orderid>0 && $DB->getRow("SELECT id FROM pre_workorder WHERE orderid='$orderid' AND status<2 ORDER BY id DESC LIMIT 1")) {
+} elseif ($orderid>0 && $DB->getRow("SELECT id FROM pre_workorder WHERE orderid=:__cs0 AND ts=1 AND status<2 ORDER BY id DESC LIMIT 1",array(':__cs0' => $orderid))) {
 	showmsg('请勿重复提交工单！');
 } else {
 		// $res=$DB->getRow("select
-$sql="INSERT INTO `pre_workorder` (`sid`,`type`,`orderid`,`content`,`picurl`,`addtime`,`status`) VALUES (:sid, :type, :orderid, :content, :picurl, NOW(), 0)";
-$data = [':sid'=>$suprow['sid'], ':type'=>$type, ':orderid'=>$orderid, ':content'=>$content, ':picurl'=>$picurl];
+$sql="INSERT INTO `pre_workorder` (`zid`,`ts`,`type`,`orderid`,`content`,`picurl`,`addtime`,`status`) VALUES (:zid, 1, :type, :orderid, :content, :picurl, NOW(), 0)";
+$data = [':zid'=>$suprow['sid'], ':type'=>$type, ':orderid'=>$orderid, ':content'=>$content, ':picurl'=>$picurl];
 if($DB->exec($sql, $data)){
 	$id = $DB->lastInsertId();
 	if($conf['message_workorder']==1){
@@ -217,7 +277,7 @@ if($DB->exec($sql, $data)){
 elseif($my=='reply')
 {
 $id=intval($_GET['id']);
-$rows=$DB->getRow("SELECT * FROM pre_workorder WHERE id='$id' AND sid='{$suprow['sid']}' LIMIT 1");
+$rows=$DB->getRow("SELECT * FROM pre_workorder WHERE id=:__cs0 AND zid=:__cs1 AND ts=1 LIMIT 1",array(':__cs0' => $id,':__cs1' => $suprow['sid']));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 elseif($rows['status']==2)
@@ -228,7 +288,7 @@ $content=str_replace(array('*','^','|'),'',trim(strip_tags(daddslashes($_POST['c
 if (empty($content)) {
 	showmsg('补充信息不能为空！');
 } else {
-$contents = addslashes($rows['content']).'*0^'.$date.'^'.$content;
+$contents = addslashes($rows['content']).'*0^'.date('Y-m-d H:i:s').'^'.$content;
 if($DB->exec("update pre_workorder set content=:content,status=0 where id=:id", [':content'=>$contents, ':id'=>$id])!==false){
 	if($conf['message_workorder']==1){
 		\lib\MessageSend::workorder_reply($id, $suprow['user'], $suprow['sid'], display_type($rows['type']), $content);
@@ -242,12 +302,12 @@ if($DB->exec("update pre_workorder set content=:content,status=0 where id=:id", 
 elseif($my=='complete')
 {
 $id=intval($_GET['id']);
-$rows=$DB->getRow("SELECT * FROM pre_workorder WHERE id='$id' AND sid='{$suprow['sid']}' LIMIT 1");
+$rows=$DB->getRow("SELECT * FROM pre_workorder WHERE id=:__cs0 AND zid=:__cs1 AND ts=1 LIMIT 1",array(':__cs0' => $id,':__cs1' => $suprow['sid']));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 elseif($rows['status']==2)
 	showmsg('此工单已经结单',3);
-if($DB->exec("UPDATE pre_workorder SET status=2 WHERE id='{$id}'")!==false)
+if($DB->exec("UPDATE pre_workorder SET status=2 WHERE id=:__cs0",array(':__cs0' => $id))!==false)
 	exit("<script language='javascript'>layer.alert('完结工单成功！',{icon:1},function(){history.go(-1);});</script>");
 else
 	showmsg('完结工单失败！'.$DB->error(),4);
@@ -255,7 +315,7 @@ else
 elseif($my=='delete')
 {
 $id=intval($_GET['id']);
-$sql="DELETE FROM pre_workorder WHERE id='$id' AND sid='{$suprow['sid']}'";
+$sql="DELETE FROM pre_workorder WHERE id='$id' AND zid='{$suprow['sid']}' AND ts=1";
 if($DB->exec($sql)!==false)
 	exit("<script language='javascript'>layer.alert('删除成功！',{icon:1},function(){history.go(-1);});</script>");
 else
@@ -284,7 +344,7 @@ else
           <thead><tr><th>ID</th><th>类型</th><th>订单号</th><th>问题描述</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead>
           <tbody>
 <?php
-$numrows=$DB->getColumn("SELECT count(*) from pre_workorder WHERE sid='{$suprow['sid']}'");
+$numrows=$DB->getColumn("SELECT count(*) from pre_workorder WHERE zid=:__cs0 AND ts=1",array(':__cs0' => $suprow['sid']));
 
 $pagesize=30;
 $pages=intval($numrows/$pagesize);
@@ -300,7 +360,7 @@ $page=1;
 }
 $offset=$pagesize*($page - 1);
 
-$rs=$DB->query("SELECT * FROM pre_workorder WHERE sid='{$suprow['sid']}' ORDER BY id DESC LIMIT $offset,$pagesize");
+$rs=$DB->query("SELECT * FROM pre_workorder WHERE zid=:__cs0 AND ts=1 ORDER BY id DESC LIMIT $offset,$pagesize",array(':__cs0' => $suprow['sid']));
 while($res = $rs->fetch())
 {
 $content=explode('*',$res['content']);

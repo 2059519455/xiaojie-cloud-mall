@@ -1,3 +1,25 @@
+/* CSRF token 自动注入（渐进覆盖） */
+(function(){
+  if(typeof jQuery==='undefined')return;
+  if(jQuery._csrfPrefilterInstalled)return;
+  jQuery._csrfPrefilterInstalled=true;
+  jQuery.ajaxPrefilter(function(options, original, xhr){
+    try{
+      var t = window.CSRF_TOKEN;
+      if(!t)return;
+      var m = (options.type||original.type||'GET').toUpperCase();
+      if(m!=='POST')return;
+      if(options.data && (options.data instanceof FormData || Object.prototype.toString.call(options.data)==='[object FormData]'))return;
+      if(options.processData===false)return;
+      options.data = options.data || {};
+      if(typeof options.data==='string'){
+        options.data += '&csrf_token='+encodeURIComponent(t);
+      }else if(jQuery.isPlainObject(options.data)){
+        if(!('csrf_token' in options.data)) options.data.csrf_token = t;
+      }
+    }catch(e){}
+  });
+})();
 // 0.1.0
 var uiLoad = uiLoad || {};
 

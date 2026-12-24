@@ -5,6 +5,18 @@ include("../includes/common.php");
 if ($islogin <> 1) exit("<script language='javascript'>window.location.href='./login.php';</script>");
 $title = "数据导出中心";
 
+// CSV 公式注入防护：以 = + - @ 开头的文本字段前置单引号，数值原样保留
+if (!function_exists('csv_cell_safe')) {
+    function csv_cell_safe($v) {
+        if ($v === null) return '';
+        if (is_int($v) || is_float($v)) return $v;
+        $s = (string)$v;
+        if ($s === '' || is_numeric($s)) return $s;
+        if (preg_match('/^[\s]*[=+\-@]/', $s)) return "'" . $s;
+        return $s;
+    }
+}
+
 $type = isset($_GET['type']) ? trim($_GET['type']) : 'orders';
 if (!in_array($type, ['orders','goods','audit'])) $type = 'orders';
 $start = isset($_GET['start']) ? trim($_GET['start']) : date('Y-m-d', strtotime('-30 days'));
@@ -26,20 +38,20 @@ if (isset($_GET['export']) && $_GET['export'] == '1') {
             $rs = $DB->query("SELECT * FROM shua_orders WHERE addtime>=:s AND addtime<=:e ORDER BY id DESC LIMIT 20000", [':s'=>$sTime,':e'=>$eTime]);
             $statusMap = ['0'=>'待处理','1'=>'已完成','2'=>'处理中','3'=>'已退款','-1'=>'已取消'];
             while ($r = $rs->fetch()) {
-                fputcsv($out, [$r['id'],$r['tid'],$r['userid'],$r['djzt'],$statusMap[$r['status']]??$r['status'],$r['money'],$r['cost'],$r['tradeno'],$r['addtime'],$r['endtime']]);
+                fputcsv($out, array_map('csv_cell_safe', [$r['id'],$r['tid'],$r['userid'],$r['djzt'],$statusMap[$r['status']]??$r['status'],$r['money'],$r['cost'],$r['tradeno'],$r['addtime'],$r['endtime']]));
             }
         } elseif ($type === 'goods') {
             fputcsv($out, ['商品ID','名称','分类ID','售价','成本','库存数','状态','添加时间']);
             $rs = $DB->query("SELECT t.tid,t.name,t.cid,t.price,t.cost,t.active,t.value,(SELECT count(*) FROM shua_faka f WHERE f.tid=t.tid AND f.orderid=0) AS stock FROM shua_tools t ORDER BY t.tid DESC LIMIT 20000");
             while ($r = $rs->fetch()) {
-                fputcsv($out, [$r['tid'],$r['name'],$r['cid'],$r['price'],$r['cost'],$r['stock'],intval($r['active'])===1?'上架':'下架',$r['value']]);
+                fputcsv($out, array_map('csv_cell_safe', [$r['tid'],$r['name'],$r['cid'],$r['price'],$r['cost'],$r['stock'],intval($r['active'])===1?'上架':'下架',$r['value']]));
             }
         } else {
             fputcsv($out, ['时间','类型','动作','操作者','IP','结果','详情']);
             $rs = $DB->query("SELECT * FROM shua_audit_log WHERE addtime>=:s AND addtime<=:e ORDER BY id DESC LIMIT 20000", [':s'=>$sTime,':e'=>$eTime]);
             $catMap = ['login'=>'登录','operation'=>'操作','system'=>'系统'];
             while ($r = $rs->fetch()) {
-                fputcsv($out, [$r['addtime'],$catMap[$r['category']]??$r['category'],$r['action_name']?:$r['action'],$r['operator'],$r['ip'],intval($r['result'])?'成功':'失败',mb_substr(strval($r['detail']),0,200)]);
+                fputcsv($out, array_map('csv_cell_safe', [$r['addtime'],$catMap[$r['category']]??$r['category'],$r['action_name']?:$r['action'],$r['operator'],$r['ip'],intval($r['result'])?'成功':'失败',mb_substr(strval($r['detail']),0,200)]));
             }
         }
     } catch (\Exception $e) {}

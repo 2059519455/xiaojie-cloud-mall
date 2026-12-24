@@ -12,7 +12,7 @@ case 'upInputTitle':
 	$id=$_POST['shequ'];
 	$keyword=$_POST['keyword'];
 	$title=$_POST['title'];
-	$ret = $DB->exec("UPDATE pre_tools SET `input` = '{$title}' WHERE shequ='{$id}' AND `desc` LIKE '%{$keyword}%'");
+	$ret = $DB->exec("UPDATE pre_tools SET `input` = :__cs0 WHERE shequ=:__cs1 AND `desc` LIKE :__cs2",array(':__cs0' => $title,':__cs1' => $id,':__cs2' => '%'. $keyword.'%'));
 	exit('{"code":1,"msg":"替换了 '.$ret.' 个"}');
 break;	
 case 'downloaddescimg':	
@@ -22,7 +22,7 @@ case 'downloaddescimg':
 	$ok=0;
     $no=0;
 	
-	$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ=:id AND `desc` like :kw limit :sum", [':id'=>$id, ':kw'=>'%'.$kw.'%', ':sum'=>$sum]);
+	$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ=:id AND `desc` like :kw limit :sum", [':id'=>$id, ':kw'=>'%'. $kw.'%', ':sum'=>$sum]);
 	while($res = $re->fetch()){
 		preg_match_all ('/src="(.*)"/U', $res['desc'], $pat_array);
 		$img1 =array();
@@ -163,7 +163,7 @@ break;
 case 'batchAddGoods_ds2':	
     $shequ = daddslashes($_POST['shequ']);
     $prid = daddslashes($_POST['prid']);
-    $row=$DB->getRow("SELECT * FROM `pre_shequ` WHERE type='daishua' AND id='{$shequ}' LIMIT 1");
+    $row=$DB->getRow("SELECT * FROM `pre_shequ` WHERE type='daishua' AND id=:__cs0 LIMIT 1",array(':__cs0' => $shequ));
     if($row){
         $url = ($row['protocol']==1?'https://':'http://') . $row['url'];
         $post = 'user='.$row['username'].'&pass='.$row['password'];
@@ -328,7 +328,7 @@ break;
 case 'batchAddGoods_ds':	
     $shequ = daddslashes($_POST['shequ']);
     $prid = daddslashes($_POST['prid']);
-    $row=$DB->getRow("SELECT * FROM `pre_shequ` WHERE type='daishua' AND id='{$shequ}' LIMIT 1");
+    $row=$DB->getRow("SELECT * FROM `pre_shequ` WHERE type='daishua' AND id=:__cs0 LIMIT 1",array(':__cs0' => $shequ));
     if($row){
         $url = ($row['protocol']==1?'https://':'http://') . $row['url'];
         $post = 'user='.$row['username'].'&pass='.$row['password'];
@@ -457,7 +457,7 @@ case 'batchAddGoods_ds':
 break;
 case 'getdswgoods': 
 	$shequ=intval($_POST['shequ']);
-    $re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ='{$shequ}'");
+    $re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ=:__cs0",array(':__cs0' => $shequ));
     while($res = $re->fetch()){
     	if(strpos('['.$res['shopimg'],'http://') || strpos('['.$res['shopimg'],'https://')){
     		$data[] = array('tid' => $res['tid'] , 'cid' => $res['cid'], 'name' => $res['name'], 'shopimg' => $res['shopimg']);
@@ -488,12 +488,12 @@ case 'getGoodsList':
 		});
 	}
 	
-	$row=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$row=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	$url = ($row['protocol']==1?'https://':'http://') . $row['url'];
 	$idArr = array();
 	$idArr2 = array();
 	if($is==1){
-        $re=$DB->query("SELECT * FROM pre_tools WHERE shequ='{$row['id']}'");
+        $re=$DB->query("SELECT * FROM pre_tools WHERE shequ=:__cs0",array(':__cs0' => $row['id']));
         while($res = $re->fetch()){
             $idArr[$res['goods_id']] = $res['goods_id'];
         }
@@ -585,11 +585,11 @@ case 'getGoodsParam':
 		$sql = ' limit '.$count;
 	}
 
-	$row=$DB->getRow("SELECT * FROM pre_shequ WHERE id='$shequ' limit 1");
+	$row=$DB->getRow("SELECT * FROM pre_shequ WHERE id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	if($row['type'] =='zhike'){
-		$tools=$DB->getRow("SELECT * FROM pre_tools WHERE shequ='{$row['id']}' and goods_id='694319649' limit 1");
+		$tools=$DB->getRow("SELECT * FROM pre_tools WHERE shequ=:__cs0 and goods_id='694319649' limit 1",array(':__cs0' => $row['id']));
 	}else{
-		$tools=$DB->getRow("SELECT * FROM pre_tools WHERE shequ='{$row['id']}' and goods_param='694319649' limit 1");
+		$tools=$DB->getRow("SELECT * FROM pre_tools WHERE shequ=:__cs0 and goods_param='694319649' limit 1",array(':__cs0' => $row['id']));
 	}
 
 	if($tools){
@@ -606,13 +606,13 @@ case 'getGoodsParam':
 				}else{
 					exit('{"code":-1,"msg":"玖伍社区登录失败"}');
 				}
-				$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ='{$row['id']}' and goods_param='694319649'{$sql}");
+				$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ=:__cs0 and goods_param='694319649'{$sql}",array(':__cs0' => $row['id']));
 			}
 		
 		}elseif($row['type'] =='zhike'){
-			$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ='{$row['id']}' and goods_id='694319649'{$sql}");
+			$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ=:__cs0 and goods_id='694319649'{$sql}",array(':__cs0' => $row['id']));
 		}else{
-			$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ='{$row['id']}' and goods_param='694319649'{$sql}");
+			$re=$DB->query("SELECT * FROM `pre_tools` WHERE shequ=:__cs0 and goods_param='694319649'{$sql}",array(':__cs0' => $row['id']));
 		}
 
 	}else{
@@ -657,9 +657,14 @@ case 'getGoodsParam':
 	    	$close=$result['close']==0?'0':'1';
 	    	$aaaaa .= 'id='.$result['gid'].'_'.$close;
     		if($result['code'] == 0){
-    			$sql = "UPDATE `pre_tools` SET goods_id='0',shopimg='{$result['image']}',price='{$price}',value='{$value}',input='{$input}',inputs='{$inputs}',goods_param='{$goods_param}',min='{$result['min']}',max='{$result['max']}',close='{$close}',active='1',`desc`=:desc 
-    			WHERE shequ='{$row['id']}' AND tid='{$res['tid']}'";
-    			$desc = [':desc'=>$result['desc']];
+    			$sql = "UPDATE `pre_tools` SET goods_id='0',shopimg=:gimage,price=:gprice,value=:gvalue,input=:ginput,inputs=:ginputs,goods_param=:gparam,min=:gmin,max=:gmax,close=:gclose,active='1',`desc`=:gdesc
+    			WHERE shequ=:gsid AND tid=:gtid";
+    			$desc = [
+    				':gimage'=>(string)$result['image'], ':gprice'=>$price, ':gvalue'=>$value,
+    				':ginput'=>(string)$input, ':ginputs'=>(string)$inputs, ':gparam'=>(string)$goods_param,
+    				':gmin'=>(string)$result['min'], ':gmax'=>(string)$result['max'], ':gclose'=>$close,
+    				':gdesc'=>(string)$result['desc'], ':gsid'=>$row['id'], ':gtid'=>$res['tid']
+    			];
 	    		$DB->exec($sql,$desc);
 	    		$bbbbb .= 'id='.$result['gid'].'_'.$DB->error();
 	    		$success++;
@@ -692,8 +697,13 @@ case 'getGoodsParam':
 	    	$close=$result['close']==0?'0':'1';
 	    	$aaaaa .= 'id='.$result['gid'].'_'.$close;
     		if($result['code'] == 0){
-    			$sql = "UPDATE `pre_tools` SET shopimg='{$result['image']}',price='{$price}',value='{$value}',input='{$input}',inputs='{$inputs}',goods_param='',min='{$result['limit_min']}',max='{$result['limit_max']}',close='{$close}',active='1',`desc`=:desc WHERE shequ='{$row['id']}' AND goods_id='{$result['gid']}' AND goods_param='694319649'";
-    			$desc = [':desc'=>$result['desc']];
+    			$sql = "UPDATE `pre_tools` SET shopimg=:gimage,price=:gprice,value=:gvalue,input=:ginput,inputs=:ginputs,goods_param='',min=:gmin,max=:gmax,close=:gclose,active='1',`desc`=:gdesc WHERE shequ=:gsid AND goods_id=:ggid AND goods_param='694319649'";
+    			$desc = [
+    				':gimage'=>(string)$result['image'], ':gprice'=>$price, ':gvalue'=>$value,
+    				':ginput'=>(string)$input, ':ginputs'=>(string)$inputs,
+    				':gmin'=>(string)$result['limit_min'], ':gmax'=>(string)$result['limit_max'], ':gclose'=>$close,
+    				':gdesc'=>(string)$result['desc'], ':gsid'=>$row['id'], ':ggid'=>$result['gid']
+    			];
 	    		$DB->exec($sql,$desc);
 	    		$bbbbb .= 'id='.$result['gid'].'_'.$DB->error();
 	    		$success++;
@@ -703,12 +713,17 @@ case 'getGoodsParam':
     	}elseif($row['type'] == 'shangzhanwl'){
     		$result = third_call($row['type'], $row, 'goods_info', [$res['goods_id']]);
     		if($result['code'] == 0){
-				$close = $result['supply_state']==1?'0':'1';	-	
-				$goods_type = $result['type']==1?'1':'0';	
+				$close = $result['supply_state']==1?'0':'1';
+				$goods_type = $result['type']==1?'1':'0';
     			$inputs = $result['inputs'] == ''?'':$result['inputs'];
     			$info = $result['recharge_url']==''?$result['info']:'卡密激活地址：'.$result['recharge_url'].'<br>'.$result['info'];
-    			$sql = "UPDATE `pre_tools` SET shopimg='{$result['img']}',price='{$result['price']}',value='1',input='{$result['input']}',inputs='{$inputs}',goods_param='',min='1',max='{$result['quantity']}',close='{$close}',active='1',goods_type='{$goods_type}',`desc`=:desc WHERE shequ='{$row['id']}' AND goods_id='{$result['id']}' AND goods_param='694319649'";
-    			$desc = [':desc'=>$info];
+    			$sql = "UPDATE `pre_tools` SET shopimg=:gimage,price=:gprice,value='1',input=:ginput,inputs=:ginputs,goods_param='',min='1',max=:gmax,close=:gclose,active='1',goods_type=:ggtype,`desc`=:gdesc WHERE shequ=:gsid AND goods_id=:ggid AND goods_param='694319649'";
+    			$desc = [
+    				':gimage'=>(string)$result['img'], ':gprice'=>(string)$result['price'],
+    				':ginput'=>(string)$result['input'], ':ginputs'=>(string)$inputs,
+    				':gmax'=>(string)$result['quantity'], ':gclose'=>$close, ':ggtype'=>$goods_type,
+    				':gdesc'=>(string)$info, ':gsid'=>$row['id'], ':ggid'=>$result['id']
+    			];
 	    		$DB->exec($sql,$desc);
 	    		$success++;
             }else{
@@ -750,7 +765,7 @@ case 'batchaddgoods':
 
 	}
 	if(count($_POST['list'])==0)exit('{"code":-1,"msg":"请至少选中一个商品"}');
-	$row_shequ=$DB->getRow("SELECT * FROM pre_shequ WHERE id='$shequ' limit 1");
+	$row_shequ=$DB->getRow("SELECT * FROM pre_shequ WHERE id=:__cs0 limit 1",array(':__cs0' => $shequ));
 
 	
 	$issq=$DB->getRow("desc `shua_orders` `xbc_start_num`");
@@ -1096,7 +1111,7 @@ case 'getDockedTids':
 break;
 case 'getCategoryList': 
 	$shequ=intval($_POST['shequ']);
-	$row=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$row=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	if(!$row) exit('{"code":-1,"msg":"对接站点不存在"}');
 	$url = ($row['protocol']==1?'https://':'http://') . $row['url'];
 	$err = '';
@@ -1382,8 +1397,8 @@ function process_yile_goods_data($data, $url, $user, $pwd, $listid, $categories 
 function get_curl_with_headers_yile($url,$post=0,$headers=array()){
 	$ch = curl_init();
 	curl_setopt($ch, CURLOPT_URL, $url);
-	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
 	curl_setopt($ch, CURLOPT_TIMEOUT, 30);
 	
 	$httpheader = array(
@@ -1640,8 +1655,8 @@ function duo_curl_jiuwu($param,$cookie,$shequid,$delay=0){
     foreach ($param as $value) {
     	$url = $value['url'];
         $ch = curl_init();
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
         curl_setopt($ch, CURLOPT_URL, $url);
 		if($value['post']){
 			curl_setopt($ch, CURLOPT_POST, 1);

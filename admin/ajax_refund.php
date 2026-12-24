@@ -3,7 +3,15 @@
 include("../includes/common.php");
 if($islogin!=1) exit('{"code":-1,"msg":"未登录"}');
 
+// 修复：CSRF 守卫，阻断管理员登录态下被诱导跨站提交退款审批/驳回
+if(!checkRefererHost()) exit('{"code":-1,"msg":"非法请求来源，请从本站后台提交"}');
+
 $act = isset($_GET['act']) ? $_GET['act'] : '';
+
+// 操作审计自动埋点（退款资金操作）
+\lib\OptimizeHelper::auditAuto($DB, $act, array(
+    'refund'=>'退款处理', 'refundAudit'=>'退款审核', 'refundCustom'=>'自定义退款',
+), isset($conf['admin_user'])?$conf['admin_user']:'admin', 0);
 
 // 取某笔订单的两项利润默认值（与 admin/ajax_order.php 的 refundInfo / refundCustom 同口径）
 function refundAuditProfits($DB, $orderId, $row, $tool){
@@ -170,6 +178,7 @@ if($act == 'approve'){
         } catch (\Throwable $e) {
         }
 
+        clear_cached_count('pending_refund');
         exit(json_encode(['code'=>1,'msg'=>'审核通过：'.implode('；', $parts)], JSON_UNESCAPED_UNICODE));
     } catch(\Throwable $e) {
         try { $DB->rollBack(); } catch(\Throwable $e2) {}
@@ -229,6 +238,7 @@ elseif($act == 'reject'){
     $DB->exec("UPDATE pre_refund_requests SET status=2, admin_remark=:remark, handled_by=:admin, updated_at=NOW() WHERE id=:id", [
         ':remark' => $remark, ':admin' => $admin_id ?? 1, ':id' => $id
     ]);
+    clear_cached_count('pending_refund');
     exit('{"code":1,"msg":"已拒绝退款申请"}');
 }
 elseif($act == 'detail'){

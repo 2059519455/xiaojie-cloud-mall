@@ -11,8 +11,8 @@ if($suprow['power']==2){
 }else{
 	$type = '0,1';
 }
-// 分站端只收全体广播公告，不接收按 zid 定向给普通用户的私信
-$msgscope="type IN ($type) AND active=1 AND touid=0";
+// 全体广播公告 + 定向发给本供货商本人的私信（type=5 为供货商定向私信专用类别，touid=sid）
+$msgscope="active=1 AND ((type IN ($type) AND touid=0) OR (type=5 AND touid=$sid))";
 $msgcount=$DB->getColumn("SELECT count(*) FROM pre_message WHERE $msgscope");
 $msgread = explode(',',$suprow['msgread']);
 $limit=isset($_GET['limit'])?intval($_GET['limit']):10;

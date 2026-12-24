@@ -93,7 +93,7 @@ echo '</div></div>';
 elseif($my=='edit')
 {
 $sid=$_GET['sid'];
-$rows=$DB->getRow("select * from pre_supplier where sid='$sid' limit 1");
+$rows=$DB->getRow("select * from pre_supplier where sid=:__cs0 limit 1",array(':__cs0' => $sid));
 
 if(!$rows)showmsg('当前记录不存在！',3);
 echo '<div class="block">
@@ -130,7 +130,7 @@ $qq=trim($_POST['qq']);
 if($user==NULL or $pwd==NULL or $qq==NULL){
 showmsg('保存错误,请确保每项都不为空!',3);
 } else {
-$rows=$DB->getRow("select user from pre_supplier where user='$user' limit 1");
+$rows=$DB->getRow("select user from pre_supplier where user=:__cs0 limit 1",array(':__cs0' => $user));
 if($rows)
 	showmsg('用户名已存在！',3);
 $sql="insert into `pre_supplier` (`user`,`pwd`,`rmb`,`qq`,`addtime`,`status`) values (:user, :pwd, :rmb, :qq, :date, 1)";
@@ -144,7 +144,7 @@ if($DB->exec($sql, $data)!==false){
 elseif($my=='edit_submit')
 {
 $sid=intval($_GET['sid']);
-$rows=$DB->getRow("select sid from pre_supplier where sid='$sid' limit 1");
+$rows=$DB->getRow("select sid from pre_supplier where sid=:__cs0 limit 1",array(':__cs0' => $sid));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 $rmb=$_POST['rmb'];
@@ -153,7 +153,7 @@ if(!empty($_POST['pwd']))$sql=",pwd='{$_POST['pwd']}'";
 if($rmb==NULL){
 showmsg('保存错误,请确保每项都不为空!',3);
 } else {
-if($DB->exec("update pre_supplier set rmb='$rmb',qq='$qq'{$sql} where sid='{$sid}'")!==false)
+if($DB->exec("update pre_supplier set rmb=:__cs0,qq=:__cs1{$sql} where sid=:__cs2",array(':__cs0' => $rmb,':__cs1' => $qq,':__cs2' => $sid))!==false)
 	showmsg('修改供货商成功！<br/><br/><a href="./suplist.php">>>返回供货商列表</a>',1);
 else
 	showmsg('修改供货商失败！'.$DB->error(),4);

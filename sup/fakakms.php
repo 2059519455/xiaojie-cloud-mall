@@ -57,7 +57,7 @@ if ($my == "add") {
 <div class="panel-heading"><h3 class="panel-title">添加卡密</h3></div>
 <div class="panel-body">
 <form action="./fakakms.php?my=add_submit" method="POST" onsubmit="return checkAdd()">
-<input type="hidden" name="backurl" value="<?php echo $_SERVER["HTTP_REFERER"];?>"/>
+<input type="hidden" name="backurl" value="<?php echo htmlspecialchars(isset($_SERVER["HTTP_REFERER"]) ? $_SERVER["HTTP_REFERER"] : '', ENT_QUOTES | ENT_HTML5, 'UTF-8');?>"/>
 <div class="form-group">
 	<div class="input-group">
 		<span class="input-group-addon">

@@ -23,8 +23,8 @@ function checkResult(bool $output = false)
                 foreach ($list as $item) {
                     // 使用数据库唯一索引防止重复处理
                     // 在 pre_pay 表增加唯一索引：ALTER TABLE pre_pay ADD UNIQUE INDEX uk_trade_no_status (trade_no, status);
-                    $affected = $DB->exec("UPDATE pre_pay SET status=1, endtime=NOW() WHERE trade_no=:trade_no AND status=0", [':trade_no'=>$row['trade_no']]);
-                    if ($affected == 0) continue; // 已被其他进程处理
+                    $affected = $DB->execRows("UPDATE pre_pay SET status=1, endtime=NOW() WHERE trade_no=:trade_no AND status=0", [':trade_no'=>$row['trade_no']]);
+                    if ($affected !== 1) continue; // 抢占失败：已被其他进程处理，防止重复入账
 
                     $lock = sys_get_temp_dir() . '/usdt-trc20_pay_' . $row['trade_no'] . '.dat';
                     if (!file_exists($lock)) {

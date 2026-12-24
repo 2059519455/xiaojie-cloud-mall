@@ -68,7 +68,7 @@ if($my=='add')
 elseif($my=='edit')
 {
 	$id=$_GET['id'];
-	$row=$DB->getRow("select * from pre_recommend where id='".$id."' limit 1");
+	$row=$DB->getRow("select * from pre_recommend where id='". $id."' limit 1");
 	$toolname=$DB->getColumn("SELECT name FROM pre_tools WHERE tid='".$row['tid']."' LIMIT 1");
 ?>
 <div class="block">
@@ -107,11 +107,11 @@ elseif($my=='add_submit')
 	if($tid==NULL || $sort==NULL){
 		showmsg('保存错误,请确保每项都不为空!',3);
 	} else {
-		$exists=$DB->getColumn("SELECT id FROM pre_recommend WHERE tid='{$tid}' LIMIT 1");
+		$exists=$DB->getColumn("SELECT id FROM pre_recommend WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $tid));
 		if($exists){
 			showmsg('该商品已在推荐列表中！',3);
 		}else{
-			$sql="insert into `pre_recommend` (`tid`,`sort`,`addtime`,`active`) values ('".$tid."','".$sort."','".$date."','1')";
+			$sql="insert into `pre_recommend` (`tid`,`sort`,`addtime`,`active`) values ('". $tid."','". $sort."','". $date."','1')";
 			if($DB->exec($sql)!==false){
 				showmsg('添加推荐商品成功！<br/><br/><a href="./recommend.php">>>返回推荐商品列表</a>',1);
 			}else{
@@ -123,7 +123,7 @@ elseif($my=='add_submit')
 elseif($my=='edit_submit')
 {
 	$id=$_GET['id'];
-	$rows=$DB->getRow("select * from pre_recommend where id='".$id."' limit 1");
+	$rows=$DB->getRow("select * from pre_recommend where id='". $id."' limit 1");
 	if(!$rows){
 		showmsg('当前记录不存在！',3);
 	}
@@ -131,7 +131,7 @@ elseif($my=='edit_submit')
 	if($sort==NULL){
 		showmsg('保存错误,请确保每项都不为空!',3);
 	} else {
-		if($DB->exec("UPDATE `pre_recommend` SET `sort`='".$sort."' WHERE `id`='".$id."'")!==false){
+		if($DB->exec("UPDATE `pre_recommend` SET `sort`='". $sort."' WHERE `id`='". $id."'")!==false){
 			showmsg('修改推荐商品成功！<br/><br/><a href="./recommend.php">>>返回推荐商品列表</a>',1);
 		}else{
 			showmsg('修改推荐商品失败！'.$DB->error(),4);

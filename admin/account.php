@@ -112,6 +112,14 @@ for (i = 0; i < items.length; i++) {
 	} else {
 		
 		
+		// 防垂直提权：子管理员不能创建权限超出自身范围的账号
+		if (isset($admintypeid) && $admintypeid == '1') {
+			$mine = array_filter(explode(',', strval($adminuserrow['permission'])), 'strlen');
+			$newPerms = array_filter(explode(',', strval($permission)), 'strlen');
+			if (array_diff($newPerms, $mine)) {
+				showmsg("权限不足：不能创建权限超出自身范围的账号！", 4);
+			}
+		}
 		$rows = $DB->getRow("select * from pre_account where username=:username limit 1", array(':username' => $username));
 		if ($rows) {
 			showmsg("用户名已存在！", 3);
@@ -136,7 +144,15 @@ for (i = 0; i < items.length; i++) {
 	if ($username == NULL || $password == NULL) {
 		showmsg("保存错误,请确保每项都不为空!", 3);
 	} else {
-		
+		// 防垂直提权：子管理员不能编辑权限超出自身范围的账号，也不能授予自己没有的权限
+		if (isset($admintypeid) && $admintypeid == '1') {
+			$mine = array_filter(explode(',', strval($adminuserrow['permission'])), 'strlen');
+			$targetPerms = array_filter(explode(',', strval($rows['permission'])), 'strlen');
+			$newPerms = array_filter(explode(',', strval($permission)), 'strlen');
+			if (array_diff($targetPerms, $mine) || array_diff($newPerms, $mine)) {
+				showmsg("权限不足：不能编辑或授予超出自身范围的权限！", 4);
+			}
+		}
 		if ($DB->exec("UPDATE `pre_account` SET `username`=:username,`password`=:password,`permission`=:permission,`active`=:active WHERE `id`=:id",
 			array(':username' => $username, ':password' => $password, ':permission' => $permission, ':active' => $active, ':id' => $id)) !== false) {
 			showmsg("修改用户成功！<br/><br/><a href=\"./account.php\">>>返回用户列表</a>", 1);
@@ -146,7 +162,17 @@ for (i = 0; i < items.length; i++) {
 	}
 } elseif ($my == "delete") {
 	$id = intval($_GET["id"]);
-	
+	// 防越权删除：子管理员不能删除权限超出自身范围的账号
+	if (isset($admintypeid) && $admintypeid == '1') {
+		$mine = array_filter(explode(',', strval($adminuserrow['permission'])), 'strlen');
+		$target = $DB->getRow("SELECT permission FROM pre_account WHERE id=:id LIMIT 1", array(':id' => $id));
+		if ($target) {
+			$targetPerms = array_filter(explode(',', strval($target['permission'])), 'strlen');
+			if (array_diff($targetPerms, $mine)) {
+				showmsg("权限不足：不能删除权限超出自身范围的账号！", 4);
+			}
+		}
+	}
 	$sql = "DELETE FROM pre_account WHERE id=:id";
 	if ($DB->exec($sql, array(':id' => $id)) !== false) {
 		showmsg("删除成功！<br/><br/><a href=\"./account.php\">>>返回用户列表</a>", 1);

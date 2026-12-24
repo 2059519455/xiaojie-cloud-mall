@@ -176,6 +176,24 @@ case 'reguser':
         // 供货商注册成功通知（静默）：按后台「统一通知中心」场景开关 + 注册时填写的联系方式发送，
         // 注册时尚无个人偏好，故第4参传 false 不读偏好。填了邮箱/手机才发对应通道，没填则 naturally 跳过。
         \sup\Notify::toSupplier($sid, 'sup_register', array('supplier' => $user, 'time' => date('Y-m-d H:i:s'), 'email' => $email, 'phone' => $phone), false);
+        // 供货商注册成功欢迎站内信：sup_register 场景站内信已解锁，受后台 notify_sup_register_msg 开关控制。
+        // 定向发给本供货商本人：type=5 为供货商定向私信专用类别（用户中心 type 仅 0-4，天然隔离不会串给普通用户），
+        // touid=供货商 sid。供货商消息中心列表/未读/查看/一键已读已同步支持 type=5 AND touid=sid。参数化防注入。
+        try {
+            if (!class_exists('\\lib\\NotifyCenter', false) && file_exists(ROOT . 'includes/lib/NotifyCenter.php')) require_once ROOT . 'includes/lib/NotifyCenter.php';
+            if (class_exists('\\lib\\NotifyCenter', false) && \lib\NotifyCenter::channelEnabled('sup_register', 'msg')) {
+                $_regSitename = isset($conf['sitename']) ? $conf['sitename'] : '本站';
+                $DB->exec(
+                    'INSERT INTO `pre_message` (`type`,`touid`,`title`,`content`,`addtime`,`active`) VALUES (5,:touid,:title,:content,NOW(),1)',
+                    array(
+                        ':touid'   => intval($sid),
+                        ':title'   => '注册成功',
+                        ':content' => '欢迎注册' . $_regSitename . '，供货商 ' . $user . ' 注册成功，入驻申请已提交，请等待审核。',
+                    )
+                );
+            }
+        } catch (\Throwable $e) {
+        }
         Render::json(1, '注册成功', array('sid' => $sid));
     }
     Render::json(-1, '注册失败！' . $DB->error());

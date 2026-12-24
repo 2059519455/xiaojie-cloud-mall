@@ -1,43 +1,49 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>【{sitename}】登录验证码</title>
-    </head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<title>【{sitename}】登录验证码</title>
+<style type="text/css">
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;}
+body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;}
+table{border-collapse:collapse;}
+img{border:0;height:auto;line-height:100%;outline:none;text-decoration:none;}
+
+.wrap{background:#f4f4f4;padding:24px 12px;}
+.card{max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #dddddd;overflow:hidden;font-family:Arial,'PingFang SC','Microsoft YaHei',sans-serif;}
+.mast{border-top:4px double #333;border-bottom:1px solid #333;padding:12px 40px;font-size:14px;letter-spacing:4px;text-transform:uppercase;color:#222;}
+.pad{padding:30px 40px;}
+.eyebrow{font-size:11px;color:#888;letter-spacing:1px;text-align:center;margin-bottom:8px;}
+.h1{font-family:Georgia,'Songti SC',serif;font-size:27px;color:#111;text-align:center;margin:0 0 16px;font-weight:normal;}
+.badge{display:inline-block;border:1px solid #999;font-size:11px;color:#555;padding:3px 10px;margin-bottom:12px;}
+.lead{font-size:14px;line-height:1.8;color:#444;text-align:center;font-style:italic;margin:0 0 26px;}
+.hr{border-top:1px solid #333;margin-bottom:18px;}
+.code{border-top:1px solid #eee;border-bottom:1px solid #eee;padding:18px;text-align:center;}
+.code v{display:block;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:30px;letter-spacing:8px;color:#111;}
+.code small{display:block;font-size:12px;color:#888;margin-top:10px;}
+.kami v{display:block;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:15px;color:#111;line-height:1.9;white-space:pre-wrap;word-break:break-all;}
+.money v{display:block;font-size:38px;color:#111;font-family:Georgia,serif;}
+.stats td{text-align:center;padding:14px 6px;border-right:1px solid #eee;}
+.stats n{display:block;font-size:22px;color:#111;font-family:Georgia,serif;}
+.stats l{display:block;font-size:11px;color:#888;margin-top:4px;}
+.fields{width:100%;}
+.fields td{padding:9px 0;border-top:1px solid #eee;font-size:13px;vertical-align:top;}
+.fields .l{color:#777;width:45%;}
+.fields .v{color:#111;text-align:right;font-weight:bold;word-break:break-all;}
+.steps td{font-size:11px;color:#aaa;padding-right:10px;text-align:center;}
+.steps .on{color:#111;font-weight:bold;}
+.tip{font-size:12px;color:#888;border-top:1px solid #ddd;margin-top:22px;padding-top:12px;text-align:center;line-height:1.8;font-style:italic;}
+.cta{display:inline-block;border:1px solid #333;color:#111;text-decoration:none;font-size:12px;padding:8px 18px;letter-spacing:1px;}
+.foot{border-top:1px solid #333;margin:0 40px;padding:14px 0 22px;font-size:11px;color:#888;line-height:1.9;text-align:center;}
+.foot a{color:#888;text-decoration:none;}
+
+</style>
+</head>
 <body>
-    <div class="wrapper">
-        <div class="header">
-            <h1>登录验证码</h1>
-            <div class="brand">{sitename}</div>
-        </div>
-        <div class="body">
-            <h2>尊敬的 {username}，您好</h2>
-            <p>您正在登录 {sitename}，您的登录验证码如下。验证码 <strong>{expire}</strong> 分钟内有效，请尽快完成验证。</p>
-
-            <div class="code-block">
-                <div class="code">{code}</div>
-                <div class="hint">验证码有效期 {expire} 分钟</div>
-            </div>
-            <table class="info-table">
-                <tr><td class="label">登录邮箱</td><td class="value">{email}</td></tr>
-                <tr><td class="label">登录域名</td><td class="value">{domain}</td></tr>
-                <tr><td class="label">登录时间</td><td class="value">{date}</td></tr>
-                <tr><td class="label">登录IP</td><td class="value">{ip}</td></tr>
-            </table>
-
-
-            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="https://{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
-
-            <div class="alert-box">
-                <p><strong>安全提示：</strong>请勿将验证码告知他人。如非本人操作，请立即修改密码或联系客服。验证码仅用于本次登录验证，过期后自动失效。</p>
-            </div>
-        </div>
-        <div class="footer">
-            <p>{sitename} 官方团队<br>
-            <a href="https://{domain}">{domain}</a> &middot; {date}</p>
-            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
-        </div>
-    </div>
+<div class="wrap"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" class="card" width="600" cellspacing="0" cellpadding="0"><tr><td><div class="mast">{sitename}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="pad"><div class="h1">登录验证码</div><div class="lead">您正在登录 {sitename}，请使用下方验证码完成身份验证。</div><div class="code"><v>{code}</v><small>验证码有效期 {expire} 分钟，请尽快完成验证</small></div><table class="fields" cellspacing="0" cellpadding="0"><tr><td class="l">登录账号</td><td class="v">{username}</td></tr><tr><td class="l">登录邮箱</td><td class="v">{email}</td></tr><tr><td class="l">登录 IP</td><td class="v">{ip}</td></tr></table><div class="tip">若非本人操作，请立即修改密码并联系客服。</div></td></tr></table><div class="foot"><div>{sitename}</div><div><a href="//{domain}">{domain}</a> &middot; {date}</div><div>此邮件由系统自动发送，请勿直接回复</div></div></td></tr></table></td></tr></table></div>
 </body>
 </html>

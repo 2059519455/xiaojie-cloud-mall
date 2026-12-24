@@ -434,7 +434,7 @@ if(!defined('IN_CRONLITE'))exit();
 // 无论$conf['articlenum']设置如何，都显示文章列表，且至少显示5个
 $limit = intval($conf['articlenum']) > 0 ? intval($conf['articlenum']) : 5;
 if($limit < 5) $limit = 5; // 确保至少显示5个文章
-$rs=$DB->query("SELECT id,title FROM " . DBQZ . "article WHERE active=1 ORDER BY top DESC,id DESC LIMIT {$limit}");
+$rs=$DB->query("SELECT id,title FROM " . DBQZ . "_article WHERE active=1 ORDER BY top DESC,id DESC LIMIT {$limit}");
 $msgrow=array();
 while($res = $rs->fetch()){
 	$msgrow[]=$res;

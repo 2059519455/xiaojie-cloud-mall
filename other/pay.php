@@ -300,8 +300,8 @@ function pay_epay_post($url, $params, $privKeyB64, $md5Key, $isV2)
         CURLOPT_RETURNTRANSFER => 1,
         CURLOPT_TIMEOUT        => 12,
         CURLOPT_CONNECTTIMEOUT => 6,
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => false,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_HTTPHEADER     => array('Accept: */*', 'Connection: close'),
     ));
     $res = curl_exec($ch);

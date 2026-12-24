@@ -67,9 +67,62 @@ if(in_array($__sh, array('redis', 'rediscluster', 'memcache', 'memcached'), true
 	$__fp = @fsockopen($__host, $__port, $__e1, $__e2, 0.2);
 	if($__fp) { fclose($__fp); } else { @ini_set('session.save_handler', 'files'); }
 }
+// 本站 session 独立目录：避免同机其他站点按短 gc_maxlifetime 清理共享 /tmp 时误删本站会话
+if(strtolower((string)@ini_get('session.save_handler')) === 'files') {
+    $__sessdir = dirname(SYSTEM_ROOT) . '/other/session_data';
+    if(!is_dir($__sessdir)) @mkdir($__sessdir, 0700, true);
+    if(is_dir($__sessdir) && is_writable($__sessdir)) @session_save_path($__sessdir);
+}
 session_start();
 include_once SYSTEM_ROOT . "autoloader.php";
 Autoloader::register();
+
+// ===== CSRF 防护初始化（渐进覆盖，不改变历史调用） =====
+// 开关由后台「安全中心」写入独立配置，避免依赖 $conf 加载顺序，且跨设备即时生效
+$__secCfgFile = SYSTEM_ROOT . 'security_config.php';
+$__secCfg = is_file($__secCfgFile) ? @include $__secCfgFile : array();
+if (!is_array($__secCfg)) $__secCfg = array();
+$__csrfGuardOn  = array_key_exists('csrf_guard', $__secCfg) ? intval($__secCfg['csrf_guard']) : 1;
+$__csrfInjectOn = array_key_exists('csrf_inject', $__secCfg) ? intval($__secCfg['csrf_inject']) : 1;
+// 代码层防护开关常量：XSS 转义 / TLS 证书校验 / Referer 同源校验
+// 独立脚本（支付回调等）未加载本文件时这些常量未定义，各处防护代码用 defined() 回落到安全默认（开启）
+if (!defined('SEC_XSS_ON'))     define('SEC_XSS_ON',     array_key_exists('xss_filter', $__secCfg) ? intval($__secCfg['xss_filter']) : 1);
+if (!defined('SEC_TLS_ON'))     define('SEC_TLS_ON',     array_key_exists('tls_verify', $__secCfg) ? intval($__secCfg['tls_verify']) : 1);
+if (!defined('SEC_REFERER_ON')) define('SEC_REFERER_ON', array_key_exists('referer_check', $__secCfg) ? intval($__secCfg['referer_check']) : 1);
+if (!defined('SEC_UPLOAD_ON'))  define('SEC_UPLOAD_ON',  array_key_exists('upload_check', $__secCfg) ? intval($__secCfg['upload_check']) : 1);
+
+if (class_exists('\\lib\\CsrfGuard')) {
+    \lib\CsrfGuard::token(); // 确保 session token 生成
+    // 仅对普通页面请求开启输出注入；AJAX/API/CLI 跳过；可由安全中心关闭
+    $__isAjax = isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+    if ($__csrfInjectOn && PHP_SAPI !== 'cli' && !$__isAjax && empty($_GET['act'])) {
+        ob_start(array('\\lib\\CsrfGuard', 'injectBuffer'));
+    }
+}
+// CSRF全局POST守卫：仅覆盖 user/ 与 admin/ 下普通页面POST，排除数据接口
+if ($__csrfGuardOn && !empty($_POST) && class_exists('\\lib\\CsrfGuard') && PHP_SAPI!=='cli') {
+    $__cur = str_replace('\\','/',isset($_SERVER['PHP_SELF'])?$_SERVER['PHP_SELF']:'');
+    $__file = basename($__cur);
+    $__inScope = (strpos($__cur,'/user/')!==false || strpos($__cur,'/admin/')!==false);
+    // 数据接口豁免：这些接口自带登录+Referer+权限校验，且多为 act 请求无法注入 token，
+    // 全局守卫拦截会把 JSON 响应替换成 403 HTML，导致前端报“网络错误”。
+    $__isApi = preg_match('#^(ajax|api|ai)\.php$#i',$__file)===1
+        || preg_match('#^(ajax|api|ai)[_].*\.php$#i',$__file)===1
+        || preg_match('#_ajax\.php$#i',$__file)===1
+        || preg_match('#_api\.php$#i',$__file)===1
+        || strpos(strtolower($__file),'callback')!==false
+        || preg_match('#/(user|admin)/ai/#i',$__cur)===1
+        || preg_match('#/(user|admin)/includes/#i',$__cur)===1
+        || !empty($_GET['act'])
+        || !empty($_POST['ajax'])
+        || (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH'])==='xmlhttprequest');
+    $__isUserAdminPage = $__inScope && !$__isApi;
+    if ($__isUserAdminPage && !\lib\CsrfGuard::check()) {
+        http_response_code(403);
+        exit('<!DOCTYPE html><html><head><meta charset="utf-8"><title>验证失败</title></head><body style="font-family:Arial;padding:40px;text-align:center"><h2 style="color:#e33">验证失败</h2><p>请求已过期或来源异常，请返回页面刷新后重试。</p></body></html>');
+    }
+}
+// ===== /CSRF =====
 if ($is_defend == true || CC_Defender == 3) {
 	if (!isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) != 'xmlhttprequest') {
 		include_once SYSTEM_ROOT . 'txprotect.php';
@@ -83,10 +136,11 @@ if ($is_defend == true || CC_Defender == 3) {
 $scriptpath = str_replace('\\', '/', $_SERVER['SCRIPT_NAME']);
 $sitepath = substr($scriptpath, 0, strrpos($scriptpath, '/'));
 $siteurl = ($_SERVER['SERVER_PORT'] == 443 ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . $sitepath . '/';
-if (is_file(SYSTEM_ROOT . '360safe/360webscan.php')) {
-	require_once SYSTEM_ROOT . '360safe/360webscan.php';
-}
-require_once SYSTEM_ROOT . '360safe/xss.php';
+// 输入过滤：已由现代 lib\InputFilter 替代老旧的 360webscan / xss.php（规则等价迁移，集中可维护）。
+// 保留 xss_filter 开关联动：安全中心关闭 XSS 过滤时不拦截输入（输出转义仍独立生效）。
+require_once SYSTEM_ROOT . 'lib/InputFilter.php';
+$_input_filter_on = defined('SEC_XSS_ON') ? (bool)SEC_XSS_ON : true;
+\lib\InputFilter::run($_input_filter_on);
 require ROOT . 'config.php';
 define('DBQZ', $dbconfig['dbqz']);
 
@@ -460,9 +514,19 @@ function check_spider()
 
 function cc_defender()
 {
-	$iptoken = md5(x_real_ip() . date('Ymd')) . md5(time() . rand(11111, 99999));
-	if (!isset($_COOKIE['sec_defend']) || substr($_COOKIE['sec_defend'], 0, 32) !== substr($iptoken, 0, 32)) {
-		if (!$_COOKIE['sec_defend_time']) {
+	// 修复：token 改为服务端会话内密码学随机生成并全量比对，杜绝脚本伪造。
+	// 旧实现后半段 md5(time()+rand) 不参与校验，前 32 位 md5(IP+日期) 可被攻击者直接算出绕过。
+	if (!isset($_SESSION['sec_defend_token']) || !is_string($_SESSION['sec_defend_token'])) {
+		try {
+			$_SESSION['sec_defend_token'] = bin2hex(random_bytes(24));
+		} catch (\Throwable $e) {
+			$_SESSION['sec_defend_token'] = md5(uniqid('', true) . microtime(true) . x_real_ip());
+		}
+	}
+	$iptoken = $_SESSION['sec_defend_token'];
+	$clientToken = isset($_COOKIE['sec_defend']) && is_string($_COOKIE['sec_defend']) ? $_COOKIE['sec_defend'] : '';
+	if (!hash_equals($iptoken, $clientToken)) {
+		if (!isset($_COOKIE['sec_defend_time'])) {
 			$_COOKIE['sec_defend_time'] = 0;
 		}
 		$x = new \lib\hieroglyphy();

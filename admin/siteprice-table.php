@@ -8,12 +8,14 @@ if ($islogin == 1) {
 adminpermission("site", 1);
 $zid = intval($_GET["zid"]);
 $price_obj = new \lib\Price($zid);
+$sqlParams = array();
 if (isset($_GET["kw"])) {
-	$kw = trim(daddslashes($_GET["kw"]));
-	$numrows = $DB->getColumn("SELECT count(*) from pre_tools where name LIKE '%" . $kw . "%'");
-	$sql = " name LIKE '%" . $kw . "%'";
-	$con = "包含 <b>" . $kw . "</b> 的共有 <b>" . $numrows . "</b> 个商品";
-	$link = "&kw=" . $kw;
+	$kw = trim($_GET["kw"]);
+	$sqlParams[':kw'] = '%' . $kw . '%';
+	$numrows = $DB->getColumn("SELECT count(*) from pre_tools where name LIKE :kw", $sqlParams);
+	$sql = " name LIKE :kw";
+	$con = "包含 <b>" . htmlspecialchars($kw) . "</b> 的共有 <b>" . $numrows . "</b> 个商品";
+	$link = "&kw=" . urlencode($kw);
 } elseif (isset($_GET["cid"])) {
 	$rs = $DB->query("SELECT * FROM pre_class WHERE active=1 order by sort asc");
 	$select = "<option value=\"0\">未分类</option>";
@@ -41,7 +43,7 @@ $pagesize = isset($_GET["num"]) ? intval($_GET["num"]) : 30;
 $pages = ceil($numrows / $pagesize);
 $page = isset($_GET["page"]) ? intval($_GET["page"]) : 1;
 $offset = $pagesize * ($page - 1);
-$rs = $DB->query("SELECT * FROM pre_tools WHERE" . $sql . " order by sort asc limit " . $offset . "," . $pagesize);
+$rs = $DB->query("SELECT * FROM pre_tools WHERE" . $sql . " order by sort asc limit " . $offset . "," . $pagesize, $sqlParams);
 while ($res = $rs->fetch()) {
 	$price_obj->setToolInfo($res["tid"], $res);
 	if ($price_obj->getPower() == 2) {

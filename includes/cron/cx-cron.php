@@ -14,13 +14,13 @@ if($cron_lastdo && time() - strtotime($cron_lastdo) < $sync_interval_seconds) {
 }
 
 // 更新最后执行时间
-$DB->exec("REPLACE INTO pre_config SET k='cron_auto_sync_lastdo',v='".$date."'");
+$DB->exec("REPLACE INTO pre_config SET k='cron_auto_sync_lastdo',v='". $date."'");
 
 // 调用同步API
 $url = $siteurl.'admin/cx-api-synchronization.php';
 $ch = curl_init($url);
-curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_TIMEOUT, 300); // 增加超时时间
 $response = curl_exec($ch);
@@ -28,9 +28,9 @@ curl_close($ch);
 
 if($response && strpos($response, '同步任务完成') !== false){
     // 记录成功日志
-    $DB->exec("INSERT INTO `pre_log` (`type`,`date`,`ip`,`city`,`data`) VALUES ('cron','".$date."','127.0.0.1','系统','自动同步任务执行成功')");
+    $DB->exec("INSERT INTO `pre_log` (`type`,`date`,`ip`,`city`,`data`) VALUES ('cron','". $date."','127.0.0.1','系统','自动同步任务执行成功')");
 }else{
     // 记录失败日志
-    $DB->exec("INSERT INTO `pre_log` (`type`,`date`,`ip`,`city`,`data`) VALUES ('cron','".$date."','127.0.0.1','系统','自动同步任务执行失败')");
+    $DB->exec("INSERT INTO `pre_log` (`type`,`date`,`ip`,`city`,`data`) VALUES ('cron','". $date."','127.0.0.1','系统','自动同步任务执行失败')");
 }
 ?> 

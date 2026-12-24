@@ -34,7 +34,7 @@ $config_keys = [
 ];
 
 foreach($config_keys as $key => $default) {
-    $value = $DB->getColumn("SELECT v FROM pre_config WHERE k='{$key}'");
+    $value = $DB->getColumn("SELECT v FROM pre_config WHERE k=:__cs0",array(':__cs0' => $key));
     $autoreorder_config[$key] = $value !== false ? $value : $default;
 }
 
@@ -57,7 +57,7 @@ if($should_reorder || $_GET['action'] == 'reorder') {
         $config_check = $DB->query("SELECT 1 FROM pre_config LIMIT 1");
         if ($config_check !== false) {
             
-            $DB->exec("REPLACE INTO pre_config SET k='last_reorder_time',v='{$date}'");
+            $DB->exec("REPLACE INTO pre_config SET k='last_reorder_time',v=:__cs0",array(':__cs0' => $date));
         }
         
         
@@ -100,15 +100,17 @@ function autoReorder($config) {
         }
         
         
-        $status_array = explode(',', $config['autoreorder_status']);
+        $status_array = explode(',', strval($config['autoreorder_status']));
         $status_condition = [];
         $include_djzt2 = false;
         
         foreach ($status_array as $status) {
-            if ($status == 'djzt2') {
+            $status = trim($status);
+            if ($status === 'djzt2') {
                 $include_djzt2 = true;
-            } else {
-                $status_condition[] = $status;
+            } elseif (ctype_digit($status)) {
+                // 修复：仅接受纯数字状态码，intval 净化后方可进 SQL
+                $status_condition[] = intval($status);
             }
         }
         
@@ -121,12 +123,17 @@ function autoReorder($config) {
             echo "</pre>";
         }
         
-        $status_condition_str = implode(',', $status_condition);
-        
-        
+        // 修复：状态条件改为占位符绑定，杜绝配置值直接进 SQL
+        $params = [];
         $where_condition = '';
-        if (!empty($status_condition_str)) {
-            $where_condition = "status IN ({$status_condition_str})";
+        if (!empty($status_condition)) {
+            $ph = [];
+            foreach ($status_condition as $k => $sv) {
+                $key = ':__st' . $k;
+                $ph[] = $key;
+                $params[$key] = $sv;
+            }
+            $where_condition = 'status IN (' . implode(',', $ph) . ')';
         }
         
         if ($include_djzt2) {
@@ -141,8 +148,15 @@ function autoReorder($config) {
         }
         
         
-        $after_time = date('Y-m-d H:i:s', time() - $config['autoreorder_after'] * 60);
-        $timeout_time = date('Y-m-d H:i:s', time() - $config['autoreorder_timeout'] * 60);
+        // 修复：数值配置 intval 净化并 clamp，时间配置也经 intval
+        $max_retries = intval($config['autoreorder_max_retries']);
+        if ($max_retries < 0) $max_retries = 0;
+        $limit = intval($config['autoreorder_limit']);
+        if ($limit < 1) $limit = 1;
+        if ($limit > 1000) $limit = 1000;
+        
+        $after_time = date('Y-m-d H:i:s', time() - intval($config['autoreorder_after']) * 60);
+        $timeout_time = date('Y-m-d H:i:s', time() - intval($config['autoreorder_timeout']) * 60);
         
         
         if ($_GET['action'] == 'reorder' && isset($_GET['debug'])) {
@@ -154,22 +168,28 @@ function autoReorder($config) {
         }
         
         
-        if ($include_djzt2 && empty($status_condition_str)) {
+        if ($include_djzt2 && empty($status_condition)) {
             
             $query = "SELECT * FROM shua_orders WHERE 
                 djzt = 2 AND 
-                reorder_times < '{$config['autoreorder_max_retries']}' 
+                reorder_times < :__mr
                 ORDER BY addtime ASC 
-                LIMIT {$config['autoreorder_limit']}";
+                LIMIT {$limit}";
+            $qparams = $params;
+            $qparams[':__mr'] = $max_retries;
         } else {
             
             $query = "SELECT * FROM shua_orders WHERE 
                 ({$where_condition}) AND 
-                addtime >= '{$timeout_time}' AND 
-                addtime <= '{$after_time}' AND 
-                reorder_times < '{$config['autoreorder_max_retries']}' 
+                addtime >= :__tot AND 
+                addtime <= :__aft AND 
+                reorder_times < :__mr
                 ORDER BY addtime ASC 
-                LIMIT {$config['autoreorder_limit']}";
+                LIMIT {$limit}";
+            $qparams = $params;
+            $qparams[':__tot'] = $timeout_time;
+            $qparams[':__aft'] = $after_time;
+            $qparams[':__mr'] = $max_retries;
         }
         
         
@@ -179,7 +199,7 @@ function autoReorder($config) {
             echo "</pre>";
         }
         
-        $orders = $DB->query($query);
+        $orders = $DB->query($query, $qparams);
         
         
         if ($orders === false) {
@@ -333,7 +353,7 @@ function reorderLocal($order, $goods) {
         
         
         $num_limit = intval($order['num']);
-        $codes = $DB->query("SELECT * FROM shua_kms WHERE gid=:gid AND used=0 LIMIT {$num_limit}", [':gid' => $goods['id']]);
+        $codes = $DB->query("SELECT * FROM shua_kms WHERE gid=:gid AND used=0 LIMIT :__cs0",array(':gid' => $goods['id'],':__cs0' => $num_limit));
         
         
         if ($codes === false) {

@@ -2,7 +2,7 @@
 if(!defined('IN_CRONLITE'))exit();
 
 $tid=intval($_GET['tid']);
-$tool=$DB->getRow("SELECT * FROM pre_tools WHERE tid='$tid' LIMIT 1");
+$tool=$DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $tid));
 if(!$tool || $tool['active']!=1)sysmsg('当前商品不存在');
 if(isset($_GET['skey']) && $_GET['skey']==md5($tid.SYS_KEY.$tid))$skey_check=true;
 else $skey_check=false;
@@ -22,7 +22,7 @@ if($price===false)sysmsg('商品价格信息不存在');
 
 
 if($tool['is_curl'] == 4){
-    $count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid='{$tool['tid']}' and orderid=0");
+    $count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid=:__cs0 and orderid=0",array(':__cs0' => $tool['tid']));
     $stock = $count;
 } else {
     $stock = $tool['stock'];

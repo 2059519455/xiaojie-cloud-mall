@@ -27,7 +27,7 @@ if (isset($_GET["zid"])) {
 	}
 	$session = md5($userrow["user"] . $userrow["pwd"] . $password_hash);
 	$token = authcode($zid . "\t" . $session, "ENCODE", SYS_KEY);
-	setcookie("user_token", $token, time() + 604800, "/");
+	setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 	exit("<script language='javascript'>window.location.href='../user/';</script>");
 }
 

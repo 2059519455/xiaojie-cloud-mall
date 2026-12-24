@@ -2,11 +2,11 @@
 if (!defined('IN_CRONLITE')) die();
 
 $orderid=trim(daddslashes($_GET['orderid']));
-$row=$DB->getRow("select * from pre_pay where trade_no='$orderid' limit 1");
+$row=$DB->getRow("select * from pre_pay where trade_no=:__cs0 limit 1",array(':__cs0' => $orderid));
 if(!$row)sysmsg('当前订单不存在');
 if($row['status']==1)exit("<script language='javascript'>alert('当前订单已完成支付！');window.location.href='./?buyok=1';</script>");
 
-$tool=$DB->getRow("SELECT A.*,B.blockpay FROM pre_tools A LEFT JOIN pre_class B ON A.cid=B.cid WHERE tid='{$row['tid']}' LIMIT 1");
+$tool=$DB->getRow("SELECT A.*,B.blockpay FROM pre_tools A LEFT JOIN pre_class B ON A.cid=B.cid WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $row['tid']));
 if($tool['is_curl']==4){
 	$isfaka=true;
 }
@@ -49,7 +49,7 @@ if(isset($price_obj)){
 	$price=$price_obj->getToolPrice($tool['tid']);
 }else $price=$tool['price'];
 
-$share_link = '我钱不够买这个东西，能够帮我买一下嘛~，这是付款订单,谢谢啦 '.$siteurl.'?mod=order&orderid='.$orderid.'&set';
+$share_link = '我钱不够买这个东西，能够帮我买一下嘛~，这是付款订单,谢谢啦 '. $siteurl.'?mod=order&orderid='. $orderid.'&set';
 
 if($conf['forcermb']==1){$conf['alipay_api']=0;$conf['wxpay_api']=0;$conf['qqpay_api']=0;}
 if(!empty($tool['blockpay'])){

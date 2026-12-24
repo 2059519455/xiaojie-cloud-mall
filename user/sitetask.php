@@ -36,7 +36,7 @@ $my = isset($_GET["my"]) ? $_GET["my"] : null;
 
 if ($my == "claim") {
     $taskid = intval($_GET["id"]);
-    $uid = intval($userrow['uid']);
+    $uid = intval($userrow['zid']);
     $today = date('Y-m-d');
     $task = $DB->getRow("SELECT * FROM pre_sitetask WHERE id=:id AND active=1 LIMIT 1", array(':id' => $taskid));
     
@@ -55,66 +55,35 @@ if ($my == "claim") {
         showmsg('该任务奖励已发放完毕！', 3);
     }
     
-    $completed = false;
-    switch ($task['task']) {
-        case 0:
-            if ($task['tid'] > 0) {
-                if ($task['type'] == 0) {
-                    $orderCount = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE zid=:uid AND tid=:tid AND DATE(addtime)=:today", array(':uid' => $uid, ':tid' => $task['tid'], ':today' => $today));
-                } else {
-                    $orderCount = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE zid=:uid AND tid=:tid", array(':uid' => $uid, ':tid' => $task['tid']));
-                }
-                $completed = ($orderCount >= $task['value']);
-            } else {
-                $completed = false;
-            }
-            break;
-        case 1:
-            if ($task['type'] == 0) {
-                $recharge = $DB->getColumn("SELECT SUM(money) FROM pre_point_record WHERE uid=:uid AND type=1 AND DATE(addtime)=:today", array(':uid' => $uid, ':today' => $today));
-            } else {
-                $recharge = $DB->getColumn("SELECT SUM(money) FROM pre_point_record WHERE uid=:uid AND type=1", array(':uid' => $uid));
-            }
-            $completed = ($recharge >= $task['value']);
-            break;
-        case 2:
-            if ($task['type'] == 0) {
-                $orderCount = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE uid=:uid AND DATE(addtime)=:today", array(':uid' => $uid, ':today' => $today));
-            } else {
-                $orderCount = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE uid=:uid", array(':uid' => $uid));
-            }
-            $completed = ($orderCount >= $task['value']);
-            break;
-        case 3:
-            if ($task['type'] == 0) {
-                $salesAmount = $DB->getColumn("SELECT SUM(money) FROM pre_orders WHERE uid=:uid AND DATE(addtime)=:today", array(':uid' => $uid, ':today' => $today));
-            } else {
-                $salesAmount = $DB->getColumn("SELECT SUM(money) FROM pre_orders WHERE uid=:uid", array(':uid' => $uid));
-            }
-            $completed = ($salesAmount >= $task['value']);
-            break;
-        case 4:
-            if ($task['type'] == 0) {
-                $inviteCount = $DB->getColumn("SELECT COUNT(*) FROM pre_user WHERE zid=:uid AND DATE(regtime)=:today", array(':uid' => $uid, ':today' => $today));
-            } else {
-                $inviteCount = $DB->getColumn("SELECT COUNT(*) FROM pre_user WHERE zid=:uid", array(':uid' => $uid));
-            }
-            $completed = ($inviteCount >= $task['value']);
-            break;
-        case 5:
-            if ($userrow['last'] == date('Y-m-d')) {
-                $completed = true;
-            }
-            break;
+    // 统一条件判定（复用公共函数）
+    $cond = sitetask_check_condition($task, $uid);
+    if (!$cond['completed']) {
+        showmsg('您还未完成该任务条件（' . $cond['detail'] . '，当前 ' . $cond['current'] . $cond['unit'] . '）！', 3);
     }
-    
-    if (!$completed) {
-        showmsg('您还未完成该任务条件！', 3);
+
+    $auditMode = (isset($conf['sitetask_audit']) ? $conf['sitetask_audit'] : '1') == '1';
+    $amount = round(floatval($task['money']), 2);
+
+    if ($auditMode) {
+        // 人工审核：提交待审申请
+        $DB->exec("INSERT INTO pre_sitetask_log (userid, taskid, taskname, money, addtime, status) VALUES (:uid, :taskid, :taskname, :money, :addtime, 0)", array(':uid' => $uid, ':taskid' => $taskid, ':taskname' => $task['name'], ':money' => $task['money'], ':addtime' => $date));
+        showmsg('任务申请已提交，请等待管理员审核！<br/><br/><a href="./sitetask.php">>>返回任务列表</a>', 1);
+    } else {
+        // 自动发放：条件满足直接发奖（事务保证 log + 资金原子）
+        $DB->beginTransaction();
+        try {
+            if ($amount <= 0) throw new Exception('任务奖励金额异常');
+            if (!\lib\MoneyService::userChange($uid, $amount, true, '任务奖励', '自动完成任务「' . $task['name'] . '」奖励')) {
+                throw new Exception('奖励发放失败');
+            }
+            $DB->exec("INSERT INTO pre_sitetask_log (userid, taskid, taskname, money, addtime, status) VALUES (:uid, :taskid, :taskname, :money, :addtime, 1)", array(':uid' => $uid, ':taskid' => $taskid, ':taskname' => $task['name'], ':money' => $task['money'], ':addtime' => $date));
+            $DB->commit();
+            showmsg('任务完成，奖励 ' . $amount . ' 元已自动发放！<br/><br/><a href="./sitetask.php">>>返回任务列表</a>', 1);
+        } catch (Exception $e) {
+            $DB->rollBack();
+            showmsg('奖励发放失败：' . $e->getMessage(), 4);
+        }
     }
-    
-    $DB->exec("INSERT INTO pre_sitetask_log (userid, taskid, taskname, money, addtime, status) VALUES (:uid, :taskid, :taskname, :money, :addtime, 0)", array(':uid' => $uid, ':taskid' => $taskid, ':taskname' => $task['name'], ':money' => $task['money'], ':addtime' => $date));
-    
-    showmsg('任务申请已提交，请等待管理员审核！<br/><br/><a href="./sitetask.php">>>返回任务列表</a>', 1);
 } else {
 ?>
 <div class="wrapper-md">
@@ -125,7 +94,7 @@ if ($my == "claim") {
                     <i class="fa fa-tasks"></i> 站点任务
                 </div>
                 <div class="panel-body">
-                    <p class="text-muted">完成任务提交申请，等待管理员审核后即可获得奖励！</p>
+                    <p class="text-muted"><?php echo (isset($conf["sitetask_audit"]) ? $conf["sitetask_audit"] : "1") == "1" ? "完成任务提交申请，等待管理员审核后即可获得奖励！" : "完成任务后点击「获取奖励」，系统自动检测条件并发放奖励！"; ?></p>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-striped b-t b-light">
@@ -142,7 +111,7 @@ if ($my == "claim") {
                         </thead>
                         <tbody>
                             <?php
-                            $uid = intval($userrow['uid']);
+                            $uid = intval($userrow['zid']);
                             $rs = $DB->query("SELECT * FROM pre_sitetask WHERE active=1 ORDER BY sort ASC");
                             $today = date('Y-m-d');
                             while ($res = $rs->fetch()) {
@@ -159,7 +128,8 @@ if ($my == "claim") {
                                 $remain = $res['quantity'] - $totalClaimed;
                                 
                                 $btnClass = $claimed > 0 ? 'btn-default' : 'btn-success';
-                                $btnText = $claimed > 0 ? '今日已提交' : '提交申请';
+                                $auditMode = (isset($conf['sitetask_audit']) ? $conf['sitetask_audit'] : '1') == '1';
+                                $btnText = $claimed > 0 ? ($auditMode ? '今日已提交' : '今日已领取') : ($auditMode ? '提交审核' : '获取奖励');
                                 $disabled = $claimed > 0 || $remain <= 0 ? 'disabled' : '';
                                 
                                 echo '<tr>
@@ -193,7 +163,7 @@ if ($my == "claim") {
                                 <th>任务名称</th>
                                 <th>奖励金额</th>
                                 <th>提交时间</th>
-                                <th>审核状态</th>
+                                <th><?php echo (isset($conf["sitetask_audit"]) ? $conf["sitetask_audit"] : "1") == "1" ? "审核状态" : "领取状态"; ?></th>
                                 <th>备注</th>
                             </tr>
                         </thead>

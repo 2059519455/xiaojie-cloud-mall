@@ -27,7 +27,7 @@ if ($affected == 0) {
     ApiResponse::error(-1, '余额不足，请刷新后重试');
     return;
 }
-        $this->DB->exec("UPDATE pre_pay SET status=1 WHERE trade_no=:tn",[':tn'=>$trade_no]);
+        $this->DB->exec("UPDATE pre_pay SET status=1 WHERE trade_no=:tn AND status=0",[':tn'=>$trade_no]);
         addPointRecord($zid,$need,'消费','API购买 '.$tool['name']);
         $srow=['tid'=>$tid,'num'=>$num,'input'=>$inputStr,'zid'=>$zid,'money'=>$need,'trade_no'=>$trade_no,'userid'=>$zid];
         $orderid=processOrder($srow);

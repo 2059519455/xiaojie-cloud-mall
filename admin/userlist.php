@@ -137,7 +137,7 @@ echo '</div></div>';
 elseif($my=='edit')
 {
 $zid=$_GET['zid'];
-$row=$DB->getRow("select * from pre_site where zid='$zid' limit 1");
+$row=$DB->getRow("select * from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
 echo '<div class="block">
 <div class="block-title"><h3 class="panel-title">修改分站信息</h3></div>';
 echo '<div class="">';
@@ -153,6 +153,10 @@ echo '<form action="./userlist.php?my=edit_submit&zid='.$zid.'" method="POST">
 <div class="form-group">
 <label>注册邮箱:</label><br>
 <input type="email" class="form-control" name="email" value="'.htmlspecialchars($row['email']).'">
+</div>
+<div class="form-group">
+<label>手机号:</label><br>
+<input type="text" class="form-control" name="phone" value="'.htmlspecialchars($row['phone']).'">
 </div>
 <div class="form-group">
 <label>QQ:</label><br>
@@ -181,7 +185,7 @@ $email=trim($_POST['email']);
 if($user==NULL or $pwd==NULL or $qq==NULL){
 showmsg('保存错误,请确保每项都不为空!',3);
 } else {
-$rows=$DB->getRow("select user from pre_site where user='$user' limit 1");
+$rows=$DB->getRow("select user from pre_site where user=:__cs0 limit 1",array(':__cs0' => $user));
 if($rows)
 	showmsg('用户名已存在！',3);
 $sql="insert into `pre_site` (`power`,`user`,`pwd`,`rmb`,`qq`,`reg_ip`,`addtime`,`status`) values (0, :user, :pwd, :rmb, :qq, :reg_ip, :date, 1)";
@@ -195,22 +199,31 @@ if($DB->exec($sql, $data)!==false){
 elseif($my=='edit_submit')
 {
 $zid=intval($_GET['zid']);
-$rows=$DB->getRow("select zid from pre_site where zid='$zid' limit 1");
+$rows=$DB->getRow("select zid from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
 if(!$rows)
 	showmsg('当前记录不存在！',3);
 $rmb=$_POST['rmb'];
 $qq=trim($_POST['qq']);
+$phone=trim($_POST['phone'] ?? '');
 $email=trim($_POST['email']);
-if(!empty($_POST['pwd']))$sql=",pwd='{$_POST['pwd']}'";
+$pwd=trim($_POST['pwd'] ?? '');
 if($rmb==NULL){
 showmsg('保存错误,请确保每项都不为空!',3);
 } else {
+// 全参数化：所有外部输入一律走占位符，杜绝字符串拼接
+$set = "rmb=:__cs0, qq=:__cs1, phone=:__cs2";
+$data = array(':__cs0' => $rmb, ':__cs1' => $qq, ':__cs2' => $phone, ':__cs3' => $zid);
 if($email === ''){
-	$email_sql = ",email=NULL";
+	$set .= ", email=NULL";
 }else{
-	$email_sql = ",email='$email'";
+	$set .= ", email=:__cs4";
+	$data[':__cs4'] = $email;
 }
-if($DB->exec("update pre_site set rmb='$rmb',qq='$qq'{$email_sql}{$sql} where zid='{$zid}'")!==false)
+if($pwd !== ''){
+	$set .= ", pwd=:__cs5";
+	$data[':__cs5'] = $pwd;
+}
+if($DB->exec("update pre_site set {$set} where zid=:__cs3",$data)!==false)
 	showmsg('修改用户成功！<br/><br/><a href="./userlist.php">>>返回用户列表</a>',1);
 else
 	showmsg('修改用户失败！'.$DB->error(),4);

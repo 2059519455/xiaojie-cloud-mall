@@ -34,8 +34,20 @@ function is_really_writable($file)
     fclose($fp);
     return true;
 }
-if (is_file($lockFile)) {
+$installLocked = is_file($lockFile);
+if ($installLocked) {
     $msg = "当前已经安装{$config['siteName']}，如果需要重新安装，请手动删除install/install.lock文件";
+    // 安全加固：已安装状态下，除 step1（展示提示）外，其余步骤一律阻断，
+    // 避免安装向导探测/重复提交。原逻辑仅在 step3 POST 用 $msg 拦截，页面仍可访问。
+    $curStep = isset($_GET['s']) ? $_GET['s'] : 'step1';
+    if ($curStep !== 'step1') {
+        header('Content-Type: text/html; charset=utf-8');
+        exit('<meta charset="utf-8"><div style="font:16px/1.8 -apple-system,segmentfont,sans-serif;max-width:560px;margin:80px auto;padding:24px;border:1px solid #ffe0b2;background:#fff8e1;border-radius:8px;color:#8a5a00">'
+            . '<h3 style="margin:0 0 12px">安装程序已锁定</h3>'
+            . '检测到系统已安装（install/install.lock 存在）。为安全起见，安装向导已关闭。'
+            . '<br>如确需重装，请通过 SSH 手动删除 <code>install/install.lock</code> 后再访问。'
+            . '</div>');
+    }
 }
 // 同意协议页面
 if (@!isset($_GET['s']) || @$_GET['s'] === 'step1') {
@@ -568,6 +580,17 @@ if (@$_GET['s'] === 'step3') {
             $date = date("Y-m-d");
             $link->query("INSERT INTO `{$mysqlPreFix}_config` (`k`, `v`) VALUES ('build', '{$date}') ON DUPLICATE KEY UPDATE `v`='{$date}'");
             $link->query("INSERT INTO `{$mysqlPreFix}_config` (`k`, `v`) VALUES ('cronkey', '" . mt_rand(100000,999999) . "') ON DUPLICATE KEY UPDATE `v`=VALUES(`v`)");
+
+            // 安全修复：SYS_KEY 原本在 install.sql 中写死，所有安装实例共用同一密钥，
+            // 攻击者可用它伪造订单 skey 遍历任意订单卡密。安装时用强随机值覆盖，保证每站唯一。
+            try {
+                $_syskeyRaw = random_bytes(24);
+            } catch (Throwable $e) {
+                $_syskeyRaw = md5(uniqid('', true) . mt_rand() . microtime(true), true) . md5(session_id() . mt_rand(), true);
+            }
+            $_syskey = rtrim(strtr(base64_encode($_syskeyRaw), '+/', '-_'), '=');
+            $_syskeyEscaped = $link->real_escape_string($_syskey);
+            $link->query("INSERT INTO `{$mysqlPreFix}_config` (`k`, `v`) VALUES ('syskey', '{$_syskeyEscaped}') ON DUPLICATE KEY UPDATE `v`=VALUES(`v`)");
             
             $link->close();
             

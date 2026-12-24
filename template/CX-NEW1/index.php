@@ -1,7 +1,7 @@
 <?php
 if(!defined('IN_CRONLITE'))exit();
 $zid = $conf['zid'];
-$site_info=$DB->getRow("select appurl from pre_site where zid='$zid' limit 1");
+$site_info=$DB->getRow("select appurl from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
 if (empty($site_info['appurl'])) {
   $xr=$conf['appurl'];
 } else {
@@ -464,26 +464,7 @@ h5 {
 								<div class="table-responsive">
 									<table class="table table-vcenter table-condensed table-striped">
 										<thead>
-											<tr>
-												<th class="hidden-xs">
-													下单账号
-												</th>
-												<th>
-													商品名称
-												</th>
-												<th>
-													数量
-												</th>
-												<th class="hidden-xs">
-													购买时间
-												</th>
-												<th>
-													状态
-												</th>
-												<th>
-													操作
-												</th>
-											</tr>
+											<tr><th>操作</th><th>状态</th><th>下单账号</th><th>商品名称</th><th>数量</th><th class="hidden-xs">购买时间</th></tr>
 										</thead>
 										<tbody id="list">
 										</tbody>
@@ -809,7 +790,7 @@ h5 {
         </div>
 <?php if($conf['articlenum']>0){
 $limit = intval($conf['articlenum']);
-$rs=$DB->query("SELECT id,title FROM ".DBQZ."article WHERE active=1 ORDER BY top DESC,id DESC LIMIT {$limit}");
+$rs=$DB->query("SELECT id,title FROM ".DBQZ."_article WHERE active=1 ORDER BY top DESC,id DESC LIMIT {$limit}");
 $msgrow=array();
 while($res = $rs->fetch()){
 	$msgrow[]=$res;

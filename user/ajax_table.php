@@ -7,7 +7,7 @@ if (!$islogin2) exit('{"code":-1,"msg":"未登录"}');
 
 switch ($act) {
 case 'loginLog':
-    $rs = $DB->getAll("SELECT `param`,`addtime` FROM pre_logs WHERE action='分站登录' and param LIKE '%{$userrow['user']}%' order by id desc limit 10");
+    $rs = $DB->getAll("SELECT `param`,`addtime` FROM pre_logs WHERE action='分站登录' and param LIKE :__cs0 order by id desc limit 10",array(':__cs0' => '%'.$userrow['user'].'%'));
     $list = [];
     foreach ($rs as $res) {
         // 提取User信息
@@ -54,91 +54,102 @@ case 'loginLog':
     break;
     case 'userList':
         if ($userrow['power']<1) exit('{"code":-1,"msg":"权限不足"}');
-        $sql = " upzid='{$userrow['zid']}' AND power=0";
+        $sql = " upzid=:upzid AND power=0";
+        $params = [':upzid' => $userrow['zid']];
         if (!empty($_POST['zid'])) {
             $zid = (int)$_POST['zid'];
-            $sql .= " AND zid='{$zid}'";
+            $sql .= " AND zid=:zid";
+            $params[':zid'] = $zid;
         }
         if(!empty($_POST['kw']) && !empty($_POST['type'])){
-            $kw = daddslashes(trim($_POST['kw']));
+            $kw = trim($_POST['kw']);
             switch ($_POST['type']){
                 case 1:
-                    $sql.=" AND zid = '{$kw}'";
+                    $sql.=" AND zid = :kw";
+                    $params[':kw'] = $kw;
                     break;
                 case 2:
-                    $sql.=" AND user = '{$kw}'";
+                    $sql.=" AND user = :kw";
+                    $params[':kw'] = $kw;
                     break;
                 case 3:
-                    $sql.=" AND qq = '{$kw}'";
+                    $sql.=" AND qq = :kw";
+                    $params[':kw'] = $kw;
                     break;
                 default:
-                    $sql.=" AND (user='{$kw}' or zid='{$kw}' or qq='{$kw}')";
+                    $sql.=" AND (user=:kw or zid=:kw or qq=:kw)";
+                    $params[':kw'] = $kw;
                     break;
             }
 
         }
         $offset = intval($_POST['offset']);
         $limit = intval($_POST['limit']);
-        $total = $DB->getColumn("SELECT count(*) from pre_site WHERE{$sql}");
-        $list = $DB->getAll("SELECT zid,user,rmb,qq,addtime FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$limit");
+        $total = $DB->getColumn("SELECT count(*) from pre_site WHERE{$sql}", $params);
+        $list = $DB->getAll("SELECT zid,user,rmb,qq,addtime FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$limit", $params);
         exit(json_encode(['total' => $total, 'rows' => $list]));
         break;
     case 'siteList':
         if ($userrow['power']<2) exit('{"code":-1,"msg":"权限不足"}');
-        $sql = " upzid='{$userrow['zid']}' AND power=1";
+        $sql = " upzid=:upzid AND power=1";
+        $params = [':upzid' => $userrow['zid']];
         if (!empty($_POST['zid'])) {
             $zid = (int)$_POST['zid'];
-            $sql .= " AND zid='{$zid}'";
+            $sql .= " AND zid=:zid";
+            $params[':zid'] = $zid;
         }
         if(!empty($_POST['kw']) && !empty($_POST['type'])){
-            $kw = daddslashes(trim($_POST['kw']));
+            $kw = trim($_POST['kw']);
             switch ($_POST['type']){
                 case 1:
-                    $sql.=" AND zid = '{$kw}'";
+                    $sql.=" AND zid = :kw";
                     break;
                 case 2:
-                    $sql.=" AND user = '{$kw}'";
+                    $sql.=" AND user = :kw";
                     break;
                 case 3:
-                    $sql.=" AND qq = '{$kw}'";
+                    $sql.=" AND qq = :kw";
                     break;
                 case 4:
-                    $sql.=" AND domain = '{$kw}'";
+                    $sql.=" AND domain = :kw";
                     break;
                 case 5:
-                    $sql.=" AND domain2 = '{$kw}'";
+                    $sql.=" AND domain2 = :kw";
                     break;
                 default:
-                    $sql.=" AND (user='{$kw}' or zid='{$kw}' or qq='{$kw}' or domain='{$kw}' or domain2='{$kw}')";
+                    $sql.=" AND (user=:kw or zid=:kw or qq=:kw or domain=:kw or domain2=:kw)";
                     break;
             }
-
+            $params[':kw'] = $kw;
         }
         $offset = intval($_POST['offset']);
         $limit = intval($_POST['limit']);
-        $total = $DB->getColumn("SELECT count(*) from pre_site WHERE{$sql}");
-        $list = $DB->getAll("SELECT zid,user,rmb,qq,addtime,endtime,domain,domain2,sitename FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$limit");
+        $total = $DB->getColumn("SELECT count(*) from pre_site WHERE{$sql}", $params);
+        $list = $DB->getAll("SELECT zid,user,rmb,qq,addtime,endtime,domain,domain2,sitename FROM pre_site WHERE{$sql} ORDER BY zid DESC LIMIT $offset,$limit", $params);
         exit(json_encode(['total' => $total, 'rows' => $list]));
         break;
     case 'toolList':
         $sql = " active=1";
+        $params = [];
         if (isset($_POST['cid']) && $_POST['cid'] > 0) {
             $cid = (int)$_POST['cid'];
-            $sql .= " AND cid='{$cid}'";
+            $sql .= " AND cid=:cid";
+            $params[':cid'] = $cid;
         }
         if (!empty($_POST['name'])) {
-            $name = addslashes($_POST['name']);
-            $sql .= " AND name LIKE '%{$name}%'";
+            $sql .= " AND name LIKE :name";
+            $params[':name'] = '%' . $_POST['name'] . '%';
         }
         if (!empty($_POST['tid'])) {
             $tid = (int)$_POST['tid'];
-            $sql .= " AND tid='{$tid}'";
+            $sql .= " AND tid=:tid";
+            $params[':tid'] = $tid;
         }
         $offset = intval($_POST['offset']);
         $limit = intval($_POST['limit']);
         $price_obj = new \lib\Price($userrow['zid'],$userrow);
-        $total = $DB->getColumn("SELECT count(*) from pre_tools WHERE{$sql}");
-        $rs = $DB->getAll("SELECT tid,name,cost,cost2,price,prid,close,cid FROM pre_tools WHERE{$sql} order by sort asc limit $offset,$limit");
+        $total = $DB->getColumn("SELECT count(*) from pre_tools WHERE{$sql}", $params);
+        $rs = $DB->getAll("SELECT tid,name,cost,cost2,price,prid,close,cid FROM pre_tools WHERE{$sql} order by sort asc limit $offset,$limit", $params);
         unset($islogin2);
         $list = [];
         foreach ($rs as $res){
@@ -158,27 +169,30 @@ case 'loginLog':
         exit(json_encode(['total' => $total, 'rows' => $list, 'power' => $userrow['power']]));
         break;
     case 'orderList':
-        $sqls = $userrow['power'] > 0 ? " A.`zid`='{$userrow['zid']}'" : " A.`userid`='{$userrow['zid']}'";
+        $params = [];
+        $sqls = $userrow['power'] > 0 ? " A.`zid`=:ownerzid" : " A.`userid`=:ownerzid";
+        $params[':ownerzid'] = $userrow['zid'];
         if (!empty($_POST['starttime'])) {
-            $startTime = daddslashes($_POST['starttime']);
-            $sqls .= " AND A.`addtime`>='{$startTime} 00:00:00'";
+            $sqls .= " AND A.`addtime`>=:starttime";
+            $params[':starttime'] = $_POST['starttime'] . ' 00:00:00';
         }
         if (!empty($_POST['endtime'])) {
-            $endtime = daddslashes($_POST['endtime']);
-            $sqls .= " AND A.`endtime`<='{$endtime} 23:59:59'";
+            $sqls .= " AND A.`endtime`<=:endtime";
+            $params[':endtime'] = $_POST['endtime'] . ' 23:59:59';
         }
         if (!empty($_POST['kw'])) {
-            $kw = daddslashes($_POST['kw']);
-            $sqls .= " AND (A.`input`='{$kw}' OR A.`id`='{$kw}' OR A.`tradeno`='{$kw}')";
+            $sqls .= " AND (A.`input`=:kw OR A.`id`=:kw OR A.`tradeno`=:kw)";
+            $params[':kw'] = $_POST['kw'];
         }
         if (isset($_POST['type']) && $_POST['type'] >= 0) {
             $type = (int)$_POST['type'];
-            $sqls .= " AND A.`status`='{$type}'";
+            $sqls .= " AND A.`status`=:status";
+            $params[':status'] = $type;
         }
         $offset = intval($_POST['offset']);
         $limit = intval($_POST['limit']);
-        $total = $DB->getColumn("SELECT count(*) from pre_orders A WHERE{$sqls}");
-        $list = $DB->getAll("SELECT A.id,A.input,A.userid,A.djzt,A.value,A.addtime,A.status,B.name FROM pre_orders A left join pre_tools B on A.tid=B.tid WHERE{$sqls} ORDER BY id DESC LIMIT $offset,$limit");
+        $total = $DB->getColumn("SELECT count(*) from pre_orders A WHERE{$sqls}", $params);
+        $list = $DB->getAll("SELECT A.id,A.input,A.userid,A.djzt,A.value,A.addtime,A.status,B.name FROM pre_orders A left join pre_tools B on A.tid=B.tid WHERE{$sqls} ORDER BY id DESC LIMIT $offset,$limit", $params);
         $newList = [];
         foreach ($list as $row) {
             $row['showOrderSkey'] = md5($row['id'] . SYS_KEY . $row['id']);
@@ -204,10 +218,10 @@ case 'loginLog':
     case 'recordData':
         $thtime = date("Y-m-d") . ' 00:00:00';
         $lastday = date("Y-m-d", strtotime("-1 day")) . ' 00:00:00';
-        $income_today = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='提成' AND addtime>'$thtime'");
-        $outcome_today = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='消费' AND addtime>'$thtime'");
-        $income_lastday = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='提成' AND addtime<'$thtime' AND addtime>'$lastday'");
-        $outcome_lastday = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='消费' AND addtime<'$thtime' AND addtime>'$lastday'");
+        $income_today = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='提成' AND addtime>:__cs1",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime));
+        $outcome_today = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='消费' AND addtime>:__cs1",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime));
+        $income_lastday = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='提成' AND addtime<:__cs1 AND addtime>:__cs2",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime,':__cs2' => $lastday));
+        $outcome_lastday = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='消费' AND addtime<:__cs1 AND addtime>:__cs2",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime,':__cs2' => $lastday));
         exit(json_encode(['code' => 0, 'income_today' => round($income_today, 2), 'outcome_today' => round($outcome_today, 2), 'income_lastday' => round($income_lastday, 2), 'outcome_lastday' => round($outcome_lastday, 2)]));
         break;
     case 'tixianList':

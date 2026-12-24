@@ -66,8 +66,8 @@ class qq_qrlogin
 	{
 		$_var_14 = curl_init();
 		curl_setopt($_var_14, CURLOPT_URL, $url);
-		curl_setopt($_var_14, CURLOPT_SSL_VERIFYPEER, false);
-		curl_setopt($_var_14, CURLOPT_SSL_VERIFYHOST, false);
+		curl_setopt($_var_14, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+		curl_setopt($_var_14, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
 		$_var_15[] = "Accept: application/json";
 		$_var_15[] = "Accept-Encoding: gzip,deflate,sdch";
 		$_var_15[] = "Accept-Language: zh-CN,zh;q=0.8";

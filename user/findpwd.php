@@ -15,9 +15,9 @@ if(isset($_GET['act']) && $_GET['act']=='qrlogin'){
 			}
 			$session=md5($row['user'].$row['pwd'].$password_hash);
 			$token=authcode("{$row['zid']}\t{$session}", 'ENCODE', SYS_KEY);
-			setcookie("user_token", $token, time() + 604800, '/');
+			setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 			log_result('分站找回密码', 'User:'.$row['user'].' IP:'.$clientip, null, 1);
-			$DB->exec("UPDATE pre_site SET lasttime='$date' WHERE zid='{$row['zid']}'");
+			$DB->exec("UPDATE pre_site SET lasttime=:__cs0 WHERE zid=:__cs1",array(':__cs0' => $date,':__cs1' => $row['zid']));
 			exit('{"code":1,"msg":"登录成功，请在用户资料设置里重置密码","url":"./"}');
 		}else{
 			@header('Content-Type: application/json; charset=UTF-8');

@@ -7,12 +7,20 @@ $act=isset($_GET['act'])?daddslashes($_GET['act']):null;
 
 if(!checkRefererHost())exit('{"code":403}');
 
+// 操作审计自动埋点（统一覆盖分站/用户增删改与资金/提现操作）
+\lib\OptimizeHelper::auditAuto($DB, $act, array(
+    'delSite'=>'删除分站/用户', 'setSite'=>'编辑分站/用户', 'setSuper'=>'设置超级权限',
+    'setEndtime'=>'修改到期时间', 'siteRecharge'=>'分站加减款', 'editTixian'=>'编辑提现记录',
+    'opTixian'=>'审核分站提现', 'set_tixian_note'=>'修改提现备注', 'change_price'=>'修改价格',
+    'delTask'=>'删除任务', 'setTask'=>'设置任务',
+), isset($conf['admin_user'])?$conf['admin_user']:'admin', 0);
+
 switch($act){
 
     case 'delSite': //删除站点
         adminpermission('site', 2);
         $zid=intval($_GET['zid']);
-        if($DB->exec("DELETE FROM pre_site WHERE zid='$zid'")!==false)
+        if($DB->exec("DELETE FROM pre_site WHERE zid=:__cs0",array(':__cs0' => $zid))!==false)
             exit('{"code":0,"msg":"succ"}');
         else
             exit('{"code":-1,"msg":"删除失败！'.$DB->error().'"}');
@@ -21,26 +29,26 @@ switch($act){
         adminpermission('site', 2);
         $zid=intval($_GET['zid']);
         $active=intval($_GET['active']);
-        $DB->exec("update pre_site set status='$active' where zid='{$zid}'");
+        $DB->exec("update pre_site set status=:__cs0 where zid=:__cs1",array(':__cs0' => $active,':__cs1' => $zid));
         exit('{"code":0,"msg":"succ"}');
         break;
     case 'setSuper': //切换站点版本
         adminpermission('site', 2);
         $zid=intval($_GET['zid']);
-        $row=$DB->getRow("select * from pre_site where zid='$zid' limit 1");
+        $row=$DB->getRow("select * from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
         if($row['power']==2)$power=1;
         else $power=2;
-        $DB->exec("update pre_site set power='$power' where zid='{$zid}'");
+        $DB->exec("update pre_site set power=:__cs0 where zid=:__cs1",array(':__cs0' => $power,':__cs1' => $zid));
         exit('{"code":0,"msg":"succ"}');
         break;
     case 'setEndtime': //分站延时
         adminpermission('site', 2);
         $zid=intval($_POST['zid']);
         $month=intval($_POST['month']);
-        $row=$DB->getRow("select * from pre_site where zid='$zid' limit 1");
+        $row=$DB->getRow("select * from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
         if($row['endtime']>date("Y-m-d")) $endtime = date("Y-m-d", strtotime("+ {$month} months", strtotime($row['endtime'])));
         else $endtime = date("Y-m-d", strtotime("+ {$month} months"));
-        $DB->exec("update pre_site set endtime='$endtime' where zid='{$zid}'");
+        $DB->exec("update pre_site set endtime=:__cs0 where zid=:__cs1",array(':__cs0' => $endtime,':__cs1' => $zid));
         exit('{"code":0,"msg":"succ"}');
         break;
     case 'siteRecharge': //分站充值
@@ -49,15 +57,16 @@ switch($act){
         $do=intval($_POST['actdo']);
         $rmb=floatval($_POST['rmb']);
         $remark=trim($_POST['remark']);
-        $row=$DB->getRow("select zid,rmb from pre_site where zid='$zid' limit 1");
+        $row=$DB->getRow("select zid,rmb from pre_site where zid=:__cs0 limit 1",array(':__cs0' => $zid));
         if(!$row)
             exit('{"code":-1,"msg":"当前分站不存在！"}');
         if($do==1 && $rmb>$row['rmb'])$rmb=$row['rmb'];
         if($remark)$addstr = '（'.$remark.'）';
         if($do==0){
-            changeUserMoney($zid, $rmb, true, '加款', '后台加款'.$rmb.'元'.$addstr);
+            // 记为「充值」，与用户充值记录页(user/recharge.php 查 action='充值')一致
+            changeUserMoney($zid, $rmb, true, '充值', '后台充值'.$rmb.'元'.$addstr);
         }else{
-            changeUserMoney($zid, $rmb, false, '扣除', '后台扣款'.$rmb.'元'.$addstr);
+            changeUserMoney($zid, $rmb, false, '扣款', '后台扣款'.$rmb.'元'.$addstr);
         }
         exit('{"code":0,"msg":"succ"}');
         break;
@@ -65,10 +74,10 @@ switch($act){
     case 'getTixian': //查看提现信息
         adminpermission('tixian', 2);
         $id=intval($_GET['id']);
-        $rows=$DB->getRow("select * from pre_tixian where id='$id' limit 1");
+        $rows=$DB->getRow("select * from pre_tixian where id=:__cs0 limit 1",array(':__cs0' => $id));
         if(!$rows)
             exit('{"code":-1,"msg":"当前提现记录不存在！"}');
-        $data = '<div class="form-group"><div class="input-group"><div class="input-group-addon">提现方式</div><select class="form-control" id="pay_type" default="'.$userrow['pay_type'].'"><option value="0">支付宝</option><option value="1">微信</option><option value="2">QQ钱包</option></select></div></div>';
+        $data = '<div class="form-group"><div class="input-group"><div class="input-group-addon">提现方式</div><select class="form-control" id="pay_type" default="'.$rows['pay_type'].'"><option value="0">支付宝</option><option value="1">微信</option><option value="2">QQ钱包</option></select></div></div>';
         $data .= '<div class="form-group"><div class="input-group"><div class="input-group-addon">提现账号</div><input type="text" id="pay_account" value="'.$rows['pay_account'].'" class="form-control" required/></div></div>';
         $data .= '<div class="form-group"><div class="input-group"><div class="input-group-addon">提现姓名</div><input type="text" id="pay_name" value="'.$rows['pay_name'].'" class="form-control" required/></div></div>';
         $data .= '<input type="submit" id="save" onclick="saveInfo('.$id.')" class="btn btn-primary btn-block" value="保存">';
@@ -81,7 +90,7 @@ switch($act){
         $pay_type=trim(daddslashes($_POST['pay_type']));
         $pay_account=trim(daddslashes($_POST['pay_account']));
         $pay_name=trim(daddslashes($_POST['pay_name']));
-        $sds=$DB->exec("update `pre_tixian` set `pay_type`='$pay_type',`pay_account`='$pay_account',`pay_name`='$pay_name' where `id`='$id'");
+        $sds=$DB->exec("update `pre_tixian` set `pay_type`=:__cs0,`pay_account`=:__cs1,`pay_name`=:__cs2 where `id`=:__cs3",array(':__cs0' => $pay_type,':__cs1' => $pay_account,':__cs2' => $pay_name,':__cs3' => $id));
         if($sds!==false)
             exit('{"code":0,"msg":"修改记录成功！"}');
         else
@@ -98,28 +107,36 @@ switch($act){
             else
                 exit('{"code":-1,"msg":"删除失败！'.$DB->error().'"}');
         }elseif($op == 'complete'){
-            if($DB->exec("update pre_tixian set status=1,endtime=NOW() where id='$id'")!==false)
+            if($DB->exec("update pre_tixian set status=1,endtime=NOW() where id=:__cs0",array(':__cs0' => $id))!==false)
                 exit('{"code":0,"msg":"已变更为已完成状态"}');
             else
                 exit('{"code":-1,"msg":"变更失败！'.$DB->error().'"}');
         }elseif($op == 'reset'){
-            if($DB->exec("update pre_tixian set status=0 where id='$id'")!==false)
+            if($DB->exec("update pre_tixian set status=0 where id=:__cs0",array(':__cs0' => $id))!==false)
                 exit('{"code":0,"msg":"已变更为未完成状态"}');
             else
                 exit('{"code":-1,"msg":"变更失败！'.$DB->error().'"}');
         }elseif($op == 'fail'){
-            $rows=$DB->getRow("select * from pre_tixian where id='$id' limit 1");
+            $rows=$DB->getRow("select * from pre_tixian where id=:__cs0 limit 1",array(':__cs0' => $id));
+            if(!$rows || intval($rows['status'])!==0) exit('{"code":-1,"msg":"该提现记录当前状态不可退回"}');
             $reason=$conf['fenzhan_skimg']==1?'提现账号错误或收款图无法识别，请修改后重新提交！':'提现账号错误，请修改后重新提交！';
-            if($DB->exec("update pre_tixian set status=2,note='$reason' where id='$id'")!==false){
-                changeUserMoney($rows['zid'], $rows['money'], true, '退回', '提现被退回到分站余额'.$rows['money'].'元');
+            // 幂等：仅 status=0 可抢占为 2，affected=1 才执行退回，防止重复点击/并发重复入账
+            $affected=$DB->execRows("update pre_tixian set status=2,note=:__cs0 where id=:__cs1 AND status=0",array(':__cs0' => $reason,':__cs1' => $id));
+            if($affected===1){
+                $refunded = changeUserMoney($rows['zid'], $rows['money'], true, '退回', '提现被退回到分站余额'.$rows['money'].'元');
+                if(!$refunded){
+                    // 退回失败回滚状态，允许重试，避免「钱没退、状态却已驳回」
+                    $DB->exec("update pre_tixian set status=0,note='' where id=:__cs0 AND status=2",array(':__cs0' => $id));
+                    exit('{"code":-1,"msg":"退回失败，请重试"}');
+                }
                 exit('{"code":0,"msg":"已成功退回到分站余额"}');
             }else
-                exit('{"code":-1,"msg":"退回失败！'.$DB->error().'"}');
+                exit('{"code":-1,"msg":"退回失败或已被处理，请刷新后重试"}');
         }
         break;
     case 'tixian_note': //提现失败原因
         $id=intval($_POST['id']);
-        $rows=$DB->getRow("select * from pre_tixian where id='$id' limit 1");
+        $rows=$DB->getRow("select * from pre_tixian where id=:__cs0 limit 1",array(':__cs0' => $id));
         $result=array("code"=>0,"msg"=>"succ","result"=>$rows['note']);
         exit(json_encode($result));
         break;
@@ -127,7 +144,7 @@ switch($act){
         adminpermission('tixian', 2);
         $id=intval($_POST['id']);
         $result=trim(daddslashes($_POST['result']));
-        $sds=$DB->exec("update `pre_tixian` set `note`='$result' where `id`='$id'");
+        $sds=$DB->exec("update `pre_tixian` set `note`=:__cs0 where `id`=:__cs1",array(':__cs0' => $result,':__cs1' => $id));
         if($sds!==false)
             exit('{"code":0,"msg":"修改成功！"}');
         else
@@ -150,7 +167,7 @@ switch($act){
     case 'cleariprice':
         adminpermission('site', 2);
         $zid=intval($_POST['zid']);
-        if($DB->exec("update pre_site set iprice=NULL where zid='{$zid}'")!==false)
+        if($DB->exec("update pre_site set iprice=NULL where zid=:__cs0",array(':__cs0' => $zid))!==false)
             exit('{"code":0,"msg":"succ"}');
         else
             exit('{"code":-1,"msg":"清空失败！'.$DB->error().'"}');
@@ -182,13 +199,13 @@ switch($act){
             $data[$row['tid']]=round($sfprice,2);
         }
         $array_data=serialize($data);
-        $DB->exec("update `pre_site` set `iprice`='{$array_data}' where zid='$zid'");
+        $DB->exec("update `pre_site` set `iprice`=:__cs0 where zid=:__cs1",array(':__cs0' => $array_data,':__cs1' => $zid));
         exit('{"code":0}');
         break;
 
     case 'delTask': //删除站点任务
         adminpermission('site', 2);
-        if (!isset($_GET['csrf_token']) || $_GET['csrf_token'] !== md5(session_id() . SYS_KEY)) {
+        if (!\lib\CsrfGuard::check()) {
             exit('{"code":-1,"msg":"CSRF验证失败！"}');
         }
         $id=intval($_GET['id']);
@@ -199,7 +216,7 @@ switch($act){
         break;
     case 'setTask': //设置站点任务状态
         adminpermission('site', 2);
-        if (!isset($_GET['csrf_token']) || $_GET['csrf_token'] !== md5(session_id() . SYS_KEY)) {
+        if (!\lib\CsrfGuard::check()) {
             exit('{"code":-1,"msg":"CSRF验证失败！"}');
         }
         $id=intval($_GET['id']);

@@ -464,7 +464,7 @@ class PdoHelper
 
 			$keys[] = "`{$k}`";
 
-			$values[":".$k] = $v;
+			$values[":". $k] = $v;
 
 			$marks[] = ":".$k;
 
@@ -496,7 +496,7 @@ class PdoHelper
 
 			foreach ($data as $k=>$v){
 
-				$values[":M_UPDATE_".$k] = $v;
+				$values[":M_UPDATE_". $k] = $v;
 
 				$setstr[] = "`{$k}` = ".":M_UPDATE_".$k;
 
@@ -516,7 +516,7 @@ class PdoHelper
 
 		$conditions = $this->_where($where);
 
-		$rowCount = $this->exec("UPDATE pre_".$table." SET ".$update.$conditions["_where"], $conditions["_bindParams"] + $values);
+		$rowCount = $this->exec("UPDATE pre_".$table." SET ". $update.$conditions["_where"], $conditions["_bindParams"] + $values);
 
 		return $rowCount;
 
@@ -556,11 +556,42 @@ class PdoHelper
 
 	
 
+		/**
+		 * 修正 LIMIT 子句中的命名占位符：MySQL 不接受 LIMIT '20'（字符串）形式，
+		 * PDO 默认把绑定值当字符串，会导致 LIMIT :p 报语法错误。
+		 * 这里在 prepare 之前把 LIMIT 子句里的占位符替换成 intval 字面量（值已消毒），并从绑定数组移除。
+		 * @return array(string $sql, array $params)
+		 */
+		private function fixLimit($_sql, $_array)
+		{
+			if (!is_array($_array) || !preg_match('#\bLIMIT\b[^;]*$#i', $_sql, $mm)) {
+				return array($_sql, $_array);
+			}
+			$limitSql = $mm[0];
+			preg_match_all('#:([a-zA-Z_][a-zA-Z0-9_]*)#', $limitSql, $named);
+			$replacements = array();
+			foreach ($named[1] as $nm) {
+				foreach (array(':'.$nm, $nm) as $key) {
+					if (array_key_exists($key, $_array)) {
+						$replacements[':'.$nm] = intval($_array[$key]);
+						unset($_array[$key]);
+						break;
+					}
+				}
+			}
+			if (!empty($replacements)) {
+				$newLimit = strtr($limitSql, $replacements);
+				$_sql = substr($_sql, 0, strlen($_sql) - strlen($limitSql)) . $newLimit;
+			}
+			return array($_sql, $_array);
+		}
+
 		public function exec($_sql, $_array = null)
 
 	{
 
 		$_sql = $this->dealPrefix($_sql);
+		list($_sql, $_array) = $this->fixLimit($_sql, $_array);
 
 		if (is_array($_array)) {
 
@@ -611,6 +642,28 @@ class PdoHelper
 	}
 
 
+	/**
+	 * 执行 UPDATE/DELETE 并返回受影响行数（原子抢占场景专用）。
+	 * exec() 在传参数组时返回布尔值，无法区分“更新了 0 行”和“更新成功”，
+	 * 这里改用预处理语句的 rowCount()，供卡密并发抢占等需要精确行数的逻辑使用。
+	 */
+	public function execRows($_sql, $_array = null)
+	{
+		$_sql = $this->dealPrefix($_sql);
+		list($_sql, $_array) = $this->fixLimit($_sql, $_array);
+		$stmt = $this->db->prepare($_sql);
+		if (!$stmt) {
+			$this->errorInfo = $this->db->errorInfo();
+			return false;
+		}
+		if ($stmt->execute($_array) === false) {
+			$this->errorInfo = $stmt->errorInfo();
+			return false;
+		}
+		return $stmt->rowCount();
+	}
+
+
 
 	
 
@@ -619,6 +672,7 @@ class PdoHelper
 	{
 
 		$_sql = $this->dealPrefix($_sql);
+		list($_sql, $_array) = $this->fixLimit($_sql, $_array);
 
 		if (is_array($_array)) {
 
@@ -819,6 +873,18 @@ class PdoHelper
 	{
 
 		return $this->db->rollBack();
+
+	}
+
+
+
+	// 是否已处于事务中（供资金层判断是否需要自己开启事务，兼容外层已开事务的嵌套场景）
+
+	public function inTransaction()
+
+	{
+
+		return method_exists($this->db, 'inTransaction') && $this->db->inTransaction();
 
 	}
 

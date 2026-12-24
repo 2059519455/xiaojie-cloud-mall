@@ -70,7 +70,7 @@ if ($my == "add") {
 <?php 
 } elseif ($my == "edit") {
 	$id = intval($_GET["id"]);
-	$row = $DB->getRow("select * from " . DBQZ . "article where id=:id limit 1", array(':id' => $id));
+	$row = $DB->getRow("select * from " . DBQZ . "_article where id=:id limit 1", array(':id' => $id));
 	?><div class="block">
 <div class="block-title"><h3 class="panel-title">修改文章</h3></div>
 <div class="">
@@ -140,11 +140,11 @@ for (i = 0; i < items.length; i++) {
 	if ($title == NULL || $content == NULL) {
 		showmsg("保存错误,请确保每项都不为空!", 3);
 	} else {
-		$rows = $DB->getRow("select * from " . DBQZ . "article where title=:title limit 1", array(':title' => $title));
+		$rows = $DB->getRow("select * from " . DBQZ . "_article where title=:title limit 1", array(':title' => $title));
 		if ($rows) {
 			showmsg("文章标题已存在！", 3);
 		}
-		$sql = "insert into `" . DBQZ . "article` (`title`,`keywords`,`description`,`content`,`top`,`addtime`,`active`) values (:title, :keywords, :description, :content, :top, :addtime, '1')";
+		$sql = "insert into `" . DBQZ . "_article` (`title`,`keywords`,`description`,`content`,`top`,`addtime`,`active`) values (:title, :keywords, :description, :content, :top, :addtime, '1')";
 		$data = array(':title' => $title, ':keywords' => $keywords, ':description' => $description, ':content' => $content, ':top' => $top, ':addtime' => $addtime);
 		if ($DB->exec($sql, $data) !== false) {
 			showmsg("添加文章成功！<br/><br/><a href=\"./article.php\">>>返回文章列表</a>", 1);
@@ -154,7 +154,7 @@ for (i = 0; i < items.length; i++) {
 	}
 } elseif ($my == "edit_submit") {
 	$id = intval($_GET["id"]);
-	$rows = $DB->getRow("select * from " . DBQZ . "article where id=:id limit 1", array(':id' => $id));
+	$rows = $DB->getRow("select * from " . DBQZ . "_article where id=:id limit 1", array(':id' => $id));
 	if (!$rows) {
 		showmsg("当前记录不存在！", 3);
 	}
@@ -167,7 +167,7 @@ for (i = 0; i < items.length; i++) {
 	if ($title == NULL || $content == NULL) {
 		showmsg("保存错误,请确保每项都不为空!", 3);
 	} else {
-		$sql = "UPDATE `" . DBQZ . "article` SET `title`=:title,`keywords`=:keywords,`description`=:description,`content`=:content,`top`=:top,`addtime`=:addtime WHERE `id`=:id";
+		$sql = "UPDATE `" . DBQZ . "_article` SET `title`=:title,`keywords`=:keywords,`description`=:description,`content`=:content,`top`=:top,`addtime`=:addtime WHERE `id`=:id";
 		$data = array(':title' => $title, ':keywords' => $keywords, ':description' => $description, ':content' => $content, ':top' => $top, ':addtime' => $addtime, ':id' => $id);
 		if ($DB->exec($sql, $data) !== false) {
 			showmsg("修改文章成功！<br/><br/><a href=\"./article.php\">>>返回文章列表</a>", 1);
@@ -177,7 +177,7 @@ for (i = 0; i < items.length; i++) {
 	}
 } elseif ($my == "delete") {
 	$id = intval($_GET["id"]);
-	$sql = "DELETE FROM " . DBQZ . "article WHERE id=:id";
+	$sql = "DELETE FROM " . DBQZ . "_article WHERE id=:id";
 	if ($DB->exec($sql, array(':id' => $id)) !== false) {
 		showmsg("删除成功！<br/><br/><a href=\"./article.php\">>>返回文章列表</a>", 1);
 	} else {
@@ -186,12 +186,12 @@ for (i = 0; i < items.length; i++) {
 } else {
 	if (isset($_GET["kw"])) {
 		$kw = trim(daddslashes($_GET["kw"]));
-		$numrows = $DB->getColumn("SELECT count(*) from " . DBQZ . "article where title LIKE :title", array(':title' => '%' . $kw . '%'));
+		$numrows = $DB->getColumn("SELECT count(*) from " . DBQZ . "_article where title LIKE :title", array(':title' => '%' . $kw . '%'));
 		$con = "包含 <b>" . htmlspecialchars($kw) . "</b> 的共有 <b>" . $numrows . "</b> 个文章";
 		$link = "&kw=" . urlencode($kw);
 	} else {
 		$kw = '';
-		$numrows = $DB->getColumn("SELECT count(*) from " . DBQZ . "article");
+		$numrows = $DB->getColumn("SELECT count(*) from " . DBQZ . "_article");
 		$con = "系统共有 <b>" . $numrows . "</b> 个文章";
 	}
 	
@@ -223,7 +223,7 @@ $offset = $pagesize * ($page - 1);
 // 实现自动表创建功能和数据查询
 try {
     // 首先检查表是否存在
-    $DB->getColumn("SELECT count(*) FROM " . DBQZ . "article");
+    $DB->getColumn("SELECT count(*) FROM " . DBQZ . "_article");
     
     // 表存在，查询数据
     $has_data = false;
@@ -232,16 +232,17 @@ try {
         $page = isset($_GET["page"]) ? intval($_GET["page"]) : 1;
         $offset = $pagesize * ($page - 1);
         
-        // 使用直接的SQL查询，避免复杂的参数绑定
+        // 参数化查询
+        $sqlParams = array();
         if($kw){
-            $kw_escaped = addslashes($kw);
-            $sql = "SELECT * FROM " . DBQZ . "article WHERE title LIKE '%{$kw_escaped}%' ORDER BY id DESC LIMIT {$offset}, {$pagesize}";
+            $sql = "SELECT * FROM " . DBQZ . "_article WHERE title LIKE :kw ORDER BY id DESC LIMIT {$offset}, {$pagesize}";
+            $sqlParams[':kw'] = '%' . $kw . '%';
         } else {
-            $sql = "SELECT * FROM " . DBQZ . "article ORDER BY id DESC LIMIT {$offset}, {$pagesize}";
+            $sql = "SELECT * FROM " . DBQZ . "_article ORDER BY id DESC LIMIT {$offset}, {$pagesize}";
         }
         
         // 执行查询
-        $rows = $DB->query($sql);
+        $rows = $DB->query($sql, $sqlParams);
         
         // 检查是否有数据
         while ($row = $rows->fetch()) {
@@ -273,7 +274,7 @@ try {
     }
 } catch (PDOException $e) {
     // 如果表不存在，创建表
-    if (strpos($e->getMessage(), "doesn't exist") !== false || strpos($e->getMessage(), "表 '" . DBQZ . "article' 不存在") !== false) {
+    if (strpos($e->getMessage(), "doesn't exist") !== false || strpos($e->getMessage(), "表 '" . DBQZ . "_article' 不存在") !== false) {
         // 插入示例数据
         $sampleData = [
             [
@@ -295,7 +296,7 @@ try {
         ];
         
         foreach ($sampleData as $data) {
-            $sql = "INSERT INTO " . DBQZ . "article (title, keywords, description, content, top, addtime, active) VALUES (:title, :keywords, :description, :content, :top, :addtime, '1')";
+            $sql = "INSERT INTO " . DBQZ . "_article (title, keywords, description, content, top, addtime, active) VALUES (:title, :keywords, :description, :content, :top, :addtime, '1')";
             $DB->exec($sql, [
                 ':title' => $data['title'],
                 ':keywords' => $data['keywords'],
@@ -308,9 +309,9 @@ try {
         
         // 重新查询数据
         if($kw){
-            $reslist = $DB->query("SELECT * FROM " . DBQZ . "article WHERE title LIKE :title order by id desc limit :offset,:pagesize", array(':title' => '%' . $kw . '%', ':offset' => $offset, ':pagesize' => $pagesize))->fetchAll();
+            $reslist = $DB->query("SELECT * FROM " . DBQZ . "_article WHERE title LIKE :title order by id desc limit :offset,:pagesize", array(':title' => '%' . $kw . '%', ':offset' => $offset, ':pagesize' => $pagesize))->fetchAll();
         } else {
-            $reslist = $DB->query("SELECT * FROM " . DBQZ . "article WHERE 1=1 order by id desc limit :offset,:pagesize", array(':offset' => $offset, ':pagesize' => $pagesize))->fetchAll();
+            $reslist = $DB->query("SELECT * FROM " . DBQZ . "_article WHERE 1=1 order by id desc limit :offset,:pagesize", array(':offset' => $offset, ':pagesize' => $pagesize))->fetchAll();
         }
         
         // 显示示例数据

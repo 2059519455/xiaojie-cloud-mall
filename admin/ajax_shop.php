@@ -47,7 +47,7 @@ case 'getPrice':
 		}
 	}
 	$data = '<div class="form-group"><div class="input-group"><div class="input-group-addon">成本价格</div><input type="text" id="price" value="'.$rows['price'].'" class="form-control" required onkeyup="changePrice()" disabled/></div></div>
-	<div class="form-group"><div class="input-group"><div class="input-group-addon">加价模板</div><select class="form-control" id="prid" onchange="changePrice()">'.$priceselect.'</select></div></div>
+	<div class="form-group"><div class="input-group"><div class="input-group-addon">加价模板</div><select class="form-control" id="prid" onchange="changePrice()">'. $priceselect.'</select></div></div>
 <table class="table table-striped table-bordered table-condensed">
 <tbody>
 <tr align="center"><td>销售价格</td><td>普及版价格</td><td>专业版价格</td></tr>
@@ -94,7 +94,7 @@ case 'getAllPrice':
 			$priceselect.='<option value="'.$res['id'].'" kind="'.$res['kind'].'" p_2="'.$res['p_2'].'" p_1="'.$res['p_1'].'" p_0="'.$res['p_0'].'" >'.$res['name'].'('.$res['p_2'].$kind.'|'.$res['p_1'].$kind.'|'.$res['p_0'].$kind.')</option>';
 		}
 	}
-	$data = '<div class="form-group"><div class="input-group"><select class="form-control" name="prid_n">'.$priceselect.'</select></div></div>
+	$data = '<div class="form-group"><div class="input-group"><select class="form-control" name="prid_n">'. $priceselect.'</select></div></div>
 	<input type="submit" id="save" onclick="editAllPrice()" class="btn btn-primary btn-block" value="保存">';
 	$result=array("code"=>0,"msg"=>"succ","data"=>$data);
 	exit(json_encode($result));
@@ -272,7 +272,7 @@ break;
 case 'getGoodsParam': //获取对接参数名
 	$shequ=intval($_POST['shequ']);
 	$goodsid=daddslashes($_POST['goodsid']); // 保留原始类型，支持字符串商品ID
-	$row=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$row=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	$result = third_call($row['type'], $row, 'goods_info', [$goodsid]);
 	if(!is_array($result)){
 		$error = $result;
@@ -286,7 +286,7 @@ case 'getGoodsParam': //获取对接参数名
 break;
 case 'getKyxCategory':
 	$shequ=intval($_POST['shequ']);
-	$row=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$row=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	$data = third_call('kayixin', $row, 'getKyxCategory');
 	if(!is_array($data)){
 		$result=array();
@@ -301,7 +301,7 @@ break;
 case 'getKyxProductList':
 	$shequ=intval($_POST['shequ']);
 	$categoryid=intval($_POST['categoryid']);
-	$row=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$row=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	$data = third_call('kayixin', $row, 'getKyxProductList', [$categoryid]);
 	if(!is_array($data)){
 		$result=array();
@@ -330,10 +330,10 @@ case 'addPriceRule': //添加加价模板
 		exit('{"code":-1,"msg":"专业版加价不能高于普通用户加价"}');
 	}elseif($p_1>$p_0){
 		exit('{"code":-1,"msg":"普及版加价不能高于普通用户加价"}');
-	}elseif($DB->getRow("select * from pre_price where name='$name' limit 1")){
+	}elseif($DB->getRow("select * from pre_price where name=:__cs0 limit 1",array(':__cs0' => $name))){
 		exit('{"code":-1,"msg":"模板名称已存在"}');
 	}
-	$sql="insert into `pre_price` (`kind`,`name`,`p_0`,`p_1`,`p_2`) values ('".$kind."','".$name."','".$p_0."','".$p_1."','".$p_2."')";
+	$sql="insert into `pre_price` (`kind`,`name`,`p_0`,`p_1`,`p_2`) values ('". $kind."','". $name."','". $p_0."','". $p_1."','". $p_2."')";
 	if($DB->exec($sql)!==false){
 		$CACHE->clear('pricerules');
 		exit('{"code":0,"msg":"添加加价模板成功！"}');
@@ -357,7 +357,7 @@ case 'editPriceRule': //修改加价模板
 		exit('{"code":-1,"msg":"专业版加价不能高于普通用户加价"}');
 	}elseif($p_1>$p_0){
 		exit('{"code":-1,"msg":"普及版加价不能高于普通用户加价"}');
-	}elseif($DB->getRow("select * from pre_price where id!=$id and name='$name' limit 1")){
+	}elseif($DB->getRow("select * from pre_price where id!=:__cs0 and name=:__cs1 limit 1",array(':__cs0' => $id,':__cs1' => $name))){
 		exit('{"code":-1,"msg":"模板名称已存在"}');
 	}
 	$sql="update pre_price set kind='$kind',name='$name',p_0='$p_0',p_1='$p_1',p_2='$p_2' where id='{$id}'";
@@ -370,7 +370,7 @@ case 'editPriceRule': //修改加价模板
 break;
 case 'getPriceRule':
 	$id=intval($_GET['id']);
-	$row=$DB->getRow("select * from pre_price where id='$id' limit 1");
+	$row=$DB->getRow("select * from pre_price where id=:__cs0 limit 1",array(':__cs0' => $id));
 	$row['code']=0;
 	exit(json_encode($row));
 break;
@@ -436,7 +436,7 @@ break;
 case 'goodslistbycid':
 	$shequ=intval($_POST['shequ']);
 	$cid=isset($_POST['cid'])?$_POST['cid']:0;
-	$row=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$row=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	if(!$row) {
 		exit('{"code":-1,"msg":"对接站点不存在"}');
 	}
@@ -582,7 +582,7 @@ case 'batchaddgoods':
 break;
 case 'getBatchGoodsList': //获取对接商品列表
 	$shequ=intval($_POST['shequ']);
-	$row=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$row=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	$list = third_call($row['type'], $row, 'batch_goods_list');
 	if($list === false) exit('{"code":-1,"msg":"请直接在参数名处填写下单页面地址"}');
 	if(!is_array($list))$result=array('code'=>-1,'msg'=>$list);
@@ -593,7 +593,7 @@ case 'batch_goodsid':
 	adminpermission('shop', 2);
 	$cid=intval($_POST['cid']);
 	$delete=intval($_POST['delete']);
-	if($delete==1)$DB->exec("DELETE FROM pre_tools WHERE cid='$cid'");
+	if($delete==1)$DB->exec("DELETE FROM pre_tools WHERE cid=:__cs0",array(':__cs0' => $cid));
 	$batchgoods=$_POST['batchgoods'];
 	$num=0;
 	$goodsid_list='';
@@ -624,7 +624,7 @@ case 'batch_merchandise':
 	$goods_id=$_POST['goods_id'];
 	$goods_type=$_POST['goods_type'];
 	$goods_param=$_POST['goods_param'];
-	$shequrow=$DB->getRow("select * from pre_shequ where id='$shequ' limit 1");
+	$shequrow=$DB->getRow("select * from pre_shequ where id=:__cs0 limit 1",array(':__cs0' => $shequ));
 	if($shequrow['type']=='kakayun' || $shequrow['type']=='yunshanggou'){
 		$getinfo = $arr;
 	}else{
@@ -709,7 +709,7 @@ case 'batch_merchandise':
 	if($DB->exec($sql)!==false){
 		// 记录上架日志
 			$content = "上架：{$name}";
-			$DB->exec("INSERT INTO `pre_toollogs` (`content`,`date`,`addtime`,`active`) VALUES ('{$content}', CURDATE(), NOW(), 1)");
+			$DB->exec("INSERT INTO `pre_toollogs` (`content`,`date`,`addtime`,`active`) VALUES (:__cs0, CURDATE(), NOW(), 1)",array(':__cs0' => $content));
 		$result=['code'=>0, 'msg'=>'上架成功！', 'name'=>$name];
 	}else{
 		$result=['code'=>-1, 'msg'=>'上架失败！'.$DB->error().''];

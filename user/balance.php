@@ -55,10 +55,6 @@ if($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['act']) && $_POST['act']
     $fee = round($amount * $transfer_rate / 100, 2);
     $totalDeduction = $amount + $fee;
 
-    if ($userrow['rmb'] < $totalDeduction) {
-        exit(json_encode(['code' => -1, 'msg' => '余额不足，需支付：' . number_format($totalDeduction, 2) . ' 元']));
-    }
-
     if($payPassword !== $userrow['pwd']){
         exit(json_encode(['code' => -1, 'msg' => '登录密码错误']));
     }
@@ -72,17 +68,30 @@ if($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['act']) && $_POST['act']
         exit(json_encode(['code' => -1, 'msg' => '不能给自己转账']));
     }
 
-    $todayStart = date("Y-m-d") . ' 00:00:00';
-    $dailySum = $DB->getColumn("SELECT COALESCE(SUM(amount), 0) FROM shua_transfer WHERE transfer_id = ? AND addtime >= ?", [$userrow['zid'], $todayStart]);
-
-    if ($dailySum + $amount > $transfer_daily_limit) {
-        $remain = max(0, $transfer_daily_limit - $dailySum);
-        exit(json_encode(['code' => -1, 'msg' => '今日转账已达上限，剩余可用额度：' . number_format($remain, 2) . ' 元']));
-    }
-
     $DB->beginTransaction();
     try {
-        $DB->exec("UPDATE shua_site SET rmb = rmb - ? WHERE zid = ?", [$totalDeduction, $userrow['zid']]);
+        // 行锁锁定转出账户，事务内读取实时余额，杜绝并发超支与 check-then-act 竞态
+        $lockRow = $DB->getRow("SELECT rmb FROM shua_site WHERE zid = ? FOR UPDATE", [$userrow['zid']]);
+        if (!$lockRow || floatval($lockRow['rmb']) < $totalDeduction) {
+            $DB->rollBack();
+            exit(json_encode(['code' => -1, 'msg' => '余额不足，需支付：' . number_format($totalDeduction, 2) . ' 元']));
+        }
+
+        // 事务内重新计算当日累计，防止并发请求同时绕过每日限额
+        $todayStart = date("Y-m-d") . ' 00:00:00';
+        $dailySum = $DB->getColumn("SELECT COALESCE(SUM(amount), 0) FROM shua_transfer WHERE transfer_id = ? AND addtime >= ?", [$userrow['zid'], $todayStart]);
+        if ($dailySum + $amount > $transfer_daily_limit) {
+            $DB->rollBack();
+            $remain = max(0, $transfer_daily_limit - $dailySum);
+            exit(json_encode(['code' => -1, 'msg' => '今日转账已达上限，剩余可用额度：' . number_format($remain, 2) . ' 元']));
+        }
+
+        // 原子扣款：带 rmb>=扣款额 条件，双保险；受影响行数不为 1 则拒绝
+        $deduct = $DB->execRows("UPDATE shua_site SET rmb = rmb - ? WHERE zid = ? AND rmb >= ?", [$totalDeduction, $userrow['zid'], $totalDeduction]);
+        if ($deduct !== 1) {
+            $DB->rollBack();
+            exit(json_encode(['code' => -1, 'msg' => '余额不足或数据异常，请重试']));
+        }
         $DB->exec("UPDATE shua_site SET rmb = rmb + ? WHERE zid = ?", [$amount, $targetRow['zid']]);
         
         $DB->exec("INSERT INTO shua_transfer (transfer_id, receive_id, transfer_user, receive_user, amount, fee, memo, addtime) 

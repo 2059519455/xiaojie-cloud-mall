@@ -363,7 +363,7 @@ if ($act == 'tools') {
                     // 先扣款再更新状态
                     $update_result = $DB->exec("UPDATE pre_site SET rmb = rmb - :need WHERE zid = :zid AND rmb >= :need", [':need' => $need, ':zid' => $userrow['zid']]);
                     if ($update_result) {
-                        $DB->exec("UPDATE pre_pay SET status = 1 WHERE trade_no = :trade_no", [':trade_no' => $trade_no]);
+                        $DB->exec("UPDATE pre_pay SET status = 1 WHERE trade_no = :trade_no AND status = 0", [':trade_no' => $trade_no]);
                         addPointRecord($userrow['zid'], $need, '消费', 'API购买 ' . $tool['name']);
                         
                         $srow['tid'] = $tid;

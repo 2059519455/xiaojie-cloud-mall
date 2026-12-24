@@ -73,7 +73,7 @@ include './head.php';
 $rows = [];
 if ($offset < $c1) {
     $take = min($pagesize, $c1 - $offset);
-    $rs = $DB->query("SELECT * FROM shua_audit_log WHERE $where1 ORDER BY addtime DESC, id DESC LIMIT $offset,$take", $params1);
+    $rs = $DB->query("SELECT * FROM shua_audit_log WHERE $where1 ORDER BY addtime DESC, id DESC LIMIT $offset,:__cs0", array_merge(array(':__cs0' => $take), $params1));
     while ($r = $rs->fetch()) {
         $rows[] = [
             'time' => $r['addtime'],
@@ -91,7 +91,7 @@ if ($offset < $c1) {
 if (count($rows) < $pagesize && ($offset + count($rows)) < $total) {
     $oldOffset = max(0, $offset - $c1);
     $need = $pagesize - count($rows);
-    $rs = $DB->query("SELECT * FROM shua_logs WHERE $where2 ORDER BY addtime DESC, id DESC LIMIT $oldOffset,$need", $params2);
+    $rs = $DB->query("SELECT * FROM shua_logs WHERE $where2 ORDER BY addtime DESC, id DESC LIMIT :__cs0,:__cs1", array_merge(array(':__cs0' => $oldOffset, ':__cs1' => $need), $params2));
     while ($r = $rs->fetch()) {
         // 旧日志 param 形如 "User:205951945 IP:127.0.0.1"，拆到独立列
         $pu = parseLegacyParam($r['param']);

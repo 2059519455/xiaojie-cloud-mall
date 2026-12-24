@@ -1,7 +1,7 @@
 <?php
 if (!defined('IN_CRONLITE')) die();
 $tid=intval($_GET['tid']);
-$tool=$DB->getRow("select * from pre_tools where tid='$tid' limit 1");
+$tool=$DB->getRow("select * from pre_tools where tid=:__cs0 limit 1",array(':__cs0' => $tid));
 if(!$tool)sysmsg('没有找到商品熬！');
 function escape($string, $in_encoding = 'UTF-8',$out_encoding = 'UCS-2') { 
     $return = ''; 
@@ -51,7 +51,7 @@ if(isset($price_obj)){
 
 
 if($tool['is_curl']==4){
-	$count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid='{$tool['tid']}' and orderid=0");
+	$count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid=:__cs0 and orderid=0",array(':__cs0' => $tool['tid']));
 	$fakainput = getFakaInput();
 	$tool['input']=$fakainput;
 	$isfaka = 1;

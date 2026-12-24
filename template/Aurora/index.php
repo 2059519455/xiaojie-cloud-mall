@@ -391,7 +391,7 @@ select.form-control option{background:#fff;color:var(--ink)}
       <div id="result2" class="form-group" style="display:none;margin-top:14px;">
         <div class="table-responsive" style="border:1.5px solid var(--line);border-radius:10px;overflow:hidden;">
           <table class="table table-striped">
-            <thead><tr><th>下单账号</th><th>商品名称</th><th>数量</th><th class="hidden-xs">购买时间</th><th>状态</th><th>操作</th></tr></thead>
+            <thead><tr><th>操作</th><th>状态</th><th>下单账号</th><th>商品名称</th><th>数量</th><th class="hidden-xs">购买时间</th></tr></thead>
             <tbody id="list"></tbody>
           </table>
         </div>

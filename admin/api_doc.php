@@ -2,9 +2,8 @@
 // API接口开发文档
 
 session_start();
-include '../config.php';
-include '../common.php';
-include '../head.php';
+include '../includes/common.php';
+include './head.php';
 
 // 管理员登录验证
 if ($islogin == 1) {
@@ -1106,8 +1105,8 @@ function api_request($url, $params = array(), $method = 'GET') {
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
     
     if ($method == 'POST') {
         curl_setopt($ch, CURLOPT_POST, 1);
@@ -1406,4 +1405,5 @@ if __name__ == '__main__':
     </div>
 </div>
 
-<?php include '../foot.php'; ?>
+</body>
+</html>

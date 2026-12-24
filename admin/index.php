@@ -147,8 +147,31 @@ html[data-theme="dark"] .xh-tabs button.active{background:#2a3a4f;color:#a5b4fc}
 .xh-subbox:hover{transform:translateY(-2px)}
 .xh-subbox i{font-size:17px}.xh-subbox .n{font-size:19px;font-weight:800;margin:4px 0;color:var(--xh-text)}
 .xh-subbox .t{font-size:11px;color:var(--xh-sub)}
-.xh-sec{font-size:12.5px;padding:4px 0}.xh-sec>div{padding:6px 0;border-bottom:1px solid var(--xh-line)}
-.xh-sec>div:last-child{border-bottom:0}
+.xh-sec{font-size:12.5px;padding:4px 0}
+.xh-sec>div,.xh-sec>ul>li{padding:8px 0;border-bottom:1px solid var(--xh-line);display:flex;align-items:flex-start;gap:8px;line-height:1.55}
+.xh-sec>div:last-child,.xh-sec>ul>li:last-child{border-bottom:0}
+.xh-sec ul{list-style:none;margin:0;padding:0}
+.xh-sec li.list-group-item{background:none;border:0;border-bottom:1px solid var(--xh-line);color:var(--xh-text)}
+.xh-sec li.list-group-item .btn-sm{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;vertical-align:1px}
+.xh-sec li.list-group-item .btn-danger{background:#fee2e2;color:#b91c1c}
+.xh-sec li.list-group-item .btn-warning{background:#fef3c7;color:#92400e}
+.xh-sec li.list-group-item a{color:#2563eb;text-decoration:none;font-weight:600}
+.xh-sec .sec-item,.xh-sec .sec-status{display:flex;align-items:flex-start;gap:8px;padding:8px 0;line-height:1.55}
+.xh-sec .sec-item>i,.xh-sec .sec-status>i{flex:0 0 16px;text-align:center;margin-top:2px}
+.xh-sec .sec-item>span,.xh-sec .sec-status>span{flex:1;min-width:0}
+.xh-sec .sec-item a{font-weight:600;text-decoration:none}
+/* 更新检查状态行：结果不同用不同色，避免"已检查完成"与实际失败自相矛盾 */
+.sec-status.checking{color:var(--xh-sub)}
+.sec-status.ok{color:#059669}
+.sec-status.hasupdate{color:#b45309}
+.sec-status.fail{color:#b45309}
+/* 结果条目配色 */
+.xh-sec .sec-item.success{color:#059669}
+.xh-sec .sec-item.success>i{color:#059669}
+.xh-sec .sec-item.warning{color:#b45309}
+.xh-sec .sec-item.warning>i{color:#d97706}
+.xh-sec .sec-item.warning a{color:#92400e}
+.xh-sec .sec-item.info a{color:#2563eb}
 .xh-work{cursor:pointer}
 .xh-work .n{font-size:28px;font-weight:800;color:#ef4444}
 
@@ -315,9 +338,12 @@ $todoItems = array(
             <div class="xh-card">
                 <div class="xh-card-hd"><h3><i class="fa fa-shield"></i> 安全中心</h3></div>
                 <div class="xh-card-bd xh-sec">
-                    <div id="updatemsg"><i class="fa fa-refresh fa-spin"></i> 正在检查更新...</div>
-                    <?php foreach ($sec_msg as $row) { echo $row; } ?>
-                    <?php if (count($sec_msg) == 0) { ?><div class="text-success"><i class="fa fa-check-circle"></i> 暂未发现安全问题</div><?php } ?>
+                    <div id="updatemsg" class="sec-status checking"><i class="fa fa-refresh fa-spin"></i><span>正在检查更新...</span></div>
+                    <?php if (count($sec_msg) > 0) { ?>
+                    <ul class="sec-checklist"><?php foreach ($sec_msg as $row) { echo $row; } ?></ul>
+                    <?php } else { ?>
+                    <div class="sec-item success"><i class="fa fa-check-circle"></i><span>本地安全项检查通过，未发现安全隐患</span></div>
+                    <?php } ?>
                     <div id="secList" style="display:contents"></div>
                 </div>
             </div>
@@ -473,7 +499,8 @@ function animateValue(id, value) {
 }
 
 function checkUpdate() {
-    $('#updatemsg').html('<i class="fa fa-refresh fa-spin"></i><span>正在检查更新...</span>');
+    var $msg = $('#updatemsg');
+    $msg.attr('class', 'sec-status checking').html('<i class="fa fa-refresh fa-spin"></i><span>正在检查更新...</span>');
 
     // 接入系统更新功能的真实检查接口（与 update.php「检查更新」同源）
     $.ajax({
@@ -489,13 +516,15 @@ function checkUpdate() {
                 var pkg = d.direct_package || d.regular_package || {};
                 var ver = pkg.new_version || pkg.edition || '';
                 var label = d.update_type === 'direct_auto' ? '定向更新包' : '新版本';
+                $msg.attr('class', 'sec-status hasupdate').html('<i class="fa fa-arrow-circle-up"></i><span>发现新版本，建议尽快更新</span>');
                 html = '<div class="sec-item warning">' +
                        '<i class="fa fa-exclamation-circle"></i>' +
                        '<span>发现' + label + (ver ? ' V' + ver : '') +
-                       ' <a href="update.php" style="color: #92400e; font-weight: 600;">立即更新</a></span>' +
+                       '，<a href="update.php">立即更新</a></span>' +
                        '</div>';
             } else if(res.code === 0) {
                 var lv = (res.data && res.data.local_ver) ? ' V' + res.data.local_ver : '';
+                $msg.attr('class', 'sec-status ok').html('<i class="fa fa-check-circle"></i><span>更新检查正常</span>');
                 html = '<div class="sec-item success">' +
                        '<i class="fa fa-check-circle"></i>' +
                        '<span>当前已是最新版本' + lv + '</span>' +
@@ -503,24 +532,23 @@ function checkUpdate() {
             } else {
                 // 远程服务临时不可用（如 530/502）时给出友好提示，技术细节放 title 里
                 var detail = res.msg || '未知错误';
-                var friendly = /HTTP\s*5\d\d|530|502|连接失败|SSL/i.test(detail)
-                    ? '暂时无法连接更新服务器，请稍后重试'
-                    : '检查失败：' + detail;
+                var netFail = /HTTP\s*5\d\d|530|502|连接失败|SSL|超时|timeout/i.test(detail);
+                $msg.attr('class', 'sec-status fail').html('<i class="fa fa-wifi"></i><span>更新检查未完成</span>');
                 html = '<div class="sec-item warning">' +
                        '<i class="fa fa-exclamation-triangle"></i>' +
-                       '<span title="' + String(detail).replace(/"/g, '&quot;') + '">' + friendly +
+                       '<span title="' + String(detail).replace(/"/g, '&quot;') + '">' +
+                       (netFail ? '更新服务器暂不可达，检查未完成，请稍后重试' : '检查失败：' + detail) +
                        ' <a href="update.php">前往更新中心</a></span>' +
                        '</div>';
             }
             $('#secList').html(html);
-            $('#updatemsg').html('<i class="fa fa-shield"></i><span>更新检查已完成</span>');
         },
         error: function() {
+            $msg.attr('class', 'sec-status fail').html('<i class="fa fa-wifi"></i><span>更新检查未完成</span>');
             $('#secList').html('<div class="sec-item warning">' +
                    '<i class="fa fa-exclamation-triangle"></i>' +
-                   '<span>更新检查连接失败，<a href="update.php">前往更新中心</a>重试</span>' +
+                   '<span>更新服务器连接失败，检查未完成，<a href="update.php">前往更新中心</a>重试</span>' +
                    '</div>');
-            $('#updatemsg').html('<i class="fa fa-shield"></i><span>更新检查失败</span>');
         }
     });
 }

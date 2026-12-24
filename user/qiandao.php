@@ -10,11 +10,11 @@ $_SESSION['isqiandao']=$userrow['zid'];
 
 $day = date("Y-m-d");
 $lastday = date("Y-m-d",strtotime("-1 day"));
-if ($row = $DB->getRow("SELECT * FROM pre_qiandao WHERE zid='{$userrow['zid']}' AND date='$day' ORDER BY id DESC LIMIT 1")) {
+if ($row = $DB->getRow("SELECT * FROM pre_qiandao WHERE zid=:__cs0 AND date=:__cs1 ORDER BY id DESC LIMIT 1",array(':__cs0' => $userrow['zid'],':__cs1' => $day))) {
 	$isqiandao = true;
 	$continue = qiandao_continue_of($row);
 }else{
-	if ($row = $DB->getRow("SELECT * FROM pre_qiandao WHERE zid='{$userrow['zid']}' AND date='$lastday' ORDER BY id DESC LIMIT 1")) {
+	if ($row = $DB->getRow("SELECT * FROM pre_qiandao WHERE zid=:__cs0 AND date=:__cs1 ORDER BY id DESC LIMIT 1",array(':__cs0' => $userrow['zid'],':__cs1' => $lastday))) {
 		$continue = qiandao_continue_of($row);
 	}else{
 		$continue = 0;

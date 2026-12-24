@@ -65,7 +65,7 @@ while ($res = $rs->fetch()) {
 <?php
 $idcid = $conf['indexClass_ID'] == '' ? '1' : $conf['indexClass_ID'];
 $shop_cid = $_GET['shop_cid'] == '' ? $idcid : $_GET['shop_cid'];
-$rs2 = $DB->query("SELECT * FROM pre_tools WHERE cid='$shop_cid' and active=1 order by sort asc");
+$rs2 = $DB->query("SELECT * FROM pre_tools WHERE cid=:__cs0 and active=1 order by sort asc",array(':__cs0' => $shop_cid));
 while ($res = $rs2->fetch()) {
   if (isset($price_obj)) {
     $price_obj->setToolInfo($res['tid'], $res);
@@ -73,7 +73,7 @@ while ($res = $rs2->fetch()) {
     $price = $price_obj->getToolPrice($res['tid']);
   } else $price = $res['price'];
   if ($res['is_curl'] == 4) {
-    $count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid='{$res['tid']}' and orderid=0");
+    $count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid=:__cs0 and orderid=0",array(':__cs0' => $res['tid']));
     if ($count > 0 && $conf['faka_showleft'] == 0) $status = '' . $count . '个';
     elseif ($count > 0) $status = '充足';
     else $status = '缺货';

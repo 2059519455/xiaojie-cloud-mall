@@ -83,6 +83,24 @@ class Enhanced
             array(':n' => $n, ':sid' => intval($sid))) !== false;
     }
 
+    // 库存预警通知间隔（分钟）：0=仅一次直到库存恢复；>0=间隔分钟
+    public static function warnInterval($sid)
+    {
+        global $DB;
+        return max(0, intval($DB->getColumn('SELECT stock_warn_interval FROM pre_supplier WHERE sid=:sid LIMIT 1', array(':sid' => intval($sid)))));
+    }
+
+    public static function setWarnInterval($sid, $n)
+    {
+        global $DB;
+        $n = intval($n);
+        // 允许：0(仅一次) / 60 / 180 / 360 / 720 / 1440 / 10080；其它归入1440
+        $allow = array(0, 30, 60, 180, 360, 720, 1440, 10080);
+        if (!in_array($n, $allow, true)) $n = 1440;
+        return $DB->exec('UPDATE pre_supplier SET stock_warn_interval=:n WHERE sid=:sid',
+            array(':n' => $n, ':sid' => intval($sid))) !== false;
+    }
+
         // 库存预警商品列表（全部发卡商品，按未售出卡密数）
     public static function stockAlerts($sid, $limit = 50)
     {
@@ -175,6 +193,9 @@ class Enhanced
         if ($remote) {
             $c = Notify::contact($sid);
             if (!$c) return $result;
+            // 补齐供货商通用变量 supplier（与 Notify::toSupplier 一致），
+            // 否则模板中的 {supplier} 占位符不会被替换（如库存预警邮件）。
+            if (!isset($vars['supplier']) || $vars['supplier'] === '') $vars['supplier'] = isset($c['user']) ? $c['user'] : '';
             if (empty($vars['email'])) $vars['email'] = isset($c['email']) ? $c['email'] : '';
             if (empty($vars['phone'])) $vars['phone'] = isset($c['phone']) ? $c['phone'] : '';
             $opt = array('channels' => $remote, 'email' => $vars['email'], 'phone' => $vars['phone']);

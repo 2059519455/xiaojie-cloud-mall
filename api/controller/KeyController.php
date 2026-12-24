@@ -120,10 +120,23 @@ class KeyController {
     }
 
     private function generateApiKey() {
-        return 'XJ_' . strtoupper(md5(uniqid() . mt_rand() . time())) . '_' . mt_rand(1000, 9999);
+        // 修复：改用密码学安全随机，避免 uniqid+mt_rand+time 低熵被预测伪造签名
+        try {
+            $core = bin2hex(random_bytes(16));
+            $suffix = random_int(1000, 9999);
+        } catch (Throwable $e) {
+            $core = md5(uniqid('', true) . SYS_KEY . microtime(true));
+            $suffix = mt_rand(1000, 9999);
+        }
+        return 'XJ_' . strtoupper($core) . '_' . $suffix;
     }
 
     private function generateSecret() {
-        return md5(uniqid() . mt_rand() . time() . rand(100000, 999999));
+        // 修复：同上，密钥改用密码学安全随机
+        try {
+            return bin2hex(random_bytes(16));
+        } catch (Throwable $e) {
+            return md5(uniqid('', true) . SYS_KEY . microtime(true) . rand(100000, 999999));
+        }
     }
 }

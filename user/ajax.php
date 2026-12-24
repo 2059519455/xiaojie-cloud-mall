@@ -13,6 +13,14 @@ $act=isset($_GET['act'])?daddslashes($_GET['act']):null;
 
 if(!checkRefererHost())exit('{"code":403}');
 
+// ===== CSRF token 校验（渐进：携带即校验，未携带回落 Referer）=====
+if (!empty($_POST) && class_exists('\\lib\\CsrfGuard')) {
+    if (!\lib\CsrfGuard::check()) {
+        exit(json_encode(array('code'=>-403,'msg'=>'验证失败，请刷新页面重试')));
+    }
+}
+// ===== /CSRF =====
+
 // 找回密码：校验标识符是否已绑定账号且开启对应验证方式（定义在 switch 外，避免条件定义导致未定义）
 function findpwd_resolve_account($DB, $type, $value){
     if($type==='phone'){
@@ -127,7 +135,7 @@ case 'login':
 		$session=md5($user.$pass.$password_hash);
 		$token=authcode("{$row['zid']}\t{$session}", 'ENCODE', SYS_KEY);
 		ob_clean();
-		setcookie("user_token", $token, time() + 604800, '/');
+		setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 		log_result('分站登录', 'User:'.$user.' IP:'.$clientip, null, 1);
 		
 		// 登录成功，清除登录失败记录
@@ -216,11 +224,11 @@ case 'quickreg':
 		unset($_SESSION['Oauth_qq_token']);
 		unset($_SESSION['Oauth_qq_nickname']);
 		unset($_SESSION['Oauth_qq_faceimg']);
-		$DB->exec("UPDATE `pre_orders` SET `userid`='".$zid."' WHERE `userid`='".$cookiesid."'");
+		$DB->exec("UPDATE `pre_orders` SET `userid`='". $zid."' WHERE `userid`='". $cookiesid."'");
 		$session=md5($user.$pwd.$password_hash);
 		$token=authcode("{$zid}\t{$session}", 'ENCODE', SYS_KEY);
 		ob_clean();
-		setcookie("user_token", $token, time() + 604800, '/');
+		setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 		log_result('分站登录', 'User:'.$user.' IP:'.$clientip, null, 1);
 		exit('{"code":0,"msg":"注册用户成功","zid":"'.$zid.'"}');
 	}else{
@@ -255,7 +263,7 @@ case 'setpwd':
 		$session=md5($user.$pwd.$password_hash);
 		$token=authcode("{$userrow['zid']}\t{$session}", 'ENCODE', SYS_KEY);
 		ob_clean();
-		setcookie("user_token", $token, time() + 604800, '/');
+		setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 		// 密码修改成功安全提醒（统一通知中心）
 		notify_push('password_change', array(
 			'uid' => $userrow['zid'], 'zid' => $userrow['zid'],
@@ -340,21 +348,35 @@ case 'reguser':
 	$data = [':upzid'=>$siterow['zid']?$siterow['zid']:0, ':user'=>$user, ':pwd'=>$pwd, ':qq'=>$qq, ':email'=>$email, ':phone'=>($useSmsReg?$reg_phone:''), ':reg_ip'=>$clientip];
 	if($DB->exec($sql, $data)){
 		$zid = $DB->lastInsertId();
+		// 新用户注册自动发券（scene=3）：按后台配置的注册场景规则发券，失败不影响注册主流程
+		$reg_coupon_num = 0;
+		try {
+			if (file_exists(ROOT . 'includes/lib/Coupon.php')) {
+				require_once ROOT . 'includes/lib/Coupon.php';
+				$couponSrv = new \lib\Coupon();
+				$reg_coupon_num = intval($couponSrv->trigger(\lib\Coupon::SCENE_REGISTER, $zid, $zid, array()));
+			}
+		} catch (\Exception $e) {
+			$reg_coupon_num = 0;
+		} catch (\Throwable $e) {
+			$reg_coupon_num = 0;
+		}
 		// 统一通知中心：注册成功（按场景开关分发短信/邮件/站内信）
 		if (file_exists(ROOT . 'includes/lib/NotifyCenter.php')) {
 			require_once ROOT . 'includes/lib/NotifyCenter.php';
-			\lib\NotifyCenter::send('register', array(
-				'title' => '新用户注册', 'content' => '用户 ' . $user . ' 于 ' . date('Y-m-d H:i:s') . ' 注册成功。',
-				'username' => $user, 'uid' => $zid, 'email' => $email,
+			// 注册成功欢迎通知：使用专用 register_success 场景，不再复用“注册验证码”模板
+			\lib\NotifyCenter::send('register_success', array(
+				'title' => '注册成功', 'content' => '欢迎注册' . ($conf['sitename'] ?? '本站') . '，您的账号 ' . $user . ' 已注册成功，注册时间 ' . date('Y-m-d H:i:s') . '。',
+				'username' => $user, 'uid' => $zid, 'zid' => $zid, 'email' => $email,
 				'phone' => ($useSmsReg ? $reg_phone : ''),
 			), array('email' => $email, 'phone' => ($useSmsReg ? $reg_phone : '')));
 		}
 		unset($_SESSION['addsalt']);
-		$DB->exec("UPDATE `pre_orders` SET `userid`='".$zid."' WHERE `userid`='".$cookiesid."'");
+		$DB->exec("UPDATE `pre_orders` SET `userid`='". $zid."' WHERE `userid`='". $cookiesid."'");
 		$session=md5($user.$pwd.$password_hash);
 		$token=authcode("{$zid}\t{$session}", 'ENCODE', SYS_KEY);
 		ob_clean();
-		setcookie("user_token", $token, time() + 604800, '/');
+		setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 		log_result('分站登录', 'User:'.$user.' IP:'.$clientip, null, 1);
 		exit('{"code":1,"msg":"注册用户成功","zid":"'.$zid.'"}');
 	}else{
@@ -435,15 +457,15 @@ case 'paysite':
 		if($zid){
 			$_SESSION['newzid']=$zid;
 			unset($_SESSION['addsalt']);
-			if(!$islogin2)$DB->exec("UPDATE `pre_orders` SET `userid`='".$zid."' WHERE `userid`='".$cookiesid."'");
-			$DB->exec("UPDATE `pre_orders` SET `zid`='".$zid."' WHERE `userid`='".$zid."'");
+			if(!$islogin2)$DB->exec("UPDATE `pre_orders` SET `userid`='". $zid."' WHERE `userid`='". $cookiesid."'");
+			$DB->exec("UPDATE `pre_orders` SET `zid`='". $zid."' WHERE `userid`='". $zid."'");
 			exit('{"code":1,"msg":"开通分站成功","zid":"'.$zid.'"}');
 		}else{
 			exit('{"code":-1,"msg":"开通分站失败！'.$DB->error().'"}');
 		}
 	}else{
 		if($islogin2==1){
-			$input='update|'.$userrow['zid'].'|'.$kind.'|'.$domain.'|'.$name.'|'.$endtime;
+			$input='update|'.$userrow['zid'].'|'. $kind.'|'. $domain.'|'. $name.'|'. $endtime;
 		}else{
 			$input='add|'.$kind.'|'.$domain.'|'.$user.'|'.$pwd.'|'.$name.'|'.$qq.'|'.$endtime;
 		}
@@ -554,7 +576,9 @@ case 'qiandao':
 		':continue_days' => $continue,
 		':ip' => $clientip
 	];
-	if($DB->exec($sql, $params)){
+	// 原子签到：依赖 (zid,date) 唯一索引，重复/并发签到时 INSERT 必然失败，不会重复发钱
+	$inserted = $DB->exec($sql, $params);
+	if($inserted){
 		unset($_SESSION['isqiandao']);
 		changeUserMoney($userrow['zid'], $reward, true, '赠送', '您今天签到获得了'.$reward.'元奖励');
 		// 签到场景自动发券（连续签到天数作为规则条件；失败不影响签到结果）
@@ -568,7 +592,13 @@ case 'qiandao':
 		$coupon_tip = $coupon_num > 0 ? ('，并获得了'.$coupon_num.'张优惠券') : '';
 		$result = array('code'=>0, 'msg'=>'签到成功，获得'.$reward.'元现金奖励！'.$coupon_tip, 'continue_days'=>$continue, 'coupon_num'=>$coupon_num);
 	}else{
-		$result = array('code'=>-1, 'msg'=>'签到失败'.$DB->error());
+		// 唯一键冲突说明今天已签到（并发场景），给出与前置检查一致的提示
+		$err = $DB->error();
+		if (stripos(strval($err), 'duplicate') !== false) {
+			$result = array('code'=>-1, 'msg'=>'今天已经签到过了, 明天在来吧！');
+		} else {
+			$result = array('code'=>-1, 'msg'=>'签到失败'.$err);
+		}
 	}
 	exit(json_encode($result));
 break;
@@ -714,20 +744,29 @@ case 'usekm':
 		exit('{"code":-1,"msg":"此卡密已被使用！"}');
 	}
 	$money = $myrow['money'];
-	if($DB->exec("UPDATE `pre_kms` SET `status`=1 WHERE `kid`=:kid", [':kid'=>$myrow['kid']])){
-		$DB->exec("UPDATE `pre_kms` SET `zid` =:zid, `usetime` =:usetime WHERE `kid`=:kid", [':zid'=>$userrow['zid'], ':usetime'=>$date, ':kid'=>$myrow['kid']]);
-		$rs = changeUserMoney($userrow['zid'], $money, true, '充值', '你使用加款卡充值了'.$money.'元余额');
-		if($rs){
-			// 充值成功通知（统一通知中心）
-			notify_push('recharge', array(
-				'uid' => $userrow['zid'], 'zid' => $userrow['zid'],
-				'username' => $userrow['user'], 'money' => $money,
-				'email' => $userrow['email'] ?? '', 'phone' => $userrow['phone'] ?? '',
-			));
-			exit('{"code":0,"msg":"成功充值'.$money.'元余额！"}');
+	// 并发修复：原子抢占 + 加款纳入同一事务；execRows()===1 才算真正抢到卡密
+	// （exec() 传参数组时恒返回 bool，影响 0 行也为 true，会导致并发重复加款）
+	$DB->beginTransaction();
+	try {
+		$affected = $DB->execRows("UPDATE `pre_kms` SET `status`=1, `zid`=:zid, `usetime`=:usetime WHERE `kid`=:kid AND `status`=0", [':zid'=>$userrow['zid'], ':usetime'=>$date, ':kid'=>$myrow['kid']]);
+		if ($affected !== 1) {
+			$DB->rollBack();
+			exit('{"code":-1,"msg":"此卡密已被使用！"}');
 		}
+		$rs = changeUserMoney($userrow['zid'], $money, true, '充值', '你使用加款卡充值了'.$money.'元余额');
+		if (!$rs) { $DB->rollBack(); exit('{"code":-1,"msg":"充值失败"}'); }
+		$DB->commit();
+	} catch (\Throwable $e) {
+		try { $DB->rollBack(); } catch (\Throwable $e2) {}
+		exit('{"code":-1,"msg":"充值失败"}');
 	}
-	exit('{"code":-1,"msg":"充值失败'.$DB->error().'"}');
+	// 事务提交后再发通知，避免回滚后产生幽灵消息
+	notify_push('recharge', array(
+		'uid' => $userrow['zid'], 'zid' => $userrow['zid'],
+		'username' => $userrow['user'], 'money' => $money,
+		'email' => $userrow['email'] ?? '', 'phone' => $userrow['phone'] ?? '',
+	));
+	exit('{"code":0,"msg":"成功充值'.$money.'元余额！"}');
 break;
 
 // 统一通知中心 · 短信验证码接口
@@ -764,9 +803,9 @@ case 'smsLogin':
     $expiretime = time() + 604800;
     $DB->exec("UPDATE pre_site SET lasttime=NOW() WHERE zid=:zid", [':zid' => $user['zid']]);
     if (!empty($_POST['isCheck'])) {
-        setcookie('user_token', $token, $expiretime, '/');
+        setcookie('user_token', $token, $expiretime, '/', '', false, true);
     } else {
-        setcookie('user_token', $token, 0, '/');
+        setcookie('user_token', $token, 0, '/', '', false, true);
     }
     // 登录提醒：统一通知中心（短信/邮件按账号配置的节流时长分别判断）
     send_login_notify($DB, $user['zid'], '短信验证码', $clientip);
@@ -909,9 +948,9 @@ case 'emailLogin':
     $DB->exec("UPDATE pre_site SET lasttime=NOW() WHERE zid=:zid", [':zid' => $user['zid']]);
     
     if (!empty($_POST['isCheck'])) {
-        setcookie('user_token', $token, $expiretime, '/');
+        setcookie('user_token', $token, $expiretime, '/', '', false, true);
     } else {
-        setcookie('user_token', $token, 0, '/');
+        setcookie('user_token', $token, 0, '/', '', false, true);
     }
     
     \lib\MailSystem::clearCode('login');
@@ -1104,7 +1143,7 @@ case 'findpwdReset':
     $DB->exec("UPDATE pre_site SET pwd=:pwd,lasttime=NOW() WHERE zid=:zid", array(':pwd'=>$newpwd, ':zid'=>$row['zid']));
     $session=md5($row['user'].$newpwd.$password_hash);
     $token=authcode("{$row['zid']}\t{$session}", 'ENCODE', SYS_KEY);
-    setcookie('user_token', $token, time()+604800, '/');
+    setcookie('user_token', $token, time()+604800, '/', '', false, true);
     if(function_exists('notify_push')){
         notify_push('password_change', array(
             'uid'=>$row['zid'],'zid'=>$row['zid'],'username'=>$row['user'],

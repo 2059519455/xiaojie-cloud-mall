@@ -14,16 +14,17 @@ $limit = 20;
 $start = ($page - 1) * $limit;
 
 $where = array();
-if (!empty($_GET['scene'])) $where[] = "scene='" . daddslashes($_GET['scene']) . "'";
-if (isset($_GET['result']) && $_GET['result'] !== '') $where[] = 'result=' . intval($_GET['result']);
+$params = array();
+if (!empty($_GET['scene'])) { $where[] = "scene=:scene"; $params[':scene'] = $_GET['scene']; }
+if (isset($_GET['result']) && $_GET['result'] !== '') { $where[] = 'result=:result'; $params[':result'] = intval($_GET['result']); }
 if (!empty($_GET['keyword'])) {
-    $kw = daddslashes($_GET['keyword']);
-    $where[] = "(phone LIKE '%{$kw}%' OR content LIKE '%{$kw}%')";
+    $where[] = "(phone LIKE :kw OR content LIKE :kw)";
+    $params[':kw'] = '%' . $_GET['keyword'] . '%';
 }
 $wsql = $where ? (' WHERE ' . implode(' AND ', $where)) : '';
-$total = $DB->getColumn("SELECT COUNT(*) FROM pre_sms_log" . $wsql);
+$total = $DB->getColumn("SELECT COUNT(*) FROM pre_sms_log" . $wsql, $params);
 $pages = max(1, ceil($total / $limit));
-$logs = $DB->getAll("SELECT * FROM pre_sms_log" . $wsql . " ORDER BY id DESC LIMIT {$start},{$limit}");
+$logs = $DB->getAll("SELECT * FROM pre_sms_log" . $wsql . " ORDER BY id DESC LIMIT {$start},{$limit}", $params);
 
 $today = date('Y-m-d');
 $todayOk = $DB->getColumn("SELECT COUNT(*) FROM pre_sms_log WHERE DATE(addtime)=:d AND result=1", array(':d' => $today));

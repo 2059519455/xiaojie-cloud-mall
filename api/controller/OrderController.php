@@ -7,8 +7,7 @@ class OrderController {
     public function handle($act, $params, $zid = 0, $userrow = null) {
         switch ($act) {
             case 'orders': $this->orders($params, $zid); break;
-            case 'search': $this->search($params); break;
-            case 'change': $this->change($params); break;
+            case 'search': $this->search($params, $zid); break;
             case 'refund': $this->refund($params, $zid, $userrow); break;
             case 'refund_query': $this->refundQuery($params, $zid); break;
             default: ApiResponse::error(-5, '未知订单接口');
@@ -54,10 +53,15 @@ class OrderController {
         ApiResponse::success($data);
     }
 
-    public function search($params) {
+    public function search($params, $zid = 0) {
         $id = isset($params['id']) ? intval($params['id']) : 0;
         if (!$id) ApiResponse::error(-1, '订单ID不能为空');
-        $row = $this->DB->getRow("SELECT * FROM pre_orders WHERE id=:id LIMIT 1", [':id' => $id]);
+        // 越权修复：分站只能查询本站订单（zid=0 主站保留全局查询）
+        if ($zid > 0) {
+            $row = $this->DB->getRow("SELECT * FROM pre_orders WHERE id=:id AND zid=:z LIMIT 1", [':id' => $id, ':z' => $zid]);
+        } else {
+            $row = $this->DB->getRow("SELECT * FROM pre_orders WHERE id=:id LIMIT 1", [':id' => $id]);
+        }
         if (!$row) ApiResponse::error(-1, '订单不存在');
         $tool = $this->DB->getRow("SELECT * FROM pre_tools WHERE tid=:t LIMIT 1", [':t' => $row['tid']]);
         $list = false;
@@ -86,17 +90,6 @@ class OrderController {
             'endtime' => $row['endtime'] ?? '', 'result' => $row['result'] ?? '',
             'data' => $list
         ]);
-    }
-
-    public function change($params) {
-        $id = isset($params['id']) ? intval($params['id']) : 0;
-        $status = isset($params['zt']) ? intval($params['zt']) : -1;
-        if (!$id || $status < 0) ApiResponse::error(-5, '订单ID和状态不能为空');
-        $row = $this->DB->getRow("SELECT id FROM pre_orders WHERE id=:id LIMIT 1", [':id' => $id]);
-        if (!$row) ApiResponse::error(-5, '订单ID不存在');
-        $r = $this->DB->exec("UPDATE pre_orders SET status=:s WHERE id=:id LIMIT 1", [':s' => $status, ':id' => $id]);
-        if ($r !== false) ApiResponse::success(['id' => $id], '修改成功');
-        else ApiResponse::error(-2, '修改失败');
     }
 
         // 退款申请接口

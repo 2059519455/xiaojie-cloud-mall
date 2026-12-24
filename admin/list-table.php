@@ -60,6 +60,16 @@ if (isset($_GET["kw"]) && !empty($_GET["kw"])) {
 	$numrows = $DB->getColumn("SELECT count(*) from pre_orders A WHERE" . $sql);
 	$con = $class_name . " " . $addstr . "共有 <b>" . $numrows . "</b> 个订单";
 	$link = "&cid=" . $_GET["cid"] . $links;
+} elseif (isset($_GET["sid"])) {
+	$sid = intval($_GET["sid"]);
+	$sql = " A.`tid` IN (SELECT tid FROM pre_tools WHERE goods_sid='" . $sid . "')" . $sqls;
+	if (isset($_GET["type"]) && $_GET["type"] >= 0) {
+		$sql .= " AND `status`='" . $_GET["type"] . "'";
+	}
+	$sup_name = $DB->getColumn("SELECT user FROM pre_supplier WHERE sid='" . $sid . "' limit 1");
+	$numrows = $DB->getColumn("SELECT count(*) from pre_orders A WHERE" . $sql);
+	$con = "供货商【" . htmlspecialchars($sup_name) . "】共有 <b>" . $numrows . "</b> 个订单";
+	$link = "&sid=" . $sid . $links;
 } elseif (isset($_GET["zid"])) {
 	$zid = intval($_GET["zid"]);
 	$sql = " A.`zid`='" . $zid . "'" . $sqls;

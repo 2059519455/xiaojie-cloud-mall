@@ -1,39 +1,55 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>【{sitename}】订单对接失败提醒</title>
-    </head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<title>【{sitename}】订单对接失败</title>
+<style type="text/css">
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;}
+body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;}
+table{border-collapse:collapse;}
+img{border:0;height:auto;line-height:100%;outline:none;text-decoration:none;}
+
+.wrap{background:#f6f8fa;padding:24px 12px;}
+.card{max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e6e9ee;border-radius:6px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei',sans-serif;}
+.top{height:3px;background:#2563eb;}
+.pad{padding:32px 36px;}
+.brand{font-size:15px;font-weight:700;color:#111827;letter-spacing:-.2px;}
+.meta{font-size:12px;color:#9ca3af;text-align:right;}
+.eyebrow{font-size:11px;color:#2563eb;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin:18px 0 8px;}
+.h1{font-size:23px;line-height:1.35;color:#111827;font-weight:600;margin:0 0 12px;}
+.badge{display:inline-block;background:#eff6ff;color:#2563eb;font-size:12px;font-weight:600;padding:3px 10px;border-radius:4px;margin-bottom:14px;}
+.lead{font-size:14px;line-height:1.75;color:#4b5563;margin:0 0 24px;}
+.code{background:#f6f8fa;border:1px solid #e5e7eb;border-radius:6px;padding:22px;text-align:center;}
+.code v{display:block;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:30px;letter-spacing:8px;color:#111827;font-weight:600;}
+.code small{display:block;font-size:12px;color:#6b7280;margin-top:12px;}
+.kami{background:#f6f8fa;border:1px solid #e5e7eb;border-radius:6px;padding:20px;}
+.kami .cap{font-size:11px;color:#6b7280;letter-spacing:.5px;margin-bottom:10px;}
+.kami v{display:block;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:15px;color:#111827;line-height:1.9;white-space:pre-wrap;word-break:break-all;}
+.money{border:1px solid #e5e7eb;border-radius:6px;padding:22px;text-align:center;}
+.money .cap{font-size:12px;color:#6b7280;}
+.money v{display:block;font-size:34px;color:#111827;font-weight:600;margin-top:6px;}
+.stats td{text-align:center;padding:16px 6px;border:1px solid #e5e7eb;}
+.stats n{display:block;font-size:22px;color:#111827;font-weight:600;}
+.stats l{display:block;font-size:12px;color:#6b7280;margin-top:4px;}
+.fields{width:100%;}
+.fields td{padding:11px 0;border-bottom:1px solid #eef0f3;font-size:13px;vertical-align:top;}
+.fields .l{color:#6b7280;width:40%;}
+.fields .v{color:#111827;text-align:right;font-weight:500;word-break:break-all;}
+.steps td{font-size:12px;color:#9ca3af;padding-right:8px;}
+.steps .on{color:#2563eb;font-weight:600;}
+.tip{font-size:12px;color:#6b7280;line-height:1.7;background:#f9fafb;border-left:2px solid #d1d5db;padding:12px 14px;margin-top:20px;}
+.cta{display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;padding:10px 20px;border-radius:4px;margin-top:6px;}
+.foot{border-top:1px solid #eef0f3;padding:18px 36px;font-size:11px;color:#9ca3af;line-height:1.9;}
+.foot a{color:#6b7280;text-decoration:none;}
+@media(max-width:520px){.pad{padding:24px 20px;}}
+
+</style>
+</head>
 <body>
-    <div class="wrapper">
-        <div class="header">
-            <h1>订单异常</h1>
-            <div class="brand">{sitename}</div>
-        </div>
-        <div class="body">
-            <h2>尊敬的 {username}，您好</h2>
-            <p>您的订单处理异常 {sitename}，订单对接失败，请查看详情。</p>
-
-            <table class="info-table">
-                <tr><td class="label">订单号</td><td class="value">{orderid}</td></tr>
-                <tr><td class="label">商品名称</td><td class="value">{goodsname}</td></tr>
-                <tr><td class="label">订单金额</td><td class="value">&yen;{money}</td></tr>
-                <tr><td class="label">失败时间</td><td class="value">{date}</td></tr>
-            </table>
-
-
-            <p style="color:#888;font-size:13px;">如有任何问题，请登录 <a href="https://{domain}" style="color:inherit;text-decoration:underline;">{sitename}</a> 查看详情或联系客服。</p>
-
-            <div class="alert-box">
-                <p><strong>安全提示：</strong>订单对接失败，系统已自动记录。如需帮助请联系客服，提供订单号以便查询。</p>
-            </div>
-        </div>
-        <div class="footer">
-            <p>{sitename} 官方团队<br>
-            <a href="https://{domain}">{domain}</a> &middot; {date}</p>
-            <p style="margin-top:8px;color:#bbb;">此邮件由系统自动发送，请勿直接回复</p>
-        </div>
-    </div>
+<div class="wrap"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" class="card" width="600" cellspacing="0" cellpadding="0"><tr><td><div class="top"></div><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="pad"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="brand">{sitename}</td><td class="meta">{date}</td></tr></table><div class="h1">订单对接失败</div><table class="steps" cellspacing="0" cellpadding="0"><tr><td class="on">1. 异常</td><td class="">2. 待处理</td><td class="">3. 完成</td></tr></table><div class="lead">以下订单在对接时失败，请及时排查。</div><table class="fields" cellspacing="0" cellpadding="0"><tr><td class="l">订单编号</td><td class="v">{orderid}</td></tr><tr><td class="l">商品名称</td><td class="v">{goodsname}</td></tr><tr><td class="l">订单金额</td><td class="v">{money}</td></tr><tr><td class="l">通知账号</td><td class="v">{username}</td></tr><tr><td class="l">发生时间</td><td class="v">{date}</td></tr></table><div class="tip">请登录后台查看失败原因并处理。</div></td></tr></table><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="foot"><div>{sitename}</div><div><a href="//{domain}">{domain}</a> &middot; {date}</div><div>此邮件由系统自动发送，请勿直接回复</div></td></tr></table></td></tr></table></td></tr></table></div>
 </body>
 </html>

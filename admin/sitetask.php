@@ -23,26 +23,8 @@ function createSiteTaskTables() {
       PRIMARY KEY (`id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站点任务表';";
     
-    // 创建shua_sitetask表
-    $shua_table_sql = "CREATE TABLE IF NOT EXISTS `shua_sitetask` (
-      `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-      `name` varchar(255) NOT NULL,
-      `task` tinyint(1) NOT NULL DEFAULT 0,
-      `type` tinyint(1) NOT NULL DEFAULT 0,
-      `tid` int(11) unsigned NOT NULL DEFAULT 0,
-      `value` varchar(32) NOT NULL,
-      `money` varchar(32) NOT NULL,
-      `quantity` int(11) NOT NULL,
-      `desc` text,
-      `sort` int(11) NOT NULL DEFAULT 10,
-      `addtime` datetime DEFAULT NULL,
-      `active` tinyint(1) NOT NULL DEFAULT 1,
-      PRIMARY KEY (`id`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站点任务表';";
-    
     try {
         $DB->exec($pre_table_sql);
-        $DB->exec($shua_table_sql);
     } catch (Exception $e) {
         // 忽略错误，继续执行
     }
@@ -71,7 +53,7 @@ if ($my == "add") {
 <div class="block-title"><h3 class="panel-title">添加分站任务</h3></div>
 <div class="">
   <form action="./sitetask.php?my=add_submit" method="post" class="form" role="form">
-  <input type="hidden" name="csrf_token" value="<?php echo md5(session_id() . SYS_KEY); ?>">
+  <input type="hidden" name="csrf_token" value="<?php echo \lib\CsrfGuard::token(); ?>">
   <div class="form-group">
 	<div class="input-group">
 		<span class="input-group-addon">
@@ -159,7 +141,7 @@ if ($my == "add") {
 <div class="block-title"><h3 class="panel-title">修改分站任务</h3></div>
 <div class="">
   <form action="./sitetask.php?my=edit_submit&id=<?php echo $id;?>" method="post" class="form" role="form">
-  <input type="hidden" name="csrf_token" value="<?php echo md5(session_id() . SYS_KEY); ?>">
+  <input type="hidden" name="csrf_token" value="<?php echo \lib\CsrfGuard::token(); ?>">
   <div class="form-group">
 	<div class="input-group">
 		<span class="input-group-addon">
@@ -231,8 +213,16 @@ if ($my == "add") {
 
 <script src="assets/js/sitetaskedit.js?ver=<?php echo @filemtime(__DIR__.'/assets/js/sitetaskedit.js')?>"></script>
 <?php 
+} elseif ($my == "save_audit") {
+    if (!\lib\CsrfGuard::check()) {
+        showmsg("CSRF验证失败，请刷新页面后重试！", 4);
+    }
+    $audit = isset($_POST["sitetask_audit"]) && $_POST["sitetask_audit"] == '1' ? '1' : '0';
+    saveSetting("sitetask_audit", $audit);
+    $CACHE->clear();
+    showmsg("审核模式保存成功！<br/><br/><a href=\"./sitetask.php\">>>返回分站任务列表</a>", 1);
 } elseif ($my == "add_submit") {
-	if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== md5(session_id() . SYS_KEY)) {
+	if (!\lib\CsrfGuard::check()) {
 		showmsg("CSRF验证失败，请刷新页面后重试！", 4);
 	}
 	$name = $_POST["name"];
@@ -265,7 +255,7 @@ if ($my == "add") {
 		}
 	}
 } elseif ($my == "edit_submit") {
-	if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== md5(session_id() . SYS_KEY)) {
+	if (!\lib\CsrfGuard::check()) {
 		showmsg("CSRF验证失败，请刷新页面后重试！", 4);
 	}
 	$id = intval($_GET["id"]);
@@ -303,6 +293,17 @@ if ($my == "add") {
 <span class="pull-right"><select id="pagesize" class="form-control"><option value="30">30</option><option value="50">50</option><option value="60">60</option><option value="80">80</option><option value="100">100</option></select><span>
 </span></span>
 </div>
+  <?php $__audit = (isset($conf["sitetask_audit"]) ? $conf["sitetask_audit"] : '1'); ?>
+  <form action="./sitetask.php?my=save_audit" method="post" class="form-inline" style="margin-bottom:12px;padding:10px;background:#f5f5f5;border-radius:4px;">
+    <input type="hidden" name="csrf_token" value="<?php echo \lib\CsrfGuard::token(); ?>">
+    <label style="font-weight:bold;margin-right:8px;">任务审核模式：</label>
+    <select name="sitetask_audit" class="form-control" style="width:220px;display:inline-block;">
+      <option value="1" <?php echo $__audit=='1'?'selected':''; ?>>人工审核（用户提交后管理员审核发奖）</option>
+      <option value="0" <?php echo $__audit=='0'?'selected':''; ?>>自动发放（系统检测条件满足即发奖）</option>
+    </select>
+    <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> 保存模式</button>
+    <span class="text-muted" style="margin-left:8px;">当前：<?php echo $__audit=='1'?'人工审核':'自动发放'; ?></span>
+  </form>
   <form onsubmit="return searchItem()" method="GET" class="form-inline">
   <a href="./sitetask.php?my=add" class="btn btn-primary"><i class="fa fa-plus"></i>&nbsp;添加分站任务</a>
   <div class="form-group">
@@ -314,7 +315,7 @@ if ($my == "add") {
 <div id="listTable"></div>
   </div>
 </div>
-<script>var csrfToken = '<?php echo md5(session_id() . SYS_KEY); ?>';</script>
+<script>var csrfToken = '<?php echo \lib\CsrfGuard::token(); ?>';</script>
 
 <script src="assets/js/sitetask.js?ver=<?php echo @filemtime(__DIR__.'/assets/js/sitetask.js')?>"></script>
 <?php 

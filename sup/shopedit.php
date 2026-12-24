@@ -213,8 +213,13 @@ if ($my == "add") {
 </div>
 <?php 
 } elseif ($my == "edit") {
-	$tid = $_GET["tid"];
-	$row = $DB->getRow("select * from pre_tools where tid='" . $tid . "' limit 1");
+	$tid = intval(isset($_GET['tid']) ? $_GET['tid'] : 0);
+	// 越权防护：仅能编辑本供货商 goods_sid 下的商品，防止查看他人商品详情（含供货价）
+	$row = $DB->getRow("SELECT * FROM pre_tools WHERE tid=:tid AND goods_sid=:sid LIMIT 1",
+		array(':tid' => $tid, ':sid' => intval($sid)));
+	if (!$row) {
+		showmsg("当前记录不存在或无权操作！", 3);
+	}
 	?><form action="./shopedit.php?my=edit_submit&tid=<?php echo $tid;?>" method="POST" onsubmit="return checkinput()" data-ajax>
 <div class="col-sm-12 col-md-12">
     <div class="panel panel-default">
@@ -434,7 +439,7 @@ var isAdd = true;
         formData.append("file",fileObj);
         var ii = layer.load(2, {shade:[0.1,'#fff']});
         $.ajax({
-            url: "ajax.php?act=uploadimg",
+            url: "ajax_user.php?act=uploadimg",
             data: formData,
             type: "POST",
             dataType: "json",

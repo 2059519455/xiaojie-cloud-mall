@@ -625,7 +625,7 @@ include './head.php';
                             }
                             return 0;
                         }
-                        var myVer = localCfg.current_ver || '1.0.11-stable2';
+                        var myVer = localCfg.current_ver || '1.0.11-stable3';
                         var showVer = myVer;
                         var currentCh = parseVer(myVer).channel || 'stable';
                         var showCh = currentCh;
@@ -823,7 +823,7 @@ include './head.php';
             if(res.code===0){
                 localCfg = res.data;
                 $('#local-ver').text(localCfg.current_ver);
-                var currentVer = localCfg.current_ver || '1.0.11-stable2';
+                var currentVer = localCfg.current_ver || '1.0.11-stable3';
                 var verInfo = parseVer(currentVer);
                 var chName = CH[verInfo.channel] || verInfo.channel;
                 var chClass = CHC[verInfo.channel] || 'ch-pill stable';

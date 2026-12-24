@@ -55,7 +55,7 @@ if($mod=='user_n'){
 	</div>
 	<div class="form-group">
 	  <label>联系ＱＱ:</label><br/>
-	  <input type="text" name="qq" value="<?php echo $userrow['qq']; ?>" class="form-control" placeholder="用于联系与找回密码" required/>
+	  <input type="text" name="qq" value="<?php echo h($userrow['qq']); ?>" class="form-control" placeholder="用于联系与找回密码" required/>
 	</div>
 	<?php if($userrow['power']>0){?>
 	<div class="form-group">
@@ -64,12 +64,12 @@ if($mod=='user_n'){
 	</div>
 	<div class="form-group">
 	  <label>提现账号:</label><br/>
-	  <input type="text" name="pay_account" value="<?php echo $userrow['pay_account']; ?>" class="form-control"/>
+	  <input type="text" name="pay_account" value="<?php echo h($userrow['pay_account']); ?>" class="form-control"/>
       <a href="javascript:getopenid()" class="btn btn-info" style="display:none" id="getopenid">自动获取</a>
 	</div>
 	<div class="form-group">
 	  <label>提现姓名:</label><br/>
-	  <input type="text" name="pay_name" value="<?php echo $userrow['pay_name']; ?>" class="form-control"/>
+	  <input type="text" name="pay_name" value="<?php echo h($userrow['pay_name']); ?>" class="form-control"/>
 	</div>
 	<?php }?>
 	<?php if(substr($userrow['user'],0,3)!='qq_'){?>
@@ -225,29 +225,29 @@ $_mailInt = isset($userrow['login_mail_notify_interval']) ? intval($userrow['log
   <form action="./uset.php?mod=site_n" method="post" role="form">
 	<div class="form-group">
 		<label>网站名称:</label><br>
-	  	<input type="text" name="sitename" value="<?php echo $userrow['sitename']; ?>" class="form-control" required/>
+	  	<input type="text" name="sitename" value="<?php echo h($userrow['sitename']); ?>" class="form-control" required/>
 	</div>
 	<div class="form-group">
 	  <label>标题栏后缀</label><br>
-	  <input type="text" name="title" value="<?php echo $userrow['title']; ?>" class="form-control"/>
+	  <input type="text" name="title" value="<?php echo h($userrow['title']); ?>" class="form-control"/>
 	</div>
 	<div class="form-group">
 	  <label>关键字</label><br>
-	  <input type="text" name="keywords" value="<?php echo $userrow['keywords']; ?>" class="form-control"/>
+	  <input type="text" name="keywords" value="<?php echo h($userrow['keywords']); ?>" class="form-control"/>
 	</div>
 	<div class="form-group">
 	  <label>网站描述</label><br>
-		<input type="text" name="description" value="<?php echo $userrow['description']; ?>" class="form-control"/>
+		<input type="text" name="description" value="<?php echo h($userrow['description']); ?>" class="form-control"/>
 	</div>
 	<?php if($conf['fenzhan_kfqq']==1){?>
 	<div class="form-group">
 	  <label>客服ＱＱ</label><br>
-		<input type="text" name="kfqq" value="<?php echo $userrow['kfqq']; ?>" class="form-control" placeholder="留空自动同步主站客服ＱＱ（推荐）"/>
+		<input type="text" name="kfqq" value="<?php echo h($userrow['kfqq']); ?>" class="form-control" placeholder="留空自动同步主站客服ＱＱ（推荐）"/>
 	</div>
 	<?php if($newuserhead){?>
 	<div class="form-group">
 	  <label>客服微信</label><br>
-		<div class="input-group"><input type="text" name="kfwx" value="<?php echo $userrow['kfwx']; ?>" class="form-control" placeholder="留空自动同步主站客服微信或只显示QQ（推荐）"/><span class="input-group-btn"><a href="./uset.php?mod=upwxqrcode" class="btn btn-default">上传二维码</a></span></div>
+		<div class="input-group"><input type="text" name="kfwx" value="<?php echo h($userrow['kfwx']); ?>" class="form-control" placeholder="留空自动同步主站客服微信或只显示QQ（推荐）"/><span class="input-group-btn"><a href="./uset.php?mod=upwxqrcode" class="btn btn-default">上传二维码</a></span></div>
 	</div>
 	<?php }}?>
 	<?php if($conf['fenzhan_edithtml']==1){?>
@@ -306,7 +306,7 @@ $_mailInt = isset($userrow['login_mail_notify_interval']) ? intval($userrow['log
 	<?php }?>
 	<div class="form-group">
 	  <label>APP下载地址</label><br>
-	  <input type="text" name="appurl" value="<?php echo $userrow['appurl']; ?>" class="form-control" placeholder="没有请留空"/>
+	  <input type="text" name="appurl" value="<?php echo h($userrow['appurl']); ?>" class="form-control" placeholder="没有请留空"/>
 	</div>
 	<div class="form-group">
 	 	<input type="submit" name="submit" value="修改" class="btn btn-primary form-control"/>

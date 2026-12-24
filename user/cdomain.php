@@ -18,7 +18,7 @@ $opt = isset($_GET['opt'])?intval($_GET['opt']):0;
 $domains=explode(',',$conf['fenzhan_domain']);
 $select='';
 foreach($domains as $domain){
-	$select.='<option value="'.$domain.'">'.$domain.'</option>';
+	$select.='<option value="'. $domain.'">'. $domain.'</option>';
 }
 if(empty($select))showmsg('请先到后台分站设置，填写可选分站域名',3);
 
@@ -42,7 +42,7 @@ if($_GET['act']=='submit'){
 	}else{
 		$column = 'domain';
 	}
-	$DB->exec("UPDATE `pre_site` SET `{$column}`=:domain,`rmb`=`rmb`-:rmb WHERE `zid`=:zid", [':domain'=>$domain, ':rmb'=>$price, ':zid'=>$userrow['zid']]);
+	$DB->exec("UPDATE `pre_site` SET `{$column}`=:domain,`rmb`=`rmb`-:rmb WHERE `zid`=:zid",array(':domain'=>$domain, ':rmb'=>$price, ':zid'=>$userrow['zid']));
 	addPointRecord($userrow['zid'], $price, '消费', '自助更换域名');
 	exit("<script language='javascript'>alert('成功更换域名为{$domain}，共花费{$price}元！');window.location.href='uset.php?mod=site';</script>");
 }

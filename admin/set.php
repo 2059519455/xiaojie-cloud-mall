@@ -851,8 +851,13 @@ if ($mod == "cleanbom") {
 	<?php 
 } elseif ($mod == "defend_n" && $_POST["do"] == "submit") {
 	adminpermission("set", 1);
-	$defendid = $_POST["defendid"];
-	$file = "<?php\r\n//防CC模块设置\r\ndefine('CC_Defender', " . $defendid . ");\r\n?>";
+	// 安全修复：defendid 会被写入 PHP 配置文件 base.php（全局 include），
+	// 必须强制整数并白名单限制，防止构造恶意值注入任意 PHP 代码导致 getshell
+	$defendid = intval($_POST["defendid"] ?? 0);
+	if (!in_array($defendid, array(0, 1, 2, 3, 4), true)) {
+		showmsg('防CC等级参数非法', 3);
+	}
+	$file = "<?php\r\n//防CC模块设置\r\ndefine('CC_Defender', " . $defendid . ");\r\n\$is_defend = false;\r\n?>";
 	file_put_contents(SYSTEM_ROOT . "base.php", $file);
 	
 	// 保存高级防CC设置
@@ -2534,7 +2539,7 @@ window.addEventListener('message', function(e) {
 	$captcha_id = isset($_POST["captcha_id"]) ? trim($_POST["captcha_id"]) : '';
 	$captcha_key = isset($_POST["captcha_key"]) ? trim($_POST["captcha_key"]) : '';
 	// 场景开关：checkbox 未勾选时置0，避免 undefined
-	$captcha_scenes = array('free','reg','login','sms','email','recharge','adminlogin','suplogin','supreg');
+	$captcha_scenes = array('free','reg','login','sms','email','recharge','adminlogin','suplogin','supreg','report','workorder');
 	foreach ($captcha_scenes as $_scene) {
 		saveSetting('captcha_open_' . $_scene, isset($_POST['captcha_open_' . $_scene]) ? 1 : 0);
 	}
@@ -2585,6 +2590,8 @@ window.addEventListener('message', function(e) {
 						<label><input name="captcha_open_adminlogin" type="checkbox" value="1" <?php echo $conf["captcha_open_adminlogin"] == 1 ? " checked" : null;?> /> 管理后台登录</label><br />
 						<label><input name="captcha_open_suplogin" type="checkbox" value="1" <?php echo $conf["captcha_open_suplogin"] == 1 ? " checked" : null;?> /> 供货商登录</label><br />
 						<label><input name="captcha_open_supreg" type="checkbox" value="1" <?php echo $conf["captcha_open_supreg"] == 1 ? " checked" : null;?> /> 供货商注册</label><br />
+						<label><input name="captcha_open_report" type="checkbox" value="1" <?php echo $conf["captcha_open_report"] == 1 ? " checked" : null;?> /> 供货商举报</label><br />
+						<label><input name="captcha_open_workorder" type="checkbox" value="1" <?php echo $conf["captcha_open_workorder"] == 1 ? " checked" : null;?> /> 提交工单/投诉（用户中心 + 供货商）</label><br />
 					</div>
 				</div>
 				<div class="form-group">

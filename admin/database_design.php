@@ -2,9 +2,8 @@
 // 数据库设计文档
 
 session_start();
-include '../config.php';
-include '../common.php';
-include '../head.php';
+include '../includes/common.php';
+include './head.php';
 
 // 管理员登录验证
 if ($islogin == 1) {
@@ -1529,4 +1528,5 @@ SELECT * FROM shua_orders WHERE zid = 1001 ORDER BY addtime DESC LIMIT 20;</pre>
     </div>
 </div>
 
-<?php include '../foot.php'; ?>
+</body>
+</html>

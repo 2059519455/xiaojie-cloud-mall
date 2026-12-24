@@ -1,18 +1,21 @@
 <?php
 if(!defined('IN_CRONLITE'))exit();
 $kw=!empty($_GET['kw'])?trim(daddslashes($_GET['kw'])):null;
+// 修复：真实表为 shua_article（pre_article 经 PdoHelper 替换）；原 DBQZ."article" 拼成 shuaarticle 导致 500
+$_where=' active=1';
+$_params=array();
+$link='';
 if($kw){
-	$sql=" title LIKE '%$kw%'";
-	$link="&kw=".$kw;
-}else{
-	$sql=" 1";
+	$_where.=' AND title LIKE :kw';
+	$_params[':kw']='%'.$kw.'%';
+	$link="&kw=".urlencode($kw);
 }
-$msgcount=$DB->getColumn("SELECT count(*) FROM " . DBQZ . "article WHERE active=1");
+$msgcount=$DB->getColumn("SELECT count(*) FROM pre_article WHERE active=1");
 $pagesize=10;
 $pages=ceil($msgcount/$pagesize);
 $page=isset($_GET['page'])?intval($_GET['page']):1;
 $offset=$pagesize*($page - 1);
-$rs=$DB->query("SELECT id,title,content,addtime FROM " . DBQZ . "article WHERE{$sql} AND active=1 ORDER BY top DESC,id DESC LIMIT $offset,$pagesize");
+$rs=$DB->query("SELECT id,title,content,addtime FROM pre_article WHERE{$_where} ORDER BY top DESC,id DESC LIMIT $offset,$pagesize", $_params);
 $msgrow=array();
 while($res = $rs->fetch()){
 	$msgrow[]=$res;

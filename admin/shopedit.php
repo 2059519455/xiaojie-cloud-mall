@@ -147,7 +147,7 @@ if ($my == "add") {
 <div class="col-sm-12 col-md-6">
 <div class="block">
 <div class="block-title"><h3 class="panel-title">商品类型与对接设置</h3></div>
-<input type="hidden" name="backurl" value="<?php echo $_SERVER["HTTP_REFERER"];?>"/>
+<input type="hidden" name="backurl" value="<?php echo htmlspecialchars(isset($_SERVER["HTTP_REFERER"]) ? $_SERVER["HTTP_REFERER"] : '', ENT_QUOTES | ENT_HTML5, 'UTF-8');?>"/>
 <div class="">
 <div class="form-group">
 <label>购买成功后的动作:</label><br>
@@ -709,7 +709,7 @@ $(document).ready(function() {
 			$tid = $DB->lastInsertId();
 			
 			$content = "上架：{$name}";
-			$DB->exec("INSERT INTO `pre_toollogs` (`content`,`date`,`addtime`,`active`) VALUES ('{$content}', CURDATE(), NOW(), 1)");
+			$DB->exec("INSERT INTO `pre_toollogs` (`content`,`date`,`addtime`,`active`) VALUES (:__cs0, CURDATE(), NOW(), 1)",array(':__cs0' => $content));
 			showmsg("添加商品成功！<br/><br/><a href='./shoplist.php?cid=$cid'>>>返回商品列表</a>", 1);
 		} else {
 			showmsg("添加商品失败！" . $DB->error(), 4);

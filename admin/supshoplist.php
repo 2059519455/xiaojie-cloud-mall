@@ -31,7 +31,7 @@ if ($_SESSION['priceselect']) {
 if($my=='edit')
 {
 $tid=$_GET['tid'];
-$row=$DB->getRow("select * from pre_tools where tid='$tid' limit 1");
+$row=$DB->getRow("select * from pre_tools where tid=:__cs0 limit 1",array(':__cs0' => $tid));
 ?>
 <form action="./supshoplist.php?my=edit_submit&tid=<?php echo $tid?>" method="POST" onsubmit="return checkinput()">
 <div class="col-sm-12 col-md-12">
@@ -128,12 +128,22 @@ $row=$DB->getRow("select * from pre_tools where tid='$tid' limit 1");
 </div></div>
 </div>
 </form>
+<script>
+// 审核编辑页：按 default 属性回显供货商提交时选择的分类等下拉值
+$(function(){
+    $("select[default]").each(function(){
+        var d=$(this).attr("default");
+        if(d!==null && d!==undefined && d!==''){ $(this).val(d); }
+    });
+    $("select[name='prid']").trigger('change');
+});
+</script>
 <?php
 }
 elseif($my=='edit_submit')
 {
 $tid=$_GET['tid'];
-$rows=$DB->getRow("select * from pre_tools where tid='$tid' and goods_sid != 0 and audit_status='0' limit 1");
+$rows=$DB->getRow("select * from pre_tools where tid=:__cs0 and goods_sid != 0 and audit_status='0' limit 1",array(':__cs0' => $tid));
 if(!$rows)
     showmsg('当前记录不存在！',3);
 $cid=$_POST['cid'];

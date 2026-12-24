@@ -29,18 +29,22 @@ $limit = 20;
 $start = ($page - 1) * $limit;
 
 $where = '';
+$params = [];
 if(isset($_GET['scene']) && !empty($_GET['scene'])){
-    $where .= "scene='".daddslashes($_GET['scene'])."' AND ";
+    $where .= "scene=:scene AND ";
+    $params[':scene'] = $_GET['scene'];
 }
 if(isset($_GET['status']) && $_GET['status'] !== ''){
-    $where .= "status=".intval($_GET['status'])." AND ";
+    $where .= "status=:status AND ";
+    $params[':status'] = intval($_GET['status']);
 }
 if(isset($_GET['keyword']) && !empty($_GET['keyword'])){
-    $where .= "(to_email LIKE '%".daddslashes($_GET['keyword'])."%' OR subject LIKE '%".daddslashes($_GET['keyword'])."%') AND ";
+    $where .= "(to_email LIKE :kw OR subject LIKE :kw) AND ";
+    $params[':kw'] = '%' . $_GET['keyword'] . '%';
 }
 if($where) $where = substr($where, 0, -4);
 
-$total = $DB->getColumn("SELECT COUNT(*) FROM pre_mail_log".($where?" WHERE $where":""));
+$total = $DB->getColumn("SELECT COUNT(*) FROM pre_mail_log".($where?" WHERE $where":""), $params);
 $pages = ceil($total / $limit);
 
 // 失败原因诊断：按 result 关键词归类
@@ -123,7 +127,7 @@ $hasConfigIssue = !empty($conf['mail_name']) && empty($conf['mail_pwd']) ? false
                 </tr></thead>
                 <tbody>
                 <?php
-                $rs = $DB->query("SELECT * FROM pre_mail_log".($where?" WHERE $where":"")." ORDER BY id DESC LIMIT $start, $limit");
+                $rs = $DB->query("SELECT * FROM pre_mail_log".($where?" WHERE $where":"")." ORDER BY id DESC LIMIT $start, $limit", $params);
                 while($row = $rs->fetch()){
                 ?>
                 <tr>

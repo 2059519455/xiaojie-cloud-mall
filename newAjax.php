@@ -18,7 +18,8 @@ switch ($act)
             $value = json_decode($_POST['value'],true);
             if(empty($value['inputvalue']))exit(json_encode(['code'=>-1,'msg'=>'必要参数为空']));
 
-            $sql = " A.`input`='".daddslashes($value['inputvalue'])."' AND A.tid='$tid'";
+            $params = array(':iv' => $value['inputvalue'], ':tid' => $tid);
+            $sql = " A.`input`=:iv AND A.tid=:tid";
 
         }elseif($_GET['type']=='email'){
             if($conf['query_email_switch']<>1)exit(json_encode(['code'=>-1,'msg'=>'未开启邮箱查询']));
@@ -34,15 +35,19 @@ switch ($act)
             }
 
 
-            $sql = " A.`input`='$email'";
+            $params = array(':iv' => $email);
+            $sql = " A.`input`=:iv";
         }else{
-            $sql = " A.`userid`='$cookiesid'";
+            $params = array(':uid' => $cookiesid);
+            $sql = " A.`userid`=:uid";
         }
         $page = isset($_POST['page']) ? intval($_POST['page']) : 1;
         $limit = 10;
         $start = $limit * ($page - 1);
-        $sql = "SELECT A.*,B.`name` FROM `shua_orders` A LEFT JOIN `shua_tools` B ON A.`tid`=B.`tid` WHERE {$sql} ORDER BY A.`id` DESC LIMIT {$start},{$limit}";
-        $rs = $DB->getAll($sql);
+        $params = isset($params) ? $params : array();
+        $params[':off'] = $start; $params[':lim'] = $limit;
+        $sql = "SELECT A.*,B.`name` FROM `shua_orders` A LEFT JOIN `shua_tools` B ON A.`tid`=B.`tid` WHERE {$sql} ORDER BY A.`id` DESC LIMIT :off,:lim";
+        $rs = $DB->getAll($sql, $params);
         $data = [];
         $count = 0;
         foreach ($rs as $res) {
@@ -66,13 +71,20 @@ switch ($act)
         break;
 
     case 'articelist':
-        $sql = isset($_POST['value']) ? " title LIKE '%".trim(daddslashes($_POST['value']))."%'"  : 1;
-        $total = $DB->getColumn("SELECT count(*) FROM `shua_article` WHERE {$sql}");
+        $ap = array();
+        if (isset($_POST['value']) && trim($_POST['value']) !== '') {
+            $sql = " title LIKE :kw";
+            $ap[':kw'] = '%' . trim($_POST['value']) . '%';
+        } else {
+            $sql = "1=1";
+        }
+        $total = $DB->getColumn("SELECT count(*) FROM `shua_article` WHERE {$sql}", $ap);
         $page = isset($_GET['page']) ? intval($_GET['page']) : 1;
         $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 5;
         $pages= ceil($total/$limit);
         $offset= $limit*($page-1);
-        $data = $DB->getAll("SELECT id,title,content,addtime FROM `shua_article` WHERE {$sql} ORDER BY top DESC,id DESC limit $offset,$limit");
+        $ap[':off']=$offset; $ap[':lim']=$limit;
+        $data = $DB->getAll("SELECT id,title,content,addtime FROM `shua_article` WHERE {$sql} ORDER BY top DESC,id DESC limit :off,:lim", $ap);
         if ($conf['article_rewrite'] == 1) {
             $strStart = './article-';
             $strEnd = '.html';
@@ -97,7 +109,8 @@ switch ($act)
             $data = $DB->getAll("SELECT id,content,date FROM `shua_toollogs` ORDER BY date DESC limit $offset,$limit");
             $result = ['code' => 0, 'msg' => 'success', 'data' => $data, 'total' => $total, 'page' => $pages];
         } else {
-            $data = $DB->getAll("SELECT id,content,date FROM `shua_toollogs` ORDER BY date DESC");
+            // 架构防护：无分页请求限制最大返回条数，避免日志膨胀拖垮接口
+            $data = $DB->getAll("SELECT id,content,date FROM `shua_toollogs` ORDER BY date DESC LIMIT 1000");
             $result = ['code' => 0, 'msg' => 'success', 'data' => $data, 'total' => count($data)];
         }
         exit(json_encode($result));
@@ -117,7 +130,7 @@ switch ($act)
     case 'cartTable':
         if($islogin2 != 1) exit(json_encode(['code'=>-1,'msg'=>'请先登录后再查看购物车']));
 
-        $rs=$DB->getAll("SELECT a.*,b.name,b.input AS inputname,b.shopimg,b.is_curl FROM `shua_cart` AS a LEFT JOIN `shua_tools` AS b ON a.tid=b.tid WHERE a.userid='$cookiesid' AND a.status<=1 ORDER BY a.id ASC");
+        $rs=$DB->getAll("SELECT a.*,b.name,b.input AS inputname,b.shopimg,b.is_curl FROM `shua_cart` AS a LEFT JOIN `shua_tools` AS b ON a.tid=b.tid WHERE a.userid=:__cs0 AND a.status<=1 ORDER BY a.id ASC",array(':__cs0' => $cookiesid));
         $data = [];
         foreach ($rs as $res){
             if($res['is_curl']==2)$res['inputname'] = getFakaInput();

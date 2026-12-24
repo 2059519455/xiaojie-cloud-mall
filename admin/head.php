@@ -208,6 +208,22 @@ $cdnpublic = $cdnLocalUrl;
   <link href="../assets/layui/css/layui.css?ver=<?php echo asset_ver() ?>" rel="stylesheet"/>
   <script src="../assets/layui/layui.js?ver=<?php echo asset_ver() ?>"></script>
   <script>
+  /* CSRF token 自动注入 */
+  (function(){
+    if(typeof jQuery==='undefined')return;
+    if(jQuery._csrfPrefilterInstalled)return;jQuery._csrfPrefilterInstalled=true;
+    jQuery.ajaxPrefilter(function(options,original,xhr){
+      try{
+        var t=window.CSRF_TOKEN;if(!t)return;
+        var m=(options.type||original.type||'GET').toUpperCase();if(m!=='POST')return;
+        if(options.data&&(options.data instanceof FormData||Object.prototype.toString.call(options.data)==='[object FormData]'))return;
+        if(options.processData===false)return;
+        options.data=options.data||{};
+        if(typeof options.data==='string')options.data+='&csrf_token='+encodeURIComponent(t);
+        else if(jQuery.isPlainObject(options.data)&&!('csrf_token' in options.data))options.data.csrf_token=t;
+      }catch(e){}
+    });
+  })();
   // 全局 layer 对象，兼容旧版直接调用 layer.xxx 的写法
   var layer;
   layui.use(['layer'], function(){
@@ -529,7 +545,7 @@ document.addEventListener('DOMContentLoaded',function(){
     '数据中心':'sjzx','经营数据看板':'jysjkb','消息通知中心':'xxtzzx','库存告急':'kcgj',
     '营销工具':'yxgj','每日签到设置':'mrqdsz','推广链接设置':'tgljsz','抽奖商品设置':'cjsp sz','充值返利设置':'czflsz','优惠券管理':'yhqgl','优惠券发放规则':'yhqffgz','用户优惠券管理':'yhyhqgl','防红接口设置':'fhjtsz','数据迁移':'sjqy',
     '内容与素材':'nrysc','文章列表':'wzlb','常见问题':'cjwt','本地图片管理':'bdtpgl',
-    '安全审计':'aqsj','操作与登录审计':'czydlsj','员工管理':'yggl','ip黑名单':'iphmd',
+    '安全审计':'aqsj','安全中心':'aqzx','操作与登录审计':'czydlsj','员工管理':'yggl','ip黑名单':'iphmd',
     'ai智能':'ai','ai助手':'aizs','ai设置':'aisz','ai操作记录':'aiczjl',
     '网站美化':'wzmh','前台美化':'qtmh','鼠标美化':'sbmh','字体美化':'ztmh','背景美化':'bjmh',
     '系统设置':'xtsz','网站信息配置':'wzxxpz','网站公告配置':'wzggpz','微信提醒配置':'wxtxpz','支付接口配置':'zfjtpz','首页模板设置':'symbsz','快捷登录配置':'kjdlpz','分站相关配置':'fzxgpz','验证与ip配置':'yzyippz','防cc攻击设置':'fccgzsz','logo与背景设置':'logoybjpz','计划任务设置':'jhrwsz','系统数据清理':'xtsjql','客服系统设置':'kfxtsz','域名落地页':'ymldy','防墙引导页':'fqy dy','检查版本更新':'jcbbgx','新版音乐系统':'xinyinyuext','音乐系统':'yinyuext',
@@ -1124,7 +1140,7 @@ h4{font-family:"微软雅黑",Georgia,Serif;}
 	<li><a class="<?php echo checkIfActive('fakakms')?>" href="./fakakms.php?my=add">添加卡密</a></li>
 	</ul>
 </li>
-<li class="<?php echo checkIfActive('sitelist,siteprice,mj,userlist,record,tixian,transfer_config,kmlist,rank,sitetask,sitetaskedit')?>">
+<li class="<?php echo checkIfActive('sitelist,siteprice,mj,userlist,record,tixian,transfer_config,kmlist,rank,sitetask,sitetaskedit,sitetask-check')?>">
 	<a href="javascript:void(0)" class="sidebar-nav-menu"><i class="fa fa-chevron-left sidebar-nav-indicator sidebar-nav-mini-hide"></i><i class="fa fa-sitemap sidebar-nav-icon" style="color:#3b82f6"></i><span class="sidebar-nav-mini-hide">客户与分站</span></a>
 	<ul>
 	<li><a class="<?php echo checkIfActive('1,siteprice')?>" href="./sitelist.php?mod=1">分站列表</a></li>
@@ -1137,6 +1153,7 @@ h4{font-family:"微软雅黑",Georgia,Serif;}
 	<li><a class="<?php echo checkIfActive('kmlist')?>" href="./kmlist.php">加款卡密</a></li>
 	<li><a class="<?php echo checkIfActive('rank')?>" href="./rank.php">分站排行</a></li>
 	<li><a class="<?php echo checkIfActive('sitetask,sitetaskedit')?>" href="./sitetask.php">站点任务管理</a></li>
+	<li><a class="<?php echo checkIfActive('sitetask-check')?>" href="./sitetask-check.php">任务审核<?php $pendingTaskCount = get_cached_count('pending_sitetask', 'pre_sitetask_log', 'status=0'); if($pendingTaskCount > 0) echo '<span class="label label-danger">'.$pendingTaskCount.'</span>'; ?></a></li>
 	</ul>
 </li>
 <li class="<?php echo checkIfActive('suplist,suptixian,suprecord,supshoplist,supshoplist2,suprank,sup,supreport')?>">
@@ -1242,9 +1259,10 @@ h4{font-family:"微软雅黑",Georgia,Serif;}
 	<li><a class="<?php echo checkIfActive('images')?>" href="./images.php">本地图片管理</a></li>
 	</ul>
 </li>
-<li class="<?php echo checkIfActive('audit,account,ips')?>">
+<li class="<?php echo checkIfActive('audit,account,ips,security')?>">
 	<a href="javascript:void(0)" class="sidebar-nav-menu"><i class="fa fa-chevron-left sidebar-nav-indicator sidebar-nav-mini-hide"></i><i class="fa fa-shield sidebar-nav-icon" style="color:#dc2626"></i><span class="sidebar-nav-mini-hide">安全审计</span></a>
 	<ul>
+	<li><a class="<?php echo checkIfActive('security')?>" href="./security.php">安全中心</a></li>
 	<li><a class="<?php echo checkIfActive('audit')?>" href="./audit.php">操作与登录审计</a></li>
 	<li><a class="<?php echo checkIfActive('account')?>" href="./account.php">员工管理</a></li>
 	<li><a class="<?php echo checkIfActive('ips')?>" href="./ips.php">IP黑名单</a></li>
@@ -1266,6 +1284,17 @@ h4{font-family:"微软雅黑",Georgia,Serif;}
 	<li><a class="<?php echo checkIfActive('beautify_sidebar')?>" href="./set.php?mod=beautify_sidebar">后台侧边栏框架美化</a></li>
 	<li><a class="<?php echo checkIfActive('beautify_font')?>" href="./set.php?mod=beautify_font">字体美化</a></li>
 	<li><a class="<?php echo checkIfActive('beautify_background')?>" href="./set.php?mod=beautify_background">背景美化</a></li>
+	</ul>
+</li>
+<?php $__hubTab = (basename(isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '') === 'hub.php') ? (isset($_GET['tab']) ? preg_replace('/[^a-z]/', '', (string)$_GET['tab']) : 'config') : ''; ?>
+<li class="<?php echo checkIfActive('hub')?>">
+	<a href="javascript:void(0)" class="sidebar-nav-menu"><i class="fa fa-chevron-left sidebar-nav-indicator sidebar-nav-mini-hide"></i><i class="fa fa-sitemap sidebar-nav-icon" style="color:#10b981"></i><span class="sidebar-nav-mini-hide">站长联动</span></a>
+	<ul>
+	<li class="<?php echo $__hubTab==='config'?'active':''; ?>"><a class="<?php echo $__hubTab==='config'?'active':''; ?>" href="./hub.php?tab=config">附加配置</a></li>
+	<li class="<?php echo $__hubTab==='source'?'active':''; ?>"><a class="<?php echo $__hubTab==='source'?'active':''; ?>" href="./hub.php?tab=source">货源 / 支付展示</a></li>
+	<li class="<?php echo $__hubTab==='chat'?'active':''; ?>"><a class="<?php echo $__hubTab==='chat'?'active':''; ?>" href="./hub.php?tab=chat">站长聊天室</a></li>
+	<li class="<?php echo $__hubTab==='rank'?'active':''; ?>"><a class="<?php echo $__hubTab==='rank'?'active':''; ?>" href="./hub.php?tab=rank">营业额排行榜</a></li>
+	<li class="<?php echo $__hubTab==='style'?'active':''; ?>"><a class="<?php echo $__hubTab==='style'?'active':''; ?>" href="./hub.php?tab=style">模板市场</a></li>
 	</ul>
 </li>
 <li class="<?php echo checkIfActive('site,gonggao,wxmail,pay,template,fenzhan,oauth,captcha,defend,upimg,cron,clean,epay,copygg,mailtest,set_domain_landing,set_wall_guide,update,music')?>">

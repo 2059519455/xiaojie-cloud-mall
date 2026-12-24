@@ -24,7 +24,7 @@ if (isset($_GET["kw"])) {
 }
 ?>	  <div class="table-responsive">
         <table class="table table-striped">
-          <thead><tr><th>ID</th><th>任务名称</th><th>任务类型</th><th title="数字越小越靠前">排序</th><th>任务条件</th><th>状态</th><th>操作</th></tr></thead>
+<thead><tr><th>ID</th><th>任务名称/说明</th><th>任务类型</th><th>任务条件</th><th>奖励金额</th><th title="已发放/可发放总数">发放进度</th><th title="数字越小越靠前">排序</th><th>状态</th><th>操作</th></tr></thead>
           <tbody>
 <?php 
 $pagesize = isset($_GET["num"]) ? intval($_GET["num"]) : 30;
@@ -39,18 +39,24 @@ if (isset($_GET["kw"])) {
 	$rs = $DB->query("SELECT * FROM pre_sitetask ORDER BY sort ASC LIMIT " . $offset . "," . $pagesize);
 }
 while ($res = $rs->fetch()) {
-	$type = "今日";
-	if ($res["task"] == 1) {
-		$type = "总计";
-	}
-	$tasktype = sitetask_type($res["task"]);
-	if ($res["task"] == 5) {
-		$tasktype = $tasktype . "任务";
-	} else {
-		$tasktype = $type . $tasktype . "任务";
-	}
-	$condition = "<font color=\"red\">" . $res["value"] . "|" . $res["money"] . "</font><br>";
-	echo "<tr><td>" . $res["id"] . "</td><td>" . $res["name"] . "</td><td>" . $tasktype . "</td><td>" . $res["sort"] . "</td><td>" . $condition . "</td><td>" . ($res["active"] == 1 ? "<span class=\"btn btn-xs btn-success\" onclick=\"setActive(" . $res["id"] . ",0)\">显示</span>" : "<span class=\"btn btn-xs btn-warning\" onclick=\"setActive(" . $res["id"] . ",1)\">隐藏</span>") . "</td><td><a href=\"./sitetask.php?my=edit&id=" . $res["id"] . "\" class=\"btn btn-info btn-xs\">编辑</a>&nbsp;<span class=\"btn btn-xs btn-danger\" onclick=\"delTask(" . $res["id"] . ")\">删除</span></td></tr>\n";
+    $type = ($res["type"] == 1) ? "总计" : "今日";
+    $tasktype = sitetask_type($res["task"]);
+    if ($res["task"] == 5) {
+        $tasktype = $tasktype . "任务";
+    } else {
+        $tasktype = $type . $tasktype . "任务";
+    }
+    $claimed = intval($DB->getColumn("SELECT COUNT(*) FROM pre_sitetask_log WHERE taskid=:tid AND status=1", array(':tid' => $res["id"])));
+    $quota = intval($res["quantity"]);
+    $pct = $quota > 0 ? min(100, round($claimed / $quota * 100)) : 0;
+    $barColor = $pct >= 100 ? 'progress-bar-danger' : 'progress-bar-success';
+    $progress = '<div style="min-width:82px"><div class="progress progress-xs" style="margin:0 0 3px;height:6px"><div class="progress-bar ' . $barColor . '" style="width:' . $pct . '%"></div></div><small>' . $claimed . '/' . $quota . '</small></div>';
+    $desc = $res["desc"] ? '<br><small style="color:#999;display:inline-block;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' . htmlspecialchars($res["desc"], ENT_QUOTES) . '">' . htmlspecialchars($res["desc"], ENT_QUOTES) . '</small>' : '';
+    $condition = '<font color="red">' . htmlspecialchars($res["value"], ENT_QUOTES) . '</font>';
+    $statusBtn = $res["active"] == 1
+        ? '<span class="btn btn-xs btn-success" onclick="setActive(' . $res["id"] . ',0)">显示</span>'
+        : '<span class="btn btn-xs btn-warning" onclick="setActive(' . $res["id"] . ',1)">隐藏</span>';
+    echo "<tr><td>" . $res["id"] . "</td><td>" . htmlspecialchars($res["name"], ENT_QUOTES) . $desc . "</td><td>" . $tasktype . "</td><td>" . $condition . "</td><td><span class=\"text-success\">¥" . htmlspecialchars($res["money"], ENT_QUOTES) . "</span></td><td>" . $progress . "</td><td>" . $res["sort"] . "</td><td>" . $statusBtn . "</td><td><a href=\"./sitetask.php?my=edit&id=" . $res["id"] . "\" class=\"btn btn-info btn-xs\">编辑</a>&nbsp;<span class=\"btn btn-xs btn-danger\" onclick=\"delTask(" . $res["id"] . ")\">删除</span></td></tr>\n";
 }
 ?>          </tbody>
         </table>

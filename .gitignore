@@ -11,13 +11,17 @@ id_ed25519
 
 # ===== 运行时缓存 / 日志 / 临时（目录内容不跟踪） =====
 admin/cache/*
+cache/*
+!cache/.gitkeep
 includes/cache/*
 other/cache/*
 other/includes/cache/*
+other/session_data/*
 includes/log/*
 other/log/*
 temp/backup/*
 temp/update/*
+spider/*
 *.log
 *.tmp
 *.lock

@@ -1,20 +1,29 @@
 <?php
-if($conf['cdnpublic']==1){
-	$cdnpublic = 'https://lib.baomitu.com/';
-}elseif($conf['cdnpublic']==2){
-	$cdnpublic = 'https://cdn.bootcdn.net/ajax/libs/';
-}elseif($conf['cdnpublic']==4){
-	$cdnpublic = 'https://www.zstatic.net/';
-}else{
-	$cdnpublic = 'https://lib.baomitu.com/';
-}
-if(!empty($conf['staticurl'])){
-	$cdnserver = '//'.$conf['staticurl'].'/';
-}else{
-	$cdnserver = '../';
-}
+// 模板路由统一：CDN 映射收敛到 lib\TemplateRoute（等价迁移，URL 不变）
+require_once SYSTEM_ROOT . 'lib/TemplateRoute.php';
+$cdnpublic = \lib\TemplateRoute::cdnPrefix($conf, 'user');
+$cdnserver = \lib\TemplateRoute::cdnServer($conf);
 
 $ui_user = array('bg-primary','bg-primary','bg-light dker');
+
+// 用户中心菜单入口按需显示：无对应内容则隐藏，避免空入口
+$showTaskEntry = false; $showCouponEntry = false; $showApiEntry = false;
+try {
+    // 任务中心：后台有启用的任务
+    if (isset($DB) && $DB) {
+        $showTaskEntry = $DB->getColumn("SELECT COUNT(*) FROM pre_sitetask WHERE active=1") > 0;
+        // 优惠券：本用户有券 / 后台有领券规则 / 后台有优惠券
+        $myzid = intval(isset($userrow['zid']) ? $userrow['zid'] : 0);
+        $hasMyCoupon = $DB->getColumn("SELECT COUNT(*) FROM pre_user_coupons WHERE zid=:z LIMIT 1", array(':z'=>$myzid));
+        $hasRule = $DB->getColumn("SELECT COUNT(*) FROM pre_coupon_rules LIMIT 1");
+        $hasCoupon = $DB->getColumn("SELECT COUNT(*) FROM pre_coupons LIMIT 1");
+        $showCouponEntry = ($hasMyCoupon > 0 || $hasRule > 0 || $hasCoupon > 0);
+    }
+} catch (Exception $e) { $showTaskEntry = false; $showCouponEntry = false; }
+// 对接配置：MD5 或 RSA 签名至少一个开启
+$apiMd5On = (isset($conf['api_md5_enabled']) && $conf['api_md5_enabled'] == '1');
+$apiRsaOn = (isset($conf['api_rsa_enabled']) && $conf['api_rsa_enabled'] == '1');
+$showApiEntry = ($apiMd5On || $apiRsaOn);
 
 if(substr($userrow['user'],0,3)=='qq_' && !empty($userrow['nickname'])){
 	$nickname = htmlspecialchars($userrow['nickname']);
@@ -150,6 +159,14 @@ if($userrow['status']==0){
                   <span>用户中心</span>
                 </a>
               </li>
+<?php if($showTaskEntry){ ?>
+              <li class="<?php echo checkIfActive('sitetask')?>">
+                <a href="./sitetask.php">
+                  <i class="fa fa-tasks"></i>
+                  <span>任务中心</span>
+                </a>
+              </li>
+<?php } ?>
 	<li class="">
                 <a href="../">
                   <i class="fa fa-home"></i>
@@ -239,18 +256,22 @@ if($userrow['status']==0){
                   <span>收支明细</span>
                 </a>
               </li>
+<?php if($showCouponEntry){ ?>
               <li class="<?php echo checkIfActive('coupon')?>">
                 <a href="./coupon.php">                      
                   <i class="fa fa-ticket"></i>
                   <span>我的优惠券</span>
                 </a>
               </li>
+<?php } ?>
+<?php if($showApiEntry){ ?>
 			  <li class="<?php echo checkIfActive('api_config')?>">
                 <a href="./api_config.php">
                   <i class="fa fa-plug"></i>
                   <span>对接配置</span>
                 </a>
               </li>
+<?php } ?>
 
 	<?php if($userrow['power']>0 && $conf['fenzhan_rank']==1){?>
               <li class="<?php echo checkIfActive('rank')?>">

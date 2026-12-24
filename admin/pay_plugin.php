@@ -20,7 +20,8 @@ $msg = '';
 $err = '';
 
 if ($act == 'upload' && $_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (empty($_FILES['plugin_zip']['tmp_name'])) {
+    if (!checkRefererHost()) { $err = '非法请求来源，请从本站后台提交'; $act = 'list'; }
+    elseif (empty($_FILES['plugin_zip']['tmp_name'])) {
         $err = '请选择要上传的插件压缩包';
     } elseif (!class_exists('ZipArchive')) {
         $err = '服务器未开启 ZipArchive 扩展，无法在线安装，请手动解压上传到 /plugins/ 目录';
@@ -52,8 +53,16 @@ if ($act == 'upload' && $_SERVER['REQUEST_METHOD'] == 'POST') {
                     if (substr($n, -1) == '/') continue;
                     $rel = $prefix ? substr($n, strlen($prefix)) : $n;
                     if (strpos($rel, $pluginName . '/') !== 0 && $rel !== $pluginName . '_plugin.php') continue;
+                    // 修复 zip slip：拒绝目录穿越/绝对路径/NUL，且解压目标必须落在 PAYPLUGIN_ROOT 内
+                    if ($rel === '' || strpos($rel, "\0") !== false) continue;
+                    if (preg_match('#(^|/)\.\.($|/)#', $rel) || $rel[0] === '/' || preg_match('#^[a-zA-Z]:#', $rel)) continue;
                     $dest = PAYPLUGIN_ROOT . $rel;
-                    if (!is_dir(dirname($dest))) @mkdir(dirname($dest), 0755, true);
+                    $rootReal = realpath(PAYPLUGIN_ROOT) ?: rtrim(PAYPLUGIN_ROOT, '/');
+                    $destReal = dirname($dest);
+                    if (!is_dir($destReal)) @mkdir($destReal, 0755, true);
+                    $destReal = realpath($destReal);
+                    if ($destReal === false || strpos($destReal . '/', rtrim($rootReal, '/') . '/') !== 0) { $ok = false; continue; }
+                    $dest = $destReal . '/' . basename($dest);
                     $fp = @fopen($dest, 'w');
                     if (!$fp) { $ok = false; continue; }
                     fwrite($fp, $zip->getFromIndex($i));

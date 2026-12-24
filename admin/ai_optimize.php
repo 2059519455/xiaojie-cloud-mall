@@ -1076,8 +1076,8 @@ function callAIOptimize($type, $content, $prompt) {
         curl_setopt($ch, CURLOPT_COOKIE, $_SERVER['HTTP_COOKIE']); 
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 30); 
         curl_setopt($ch, CURLOPT_TIMEOUT, 120); 
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); 
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false); 
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1)); 
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0); 
         curl_setopt($ch, CURLOPT_FAILONERROR, false); 
         
         

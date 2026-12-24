@@ -103,10 +103,11 @@ if (!function_exists('processNotify')) {
         // 发货幂等保护：进程级文件锁，防止并发下同一订单重复发货
     function processNotify_lock($trade_no_out)
     {
-        $dir = defined('SYSTEM_ROOT') ? SYSTEM_ROOT . 'cache/'
-             : (defined('ROOT') ? ROOT . 'includes/cache/' : sys_get_temp_dir() . '/');
+        // 锁目录固定落在站点根 cache/，避免多入口 SYSTEM_ROOT/ROOT 定义不一致导致锁文件不同、互斥失效
+        $dir = defined('ROOT') ? ROOT . 'cache/'
+             : (defined('SYSTEM_ROOT') ? SYSTEM_ROOT . 'cache/' : dirname(dirname(__FILE__)) . '/cache/');
         if (!is_dir($dir)) @mkdir($dir, 0755, true);
-        $file = $dir . 'paynotify_' . md5($trade_no_out) . '.lock';
+        $file = $dir . 'paynotify_' . md5((string)$trade_no_out) . '.lock';
         $fp = @fopen($file, 'c');
         if (!$fp) return null;
         if (!@flock($fp, LOCK_EX)) { @fclose($fp); return null; }
@@ -122,6 +123,11 @@ if (!function_exists('processNotify')) {
     {
         $trade_no_out = $order['trade_no'];
         $fp = processNotify_lock($trade_no_out);
+        // 拿不到锁时明确拒绝，不再静默放行进入 processNotify_do
+        if (!$fp) {
+            payplugin_log('【拒绝回调】无法获取发货锁 trade_no=' . $trade_no_out);
+            return false;
+        }
         try {
             $res = processNotify_do($order, $trade_no, $buyer);
         } catch (Exception $e) {
@@ -181,11 +187,12 @@ if (!function_exists('processNotify')) {
 
         try {
             $DB->beginTransaction();
-            $updated = $DB->exec(
+            // 原子占位：execRows 返回真实影响行数，只有恰好抢到 1 行（status 由 0→1）才允许发货
+            $updated = $DB->execRows(
                 "UPDATE `pre_pay` SET `status`='1', `endtime`=:date, `api_trade_no`=:api_trade_no WHERE `trade_no`=:trade_no AND `status`='0'",
                 array(':date' => $date, ':api_trade_no' => $trade_no, ':trade_no' => $trade_no_out)
             );
-            if ($updated) {
+            if ($updated === 1) {
                 $srow = $DB->getRow("SELECT * FROM pre_pay WHERE trade_no=:trade_no LIMIT 1", array(':trade_no' => $trade_no_out));
 
                 // 发货前留痕：事后可直接核对这个订单号到底发过几次货

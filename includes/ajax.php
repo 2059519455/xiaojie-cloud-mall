@@ -22,13 +22,13 @@ switch($act){
         }
         
         // 查询商品是否存在
-        $row = $DB->getRow("SELECT * FROM pre_tools WHERE tid='$goods_id' LIMIT 1");
+        $row = $DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $goods_id));
         if(!$row) {
             exit('{"code":-1,"msg":"商品不存在"}');
         }
         
         // 检查是否已经报备过
-        $exist = $DB->getRow("SELECT * FROM pre_pan_invalid WHERE goods_id='$goods_id' AND status=0 LIMIT 1");
+        $exist = $DB->getRow("SELECT * FROM pre_pan_invalid WHERE goods_id=:__cs0 AND status=0 LIMIT 1",array(':__cs0' => $goods_id));
         if($exist) {
             exit('{"code":-1,"msg":"该商品已有待处理的报备记录，请勿重复提交"}');
         }
@@ -109,7 +109,7 @@ switch($act){
         if($status<0 || $status>3)
             exit('{"code":-1,"msg":"无效的状态值"}');
         
-        if($DB->exec("UPDATE pre_pan_invalid SET status='$status',process_time=NOW() WHERE id='$id'") !== false){
+        if($DB->exec("UPDATE pre_pan_invalid SET status=:__cs0,process_time=NOW() WHERE id=:__cs1",array(':__cs0' => $status,':__cs1' => $id)) !== false){
             exit('{"code":0,"msg":"设置成功"}');
         }else{
             exit('{"code":-1,"msg":"设置失败'.$DB->error().'"}');
@@ -371,13 +371,13 @@ switch($act){
         $reason = trim(htmlspecialchars($_POST['reason']));
         
         // 检查商品是否存在
-        $row = $DB->getRow("SELECT * FROM pre_tools WHERE tid='$tid' LIMIT 1");
+        $row = $DB->getRow("SELECT * FROM pre_tools WHERE tid=:__cs0 LIMIT 1",array(':__cs0' => $tid));
         if(!$row) {
             exit('{"code":-1,"msg":"商品不存在"}');
         }
         
         // 检查是否已经报备过
-        $count = $DB->getColumn("SELECT count(*) FROM pre_netdisk_reports WHERE tid='$tid' AND status<2");
+        $count = $DB->getColumn("SELECT count(*) FROM pre_netdisk_reports WHERE tid=:__cs0 AND status<2",array(':__cs0' => $tid));
         if($count > 0) {
             exit('{"code":-1,"msg":"该商品已有人报备，正在处理中"}');
         }

@@ -15,6 +15,8 @@ class CaptchaVerify {
         'adminlogin' => 'captcha_open_adminlogin',
         'suplogin'   => 'captcha_open_suplogin',
         'supreg'     => 'captcha_open_supreg',
+        'report'     => 'captcha_open_report',
+        'workorder'  => 'captcha_open_workorder',
     );
 
         // 判断某场景是否需要验证

@@ -30,7 +30,7 @@ while($res = $rs->fetch()){
 }
 $count = array();
 foreach($class as $row){
-    $count[$row['cid']] = $DB->getColumn("SELECT count(*) FROM pre_tools WHERE cid='{$row['cid']}' AND active=1");
+    $count[$row['cid']] = $DB->getColumn("SELECT count(*) FROM pre_tools WHERE cid=:__cs0 AND active=1",array(':__cs0' => $row['cid']));
 }
 
 // 获取默认分类ID
@@ -570,10 +570,10 @@ if(empty($_GET['cid'])){
                 $price_obj = new \lib\Price(1);
             }
             
-            $rs=$DB->query("SELECT * FROM pre_tools WHERE cid='{$cid}' AND active=1 ORDER BY sort ASC");
+            $rs=$DB->query("SELECT * FROM pre_tools WHERE cid=:__cs0 AND active=1 ORDER BY sort ASC",array(':__cs0' => $cid));
             while($res = $rs->fetch()){
                 if($res['is_curl']==4){
-                    $count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid='{$res['tid']}' and orderid=0");
+                    $count = $DB->getColumn("SELECT count(*) FROM pre_faka WHERE tid=:__cs0 and orderid=0",array(':__cs0' => $res['tid']));
                 }else{
                     $count = $res['stock'];
                 }
@@ -785,7 +785,8 @@ if(empty($_GET['cid'])){
         
         return binl2hex(core_md5(str2binl(s), s.length * chrsz));
     }
-    var sys_key = '<?php echo SYS_KEY?>';
+    // 安全修复：不再向前端输出 SYS_KEY（它用于服务端生成订单凭条 skey，
+    // 一旦泄露到浏览器，攻击者可遍历订单 id 伪造 skey 查看任意订单卡密）
     $(document).ready(function(){
         // 记录滚动位置
         var scrollPosition;

@@ -173,6 +173,37 @@ class MessageSend {
             'email'        => $user_email,
             'admin_notice' => '【管理员通知】此订单由用户 ' . $user_email . ' 下单，请及时处理。',
         ], 0);
+
+        // 邮件通知下单用户本人：复用 faka（卡密发货通知）模板，用户视角的订单/发货通知。
+        // 收件邮箱优先取已登录用户的绑定邮箱（shua_site.email），游客/未绑定回退到下单输入邮箱。
+        $orderZid = intval($order_zid);
+        $userMail = '';
+        if ($orderZid > 1 && isset($DB)) {
+            try { $userMail = trim((string)$DB->getColumn("SELECT email FROM pre_site WHERE zid=:z LIMIT 1", array(':z' => $orderZid))); } catch (\Throwable $e) { $userMail = ''; }
+        }
+        if ($userMail === '' || !filter_var($userMail, FILTER_VALIDATE_EMAIL)) $userMail = $user_email;
+        // 去重：若 processOrder/do_goods 主流程已直发过该订单的卡密邮件，跳过，避免同一订单发两封
+        if ($userMail !== '' && filter_var($userMail, FILTER_VALIDATE_EMAIL) && empty($GLOBALS['faka_notified_'.$orderid])) {
+            try {
+                \lib\MailSystem::send($userMail, 'faka', [
+                    'orderid'   => $orderid,
+                    'goodsname' => $name,
+                    'goods_name' => $name,
+                    'goods_name_short' => $namelite,
+                    'goodsdesc' => $goodsdesc ?: '暂无简介',
+                    'alert'      => $goodsdesc ?: '暂无简介',
+                    'input_data' => $inputsdata,
+                    'username'  => $userMail,
+                    'money'     => $money,
+                    'pay_type'  => $paytype,
+                    'num'       => $num,
+                    'status'    => $statusname,
+                    'date'      => $date,
+                    'kami'      => $kami,
+                    'email'     => $userMail,
+                ], $orderZid);
+            } catch (\Throwable $e) {}
+        }
         // 短信通知（独立渠道，与邮件/微信并行）：管理员 + 下单用户各发一条，各用对应视角模板
         $smsVars = array('orderid' => $orderid, 'goodsname' => $name, 'num' => $num, 'money' => $money,
             'account' => $array[0], 'paytype' => $paytype, 'status' => $statusname, 'sitename' => isset($conf['sitename']) ? $conf['sitename'] : '');
@@ -190,7 +221,7 @@ class MessageSend {
     }
 
         // 对接失败提醒
-    static public function orderbuy_fail($name, $inputname, $inputnames, $array, $money, $num, $paytype, $status, $param, $result) {
+    static public function orderbuy_fail($name, $inputname, $inputnames, $array, $money, $num, $paytype, $status, $param, $result, $orderid = '') {
         global $date, $conf;
         if (($conf['message_duijie'] ?? 0) == 0) return;
 
@@ -224,8 +255,10 @@ class MessageSend {
         self::tryWechat($sub, $msg);
         $mail_name = $conf['mail_recv'] ? $conf['mail_recv'] : $conf['mail_name'];
         \lib\MailSystem::send($mail_name, 'order_fail', [
+            'goodsname'    => $name,
             'goods_name'   => $name,
             'goods_name_short' => $namelite,
+            'orderid'      => $orderid,
             'input_data'   => $inputsdata,
             'money'        => $money,
             'pay_type'     => $paytype,

@@ -20,6 +20,9 @@ if(isset($_COOKIE["admin_token"]))
 if($islogin!=1){
     exit(json_encode(['success'=>false, 'message'=>'未登录']));
 }
+// 修复：CSRF 守卫，阻断跨站提交配置变更
+if (!checkRefererHost()) exit(json_encode(array('success'=>false, 'message'=>'非法请求来源')));
+
 
 $do=isset($_POST['do'])?$_POST['do']:null;
 

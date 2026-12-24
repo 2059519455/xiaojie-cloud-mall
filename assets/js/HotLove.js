@@ -1749,6 +1749,11 @@ $("#start").click(function(){
                     var v = obj[num]['name'];
                     $("#roll").html(v);
                 },100);
+			}else if(choujiang.login == 1){
+				layer.confirm(choujiang.msg,{icon:3,title:'提示',btn:['去登录','取消']},function(index){
+					layer.close(index);
+					window.location.href=choujiang.loginurl||'./user/login.php';
+				});
 			}else{
 				layer.alert(choujiang.msg);
 			}

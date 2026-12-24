@@ -50,10 +50,12 @@ if($model !== '') {
         m_fail('模型名不在当前厂商支持列表内。' . $tip);
     }
 }
-$row = $DB->getRow("SELECT k FROM pre_config WHERE k='ai_model' LIMIT 1");
-if($row) $DB->exec("UPDATE pre_config SET v=:v WHERE k='ai_model'", array(':v' => $model));
-else $DB->exec("INSERT INTO pre_config (k, v) VALUES ('ai_model', :v)", array(':v' => $model));
-if($model !== '') $msg .= '，模型：' . $model;
+if($model !== '') {
+    $row = $DB->getRow("SELECT k FROM pre_config WHERE k='ai_model' LIMIT 1");
+    if($row) $DB->exec("UPDATE pre_config SET v=:v WHERE k='ai_model'", array(':v' => $model));
+    else $DB->exec("INSERT INTO pre_config (k, v) VALUES ('ai_model', :v)", array(':v' => $model));
+    $msg .= '，模型：' . $model;
+}
 try { $CACHE->clear('config'); $CACHE->update(); } catch (Throwable $e) {}
 
 if(ob_get_length()) ob_clean();

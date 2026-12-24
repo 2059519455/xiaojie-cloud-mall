@@ -12,7 +12,7 @@ if ($islogin != 1) {
 }
 
 // 配置区
-$remote_api_base = 'https://auth.baiseyun.top/api/';
+$remote_api_base = 'https://auth.xjyvps.cn/api/';
 $remote_token = 'XjY2026#k9mP$vLq3@nR8wZt5!bC7eF';
 
 $temp_dir = dirname(__DIR__) . '/temp/update/';
@@ -47,8 +47,8 @@ function curlRequest($url, $data = null, $timeout = 30) {
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify && $isHttps);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, ($verify && $isHttps) ? 2 : 0);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify && $isHttps && (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, ($verify && $isHttps && (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1)) ? 2 : 0);
         curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
@@ -79,7 +79,7 @@ function initLocalTables() {
     global $DB;
     $sql1 = "CREATE TABLE IF NOT EXISTS `pre_local_update_config` (
         `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-        `current_ver` varchar(50) NOT NULL DEFAULT '1.0.11-stable2',
+        `current_ver` varchar(50) NOT NULL DEFAULT '1.0.11-stable3',
         `auto_upgrade` tinyint(1) NOT NULL DEFAULT '1' COMMENT '0=关闭 1=开启（仅常规版本）',
         `subscribe_channel` varchar(200) NOT NULL DEFAULT 'preview,beta,rc,stable' COMMENT '订阅通道，逗号分隔',
         `last_check_time` int(11) NOT NULL DEFAULT '0',
@@ -111,7 +111,7 @@ function initLocalTables() {
 
     $count = $DB->getRow("SELECT COUNT(*) as c FROM pre_local_update_config");
     if ($count && intval($count['c']) == 0) {
-        $DB->exec("INSERT INTO pre_local_update_config (current_ver, auto_upgrade, subscribe_channel, last_check_time) VALUES ('1.0.11-stable2', 1, 'preview,beta,rc,stable', 0)");
+        $DB->exec("INSERT INTO pre_local_update_config (current_ver, auto_upgrade, subscribe_channel, last_check_time) VALUES ('1.0.11-stable3', 1, 'preview,beta,rc,stable', 0)");
     }
 }
 
@@ -120,7 +120,7 @@ function getLocalConfig() {
     $row = $DB->getRow("SELECT * FROM pre_local_update_config ORDER BY id DESC LIMIT 1");
     if (!$row) {
         initLocalTables(); // 没有配置自动初始化表
-        $DB->exec("INSERT INTO pre_local_update_config (current_ver, auto_upgrade, subscribe_channel, last_check_time) VALUES ('1.0.11-stable2', 1, 'preview,beta,rc,stable', 0)");
+        $DB->exec("INSERT INTO pre_local_update_config (current_ver, auto_upgrade, subscribe_channel, last_check_time) VALUES ('1.0.11-stable3', 1, 'preview,beta,rc,stable', 0)");
         return $DB->getRow("SELECT * FROM pre_local_update_config ORDER BY id DESC LIMIT 1");
     }
     return $row;
@@ -301,8 +301,8 @@ function downloadFile($url, $savePath, $timeout = 60) {
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify && $isHttps);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, ($verify && $isHttps) ? 2 : 0);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify && $isHttps && (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, ($verify && $isHttps && (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1)) ? 2 : 0);
         curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['X-Update-Token: ' . $remote_token]);

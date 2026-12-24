@@ -14,7 +14,7 @@ if($userrow['power']==0){
 if($userrow['power']==2){
 	$price = $conf['fenzhan_price2'];
 	if($userrow['upzid']>1){
-		$ktfz_price2 = $DB->getColumn("SELECT ktfz_price2 FROM pre_site WHERE zid='{$userrow['upzid']}' LIMIT 1");
+		$ktfz_price2 = $DB->getColumn("SELECT ktfz_price2 FROM pre_site WHERE zid=:__cs0 LIMIT 1",array(':__cs0' => $userrow['upzid']));
 		if($ktfz_price2 && $ktfz_price2>0){
 			$price = $ktfz_price2;
 		}
@@ -22,7 +22,7 @@ if($userrow['power']==2){
 }else{
 	$price = $conf['fenzhan_price'];
 	if($userrow['upzid']>1){
-		$ktfz_price = $DB->getColumn("SELECT ktfz_price FROM pre_site WHERE zid='{$userrow['upzid']}' LIMIT 1");
+		$ktfz_price = $DB->getColumn("SELECT ktfz_price FROM pre_site WHERE zid=:__cs0 LIMIT 1",array(':__cs0' => $userrow['upzid']));
 		if($ktfz_price && $ktfz_price>0){
 			$price = $ktfz_price;
 		}
@@ -33,7 +33,7 @@ if($userrow['endtime']>date("Y-m-d")) $endtime = date("Y-m-d", strtotime("+ {$fe
 else $endtime = date("Y-m-d", strtotime("+ {$fenzhan_expiry} months"));
 if($_GET['act']=='submit'){
 	if($price>$userrow['rmb'])exit("<script language='javascript'>alert('你的余额不足，请充值！');window.location.href='./';</script>");
-	$DB->exec("UPDATE `pre_site` SET `endtime`='$endtime',`rmb`=`rmb`-'{$price}' WHERE `zid`='{$userrow['zid']}'");
+	$DB->exec("UPDATE `pre_site` SET `endtime`=:__cs0,`rmb`=`rmb`-:__cs1 WHERE `zid`=:__cs2",array(':__cs0' => $endtime,':__cs1' => $price,':__cs2' => $userrow['zid']));
 	addPointRecord($userrow['zid'], $price, '消费', '自助续期站点');
 	exit("<script language='javascript'>alert('恭喜你成功续期到{$endtime}！');window.location.href='index.php';</script>");
 }

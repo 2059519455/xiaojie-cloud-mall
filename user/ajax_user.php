@@ -80,7 +80,7 @@ switch ($act) {
             $session = md5($user . $pwd . $password_hash);
             $token   = authcode("{$userrow['zid']}\t{$session}", 'ENCODE', SYS_KEY);
             ob_clean();
-            setcookie("user_token", $token, time() + 604800, '/');
+            setcookie("user_token", $token, time() + 604800, "/", '', false, true);
             // 密码修改成功安全提醒（统一通知中心）
             notify_push('password_change', array(
                 'uid' => $userrow['zid'], 'zid' => $userrow['zid'],
@@ -97,7 +97,7 @@ switch ($act) {
         $price_obj = new \lib\Price($userrow['zid'], $userrow);
         $up        = intval($_POST['up']);
         $cid       = intval($_POST['cid']);
-        $kw        = trim(daddslashes($_POST['kw']));
+        $kw        = trim($_POST['kw']);
         
         if ($up <= 0) {
             exit('{"code":-1,"msg":"输入值不正确"}');
@@ -106,16 +106,19 @@ switch ($act) {
             exit('{"code":-1,"msg":"商品售价最高不能超过原售价的2倍"}');
         }
         
-        // 构建查询条件
+        // 构建查询条件（参数化）
         $where = "active=1";
+        $params = [];
         if ($cid > 0) {
-            $where .= " AND cid='{$cid}'";
+            $where .= " AND cid=:cid";
+            $params[':cid'] = $cid;
         }
         if (!empty($kw)) {
-            $where .= " AND name LIKE '%{$kw}%'";
+            $where .= " AND name LIKE :kw";
+            $params[':kw'] = '%' . $kw . '%';
         }
         
-        $sql  = $DB->query("select * from pre_tools where {$where}");
+        $sql  = $DB->query("select * from pre_tools where {$where}", $params);
         $data = [];
         while ($row = $sql->fetch()) {
             if ($row['price'] == 0) {
@@ -141,7 +144,7 @@ switch ($act) {
         }
         
         // 保存历史记录
-        $price_history = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$userrow['zid']}'");
+        $price_history = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
         $original_price = [];
         while ($row = $price_history->fetch()) {
             $original_price[$row['tid']] = [
@@ -165,7 +168,7 @@ switch ($act) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
         
         // 插入历史记录
-        $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES ('{$userrow['zid']}', '{$history_data}', '{$history_desc}', NOW())");
+        $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES (:__cs0, :__cs1, :__cs2, NOW())",array(':__cs0' => $userrow['zid'],':__cs1' => $history_data,':__cs2' => $history_desc));
         
         // 使用事务确保操作的原子性
         $DB->beginTransaction();
@@ -201,28 +204,31 @@ switch ($act) {
     case 'reset_price':
         unset($islogin2);
         $cid = intval($_POST['cid']);
-        $name = trim(daddslashes($_POST['name']));
+        $name = trim($_POST['name']);
         $status = intval($_POST['status']);
         
-        // 构建查询条件
+        // 构建查询条件（参数化）
         $where = "active=1";
+        $params = [];
         
         // 分类条件
         if (!empty($cid) && $cid != '0') {
-            // 处理多选分类，转换为数组
             $cid_array = explode(',', $cid);
-            // 过滤掉无效值
             $cid_array = array_filter($cid_array, function($id) {
                 return is_numeric($id) && $id > 0;
             });
             if (!empty($cid_array)) {
-                $where .= " AND cid IN ('" . implode("','", $cid_array) . "')";
+                $ph = [];
+                $ci = 0;
+                foreach ($cid_array as $c) { $ph[] = ':cid' . $ci; $params[':cid' . $ci] = $c; $ci++; }
+                $where .= " AND cid IN (" . implode(',', $ph) . ")";
             }
         }
         
         // 名称条件
         if (!empty($name)) {
-            $where .= " AND name LIKE '%$name%'";
+            $where .= " AND name LIKE :name";
+            $params[':name'] = '%' . $name . '%';
         }
         
         // 状态条件
@@ -233,7 +239,7 @@ switch ($act) {
         }
         
         // 查询符合条件的商品
-        $sql = $DB->query("SELECT tid FROM pre_tools WHERE {$where}");
+        $sql = $DB->query("SELECT tid FROM pre_tools WHERE {$where}", $params);
         $tids = [];
         while ($row = $sql->fetch()) {
             $tids[] = $row['tid'];
@@ -242,7 +248,7 @@ switch ($act) {
         $reset_count = 0;
         if (!empty($tids)) {
             // 删除前保存历史记录
-            $price_history = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$userrow['zid']}'");
+            $price_history = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
             $original_price = [];
             while ($row = $price_history->fetch()) {
                 $original_price[$row['tid']] = [
@@ -265,11 +271,11 @@ switch ($act) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
             
             // 插入历史记录
-            $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES ('{$userrow['zid']}', '{$history_data}', '{$history_desc}', NOW())");
+            $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES (:__cs0, :__cs1, :__cs2, NOW())",array(':__cs0' => $userrow['zid'],':__cs1' => $history_data,':__cs2' => $history_desc));
             
             // 从pre_site_price表中删除这些商品的价格记录
             $tid_list = implode(',', $tids);
-            $reset_count = $DB->exec("DELETE FROM pre_site_price WHERE zid='{$userrow['zid']}' AND tid IN ({$tid_list})");
+            $reset_count = $DB->exec("DELETE FROM pre_site_price WHERE zid=:__cs0 AND tid IN ({$tid_list})",array(':__cs0' => $userrow['zid']));
         }
         
         if ($reset_count > 0) {
@@ -314,25 +320,32 @@ switch ($act) {
             exit('{"code":-1,"msg":"百分比必须为正数"}');
         }
         
-        // 构建查询条件
+        // 构建查询条件（参数化）
         $where = "active=1";
+        $params = [];
         
         // 分类条件
         if (!empty($cid) && $cid != '0') {
-            // 处理多选分类，转换为数组
             $cid_array = explode(',', $cid);
-            // 过滤掉无效值
             $cid_array = array_filter($cid_array, function($id) {
                 return is_numeric($id) && $id > 0;
             });
             if (!empty($cid_array)) {
-                $where .= " AND cid IN ('" . implode("','", $cid_array) . "')";
+                $ph = [];
+                $ci = 0;
+                foreach ($cid_array as $c) {
+                    $ph[] = ':cid' . $ci;
+                    $params[':cid' . $ci] = $c;
+                    $ci++;
+                }
+                $where .= " AND cid IN (" . implode(',', $ph) . ")";
             }
         }
         
         // 名称条件
         if (!empty($name)) {
-            $where .= " AND name LIKE '%" . daddslashes($name) . "%'";
+            $where .= " AND name LIKE :name";
+            $params[':name'] = '%' . $name . '%';
         }
         
         // 状态条件
@@ -343,10 +356,10 @@ switch ($act) {
         }
         
         // 查询符合条件的商品数量，移除数量限制
-        $total_count = $DB->getColumn("SELECT count(*) FROM pre_tools WHERE {$where}");
+        $total_count = $DB->getColumn("SELECT count(*) FROM pre_tools WHERE {$where}", $params);
         
         // 查询符合条件的商品
-        $sql = $DB->query("SELECT * FROM pre_tools WHERE {$where}");
+        $sql = $DB->query("SELECT * FROM pre_tools WHERE {$where}", $params);
         $data = [];
         $updated_count = 0;
         
@@ -424,7 +437,7 @@ switch ($act) {
             error_log("[DEBUG] 开始批量修改价格，ZID: {$userrow['zid']}, 待更新商品数量: {$updated_count}");
             
             // 从pre_site_price表中获取当前价格数据作为备份
-            $price_history = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$userrow['zid']}'");
+            $price_history = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
             $original_price = [];
             while ($row = $price_history->fetch()) {
                 $original_price[$row['tid']] = [
@@ -452,7 +465,7 @@ switch ($act) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
             
             // 插入历史记录
-            $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES ('{$userrow['zid']}', '{$history_data}', '{$history_desc}', NOW())");
+            $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES (:__cs0, :__cs1, :__cs2, NOW())",array(':__cs0' => $userrow['zid'],':__cs1' => $history_data,':__cs2' => $history_desc));
             
             // 使用事务确保操作的原子性
             $DB->beginTransaction();
@@ -530,13 +543,13 @@ switch ($act) {
         $day     = date("Y-m-d");
         $lastday = date("Y-m-d", strtotime("-1 day"));
 
-        if ($DB->getRow("SELECT * FROM pre_qiandao WHERE zid='{$userrow['zid']}' AND date='$day' ORDER BY id DESC LIMIT 1")) {
+        if ($DB->getRow("SELECT * FROM pre_qiandao WHERE zid=:__cs0 AND date=:__cs1 ORDER BY id DESC LIMIT 1",array(':__cs0' => $userrow['zid'],':__cs1' => $day))) {
             exit('{"code":-1,"msg":"今天已经签到过了, 明天在来吧！"}');
         }
-        if ($conf['qiandao_limitip'] == 1 && $DB->getRow("SELECT * FROM pre_qiandao WHERE ip='{$clientip}' AND date='$day' ORDER BY id DESC LIMIT 1")) {
+        if ($conf['qiandao_limitip'] == 1 && $DB->getRow("SELECT * FROM pre_qiandao WHERE ip=:__cs0 AND date=:__cs1 ORDER BY id DESC LIMIT 1",array(':__cs0' => $clientip,':__cs1' => $day))) {
             exit('{"code":-1,"msg":"您的IP今天已经签到过了，明天在来吧！"}');
         }
-        if ($row = $DB->getRow("SELECT * FROM pre_qiandao WHERE zid='{$userrow['zid']}' AND date='$lastday' ORDER BY id DESC LIMIT 1")) {
+        if ($row = $DB->getRow("SELECT * FROM pre_qiandao WHERE zid=:__cs0 AND date=:__cs1 ORDER BY id DESC LIMIT 1",array(':__cs0' => $userrow['zid'],':__cs1' => $lastday))) {
             $continue = qiandao_continue_of($row) + 1;
         } else {
             $continue = 1;
@@ -621,10 +634,10 @@ switch ($act) {
     case 'qdcount':
         $day         = date("Y-m-d");
         $lastday     = date("Y-m-d", strtotime("-1 day"));
-        $count1      = $DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date='$day'");
-        $count2      = $DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date='$lastday'");
+        $count1      = $DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date=:__cs0",array(':__cs0' => $day));
+        $count2      = $DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date=:__cs0",array(':__cs0' => $lastday));
         $count3      = $DB->getColumn("SELECT count(*) FROM pre_qiandao");
-        $rewardcount = $DB->getColumn("SELECT sum(reward) FROM pre_qiandao WHERE zid='{$userrow['zid']}'");
+        $rewardcount = $DB->getColumn("SELECT sum(reward) FROM pre_qiandao WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
         $result      = [
             "count1"      => $count1,
             "count2"      => $count2,
@@ -646,11 +659,11 @@ switch ($act) {
             $msgread = '0';
         }
         $myzid = intval($userrow['zid']);
-        $count        = $DB->getColumn("SELECT count(*) FROM pre_message WHERE id NOT IN ($msgread) and type IN ($type) and active=1 and (touid=0 OR touid=$myzid)");
-        $count2       = $DB->getColumn("SELECT count(*) FROM pre_workorder WHERE zid='{$userrow['zid']}' AND status=1");
+        $count        = $DB->getColumn("SELECT count(*) FROM pre_message WHERE id NOT IN ($msgread) and type IN ($type) and active=1 and (touid=0 OR touid=:__cs0)",array(':__cs0' => $myzid));
+        $count2       = $DB->getColumn("SELECT count(*) FROM pre_workorder WHERE zid=:__cs0 AND status=1",array(':__cs0' => $userrow['zid']));
         $thtime       = date("Y-m-d") . ' 00:00:00';
         try {
-            $income_today = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='提成' AND addtime>'$thtime'");
+            $income_today = $DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='提成' AND addtime>:__cs1",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime));
         } catch (\Throwable $e) {
             $income_today = 0; // pre_points 尚未创建时容错，否则整个 act=msg 会 500
         }
@@ -687,7 +700,7 @@ switch ($act) {
             $type = [0, 1];
         }
         $id  = intval($_GET['id']);
-        $row = $DB->getRow("SELECT * FROM pre_message WHERE id='$id' AND active=1 LIMIT 1");
+        $row = $DB->getRow("SELECT * FROM pre_message WHERE id=:__cs0 AND active=1 LIMIT 1",array(':__cs0' => $id));
         if (!$row) {
             exit('{"code":-1,"msg":"当前消息不存在！"}');
         }
@@ -702,7 +715,7 @@ switch ($act) {
         }
         if (!in_array($id, explode(',', $userrow['msgread']))) {
             $msgread_n = $userrow['msgread'] . $id . ',';
-            $DB->exec("UPDATE pre_message SET count=count+1 WHERE id='$id'");
+            $DB->exec("UPDATE pre_message SET count=count+1 WHERE id=:__cs0",array(':__cs0' => $id));
             $DB->exec("UPDATE pre_site SET msgread='" . $msgread_n . "' WHERE zid='{$userrow['zid']}'");
         }
         $result = [
@@ -725,7 +738,7 @@ switch ($act) {
         }
         $type = implode(',', $type);
         $myzid = intval($userrow['zid']);
-        $rs   = $DB->query("SELECT id FROM pre_message WHERE `type` in ({$type}) OR touid=$myzid");
+        $rs   = $DB->query("SELECT id FROM pre_message WHERE `type` in ({$type}) OR touid=:__cs0",array(':__cs0' => $myzid));
         $id   = "";
         foreach ($rs as $key => $value) {
             $id .= $value['id'] . ',';
@@ -772,7 +785,7 @@ switch ($act) {
             $classhide[] = $cid;
         }
         $class = implode(',', $classhide);
-        $DB->exec("UPDATE `pre_site` SET `class`='{$class}' WHERE zid='{$userrow['zid']}'");
+        $DB->exec("UPDATE `pre_site` SET `class`=:__cs0 WHERE zid=:__cs1",array(':__cs0' => $class,':__cs1' => $userrow['zid']));
         exit('{"code":0}');
         break;
     case 'uploadimg':
@@ -837,30 +850,37 @@ switch ($act) {
             $rebate_rate = isset($conf['recharge_rebate_rate']) ? $conf['recharge_rebate_rate'] : 3;
             $rebate_money = round($money * ($rebate_rate / 100), 2);
         }
-        $affected = $DB->exec("UPDATE `pre_kms` SET `status`=1, `zid`=:zid, `usetime`=:time WHERE `kid`=:kid AND `status`=0", [':zid'=>$userrow['zid'], ':time'=>$date, ':kid'=>$myrow['kid']]);
-        if ($affected == 0) {
-            exit(json_encode(array('code'=>-1,'msg'=>'卡密已被使用或不存在')));
-        }
-        // 只有真正更新成功才加款
-        $rs = changeUserMoney($userrow['zid'], $money, true, '充值', '你使用加款卡充值了' . $money . '元余额');
-            // 发放返利
+        // 抢占 + 加款 + 返利 纳入同一事务：任一步失败则整笔回滚（卡密不标记已用、余额不加）
+        $DB->beginTransaction();
+        try {
+            $affected = $DB->execRows("UPDATE `pre_kms` SET `status`=1, `zid`=:zid, `usetime`=:time WHERE `kid`=:kid AND `status`=0", [':zid'=>$userrow['zid'], ':time'=>$date, ':kid'=>$myrow['kid']]);
+            if ($affected !== 1) {
+                $DB->rollBack();
+                exit(json_encode(array('code'=>-1,'msg'=>'卡密已被使用或不存在')));
+            }
+            // changeUserMoney 内部检测到外层已开事务，不会重复开启，加入本事务
+            $rs = changeUserMoney($userrow['zid'], $money, true, '充值', '你使用加款卡充值了' . $money . '元余额');
+            if (!$rs) { $DB->rollBack(); exit('{"code":-1,"msg":"充值失败"}'); }
             if ($rebate_money > 0) {
-                changeUserMoney($userrow['zid'], $rebate_money, true, "充值返利", "你使用加款卡充值了" . $money . "元余额，获得" . $rebate_rate . "%返利" . $rebate_money . "元已到账，感谢充值！");
+                $rs2 = changeUserMoney($userrow['zid'], $rebate_money, true, "充值返利", "你使用加款卡充值了" . $money . "元余额，获得" . $rebate_rate . "%返利" . $rebate_money . "元已到账，感谢充值！");
+                if (!$rs2) { $DB->rollBack(); exit('{"code":-1,"msg":"充值失败"}'); }
             }
-            if ($rs) {
-                // 充值成功通知（统一通知中心：充值场景三通道）
-                notify_push('recharge', array(
-                    'uid' => $userrow['zid'], 'zid' => $userrow['zid'],
-                    'username' => $userrow['user'], 'money' => $money,
-                    'email' => $userrow['email'] ?? '', 'phone' => $userrow['phone'] ?? '',
-                ));
-                if ($rebate_money > 0) {
-                    exit('{"code":0,"msg":"成功充值' . $money . '元余额，额外获得' . $rebate_money . '元返利！"}');
-                } else {
-                    exit('{"code":0,"msg":"成功充值' . $money . '元余额！"}');
-                }
-            }
-        exit('{"code":-1,"msg":"充值失败' . $DB->error() . '"}');
+            $DB->commit();
+        } catch (\Throwable $e) {
+            try { $DB->rollBack(); } catch (\Throwable $e2) {}
+            exit('{"code":-1,"msg":"充值失败"}');
+        }
+        // 事务提交后再发通知，避免通知失败或回滚后产生幽灵消息
+        notify_push('recharge', array(
+            'uid' => $userrow['zid'], 'zid' => $userrow['zid'],
+            'username' => $userrow['user'], 'money' => $money,
+            'email' => $userrow['email'] ?? '', 'phone' => $userrow['phone'] ?? '',
+        ));
+        if ($rebate_money > 0) {
+            exit('{"code":0,"msg":"成功充值' . $money . '元余额，额外获得' . $rebate_money . '元返利！"}');
+        } else {
+            exit('{"code":0,"msg":"成功充值' . $money . '元余额！"}');
+        }
         break;
     case 'app_upload':
         if (!$conf['appcreate_open'] || !$conf['appcreate_key']) {
@@ -975,8 +995,7 @@ switch ($act) {
                     ]);
                 }
                 $appurl = '/?mod=app&id=' . $id;
-                $DB->exec("UPDATE `pre_site` SET `appurl`=:appurl WHERE `zid`='{$userrow['zid']}'",
-                    [':appurl' => $appurl]);
+                $DB->exec("UPDATE `pre_site` SET `appurl`=:appurl WHERE `zid`=:__cs0",array(':appurl' => $appurl,':__cs0' => $userrow['zid']));
             }
             $result = [
                 "code"              => 0,
@@ -995,7 +1014,7 @@ switch ($act) {
         break;
     case 'tixian_note':
         $id     = intval($_POST['id']);
-        $rows   = $DB->getRow("select * from pre_tixian where id='$id' and zid='{$userrow['zid']}' limit 1");
+        $rows   = $DB->getRow("select * from pre_tixian where id=:__cs0 and zid=:__cs1 limit 1",array(':__cs0' => $id,':__cs1' => $userrow['zid']));
         $result = ["code" => 0, "msg" => "succ", "result" => $rows['note']];
         exit(json_encode($result));
         break;
@@ -1006,10 +1025,10 @@ switch ($act) {
         $offset = ($page - 1) * $pagesize;
         
         // 获取总记录数
-        $total = $DB->getColumn("SELECT count(*) FROM pre_price_history WHERE zid='{$userrow['zid']}'");
+        $total = $DB->getColumn("SELECT count(*) FROM pre_price_history WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
         
         // 获取历史记录
-        $sql = $DB->query("SELECT * FROM pre_price_history WHERE zid='{$userrow['zid']}' ORDER BY create_time DESC LIMIT $offset,$pagesize");
+        $sql = $DB->query("SELECT * FROM pre_price_history WHERE zid=:__cs0 ORDER BY create_time DESC LIMIT $offset,$pagesize",array(':__cs0' => $userrow['zid']));
         $history = [];
         while ($row = $sql->fetch()) {
             // 尝试使用JSON解析，如果失败则尝试使用序列化解析
@@ -1040,13 +1059,13 @@ switch ($act) {
         break;
     case 'restore_last_price':
         // 恢复到上一次修改
-        $last_history = $DB->getRow("SELECT * FROM pre_price_history WHERE zid='{$userrow['zid']}' ORDER BY create_time DESC LIMIT 1");
+        $last_history = $DB->getRow("SELECT * FROM pre_price_history WHERE zid=:__cs0 ORDER BY create_time DESC LIMIT 1",array(':__cs0' => $userrow['zid']));
         if (!$last_history) {
             exit('{"code":-1,"msg":"没有找到历史记录"}');
         }
         
         // 保存当前状态到历史记录
-        $current_price = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$userrow['zid']}'");
+        $current_price = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
         $current_price_data = [];
         while ($row = $current_price->fetch()) {
             $current_price_data[$row['tid']] = [
@@ -1057,13 +1076,13 @@ switch ($act) {
             ];
         }
         $current_price_json = json_encode($current_price_data);
-        $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES ('{$userrow['zid']}', '{$current_price_json}', '恢复到上一次修改前的状态', NOW())");
+        $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES (:__cs0, :__cs1, '恢复到上一次修改前的状态', NOW())",array(':__cs0' => $userrow['zid'],':__cs1' => $current_price_json));
         
         // 使用事务确保操作的原子性
         $DB->beginTransaction();
         try {
             // 清空当前价格数据
-            $DB->exec("DELETE FROM pre_site_price WHERE zid='{$userrow['zid']}'");
+            $DB->exec("DELETE FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
             
             // 恢复上一次的价格数据
             $last_price_data = json_decode($last_history['price_data'], true);
@@ -1095,13 +1114,13 @@ switch ($act) {
     case 'restore_from_history':
         // 从指定历史记录恢复
         $history_id = intval($_POST['id']);
-        $history = $DB->getRow("SELECT * FROM pre_price_history WHERE id='$history_id' AND zid='{$userrow['zid']}' LIMIT 1");
+        $history = $DB->getRow("SELECT * FROM pre_price_history WHERE id=:__cs0 AND zid=:__cs1 LIMIT 1",array(':__cs0' => $history_id,':__cs1' => $userrow['zid']));
         if (!$history) {
             exit('{"code":-1,"msg":"历史记录不存在"}');
         }
         
         // 保存当前状态到历史记录
-        $current_price = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$userrow['zid']}'");
+        $current_price = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
         $current_price_data = [];
         while ($row = $current_price->fetch()) {
             $current_price_data[$row['tid']] = [
@@ -1112,13 +1131,13 @@ switch ($act) {
             ];
         }
         $current_price_json = json_encode($current_price_data);
-        $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES ('{$userrow['zid']}', '{$current_price_json}', '恢复到指定历史版本前的状态', NOW())");
+        $DB->exec("INSERT INTO pre_price_history (zid, price_data, description, create_time) VALUES (:__cs0, :__cs1, '恢复到指定历史版本前的状态', NOW())",array(':__cs0' => $userrow['zid'],':__cs1' => $current_price_json));
         
         // 使用事务确保操作的原子性
         $DB->beginTransaction();
         try {
             // 清空当前价格数据
-            $DB->exec("DELETE FROM pre_site_price WHERE zid='{$userrow['zid']}'");
+            $DB->exec("DELETE FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
             
             // 恢复指定历史版本的价格数据
             $history_price_data = json_decode($history['price_data'], true);

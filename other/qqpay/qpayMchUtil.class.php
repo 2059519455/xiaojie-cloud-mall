@@ -74,8 +74,8 @@ class QpayMchUtil {
         curl_setopt($ch,CURLOPT_URL, $url);
         curl_setopt($ch,CURLOPT_TIMEOUT, $timeout);
 
-        curl_setopt($ch,CURLOPT_SSL_VERIFYPEER,FALSE);
-        curl_setopt($ch,CURLOPT_SSL_VERIFYHOST,FALSE);
+        curl_setopt($ch,CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+        curl_setopt($ch,CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
 
         curl_setopt($ch,CURLOPT_HEADER,FALSE);
         curl_setopt($ch,CURLOPT_RETURNTRANSFER,TRUE);

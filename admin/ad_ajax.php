@@ -9,6 +9,45 @@ header('Content-Type: application/json; charset=UTF-8');
 
 $action = $_REQUEST['action'] ?? '';
 
+// 修复：CSRF 守卫，阻断管理员登录态下被诱导跨站触发更新/缓存等写操作
+if (!checkRefererHost()) {
+    exit(json_encode(['success' => false, 'message' => '非法请求来源，请从本站后台提交']));
+}
+
+// 修复：写操作类动作一律只接受 POST，杜绝 <img>/链接等 GET 跨站触发
+$__write_actions = array('download_update', 'install_update', 'clear_cache', 'check_permissions');
+if (in_array($action, $__write_actions, true) && strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    exit(json_encode(['success' => false, 'message' => '该操作仅允许 POST 提交']));
+}
+
+// 修复：更新源 URL 安全检查——仅允许公网 http/https，禁内网/回环/元数据/文件协议，禁用户usepass
+function update_url_is_safe($url) {
+    $parts = parse_url((string)$url);
+    if (!$parts || empty($parts['scheme']) || empty($parts['host'])) return false;
+    $scheme = strtolower($parts['scheme']);
+    if ($scheme !== 'http' && $scheme !== 'https') return false;
+    if (isset($parts['user']) || isset($parts['pass'])) return false;
+    $host = strtolower($parts['host']);
+    if ($host === 'localhost' || substr($host, -6) === '.local' || substr($host, -6) === '.internal') return false;
+    $ip = filter_var($host, FILTER_VALIDATE_IP);
+    if ($ip !== false) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
+        return true;
+    }
+    // 域名：解析出的所有 IP 必须都是公网地址，防 DNS  rebinding 指向内网
+    $resolved = @gethostbynamel($host);
+    if ($resolved === false || empty($resolved)) return false;
+    foreach ($resolved as $rip) {
+        if (!filter_var($rip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
+    }
+    return true;
+}
+
+// 修复：版本号严格白名单，禁止路径穿越字符
+function update_version_valid($v) {
+    return is_string($v) && preg_match('/^[A-Za-z0-9._-]{1,64}$/', $v);
+}
+
 try {
     switch($action) {
         case 'get_ads':
@@ -278,14 +317,21 @@ function asyncCacheImages($ads) {
 }
 
 function cacheImageLocally($image_url, $ad_id) {
+    // 修复：远程广告数据里的图片 URL 不可信，禁止 SSRF 探测内网/元数据地址
+    if(!update_url_is_safe($image_url)) {
+        return $image_url;
+    }
+    $ad_id = intval($ad_id);
+
     // 创建图片缓存目录
     $cache_dir = ROOT . 'cache/images/';
     if(!is_dir($cache_dir)) {
         @mkdir($cache_dir, 0755, true);
     }
     
-    // 生成本地文件名
-    $extension = pathinfo(parse_url($image_url, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'jpg';
+    // 生成本地文件名：扩展名限制为图片白名单，杜绝特殊后缀写入
+    $ext_raw = strtolower(pathinfo(parse_url($image_url, PHP_URL_PATH), PATHINFO_EXTENSION));
+    $extension = in_array($ext_raw, array('jpg','jpeg','png','gif','webp','bmp'), true) ? $ext_raw : 'jpg';
     $local_filename = 'ad_' . $ad_id . '_' . md5($image_url) . '.' . $extension;
     $local_path = $cache_dir . $local_filename;
     $relative_path = 'cache/images/' . $local_filename;
@@ -301,11 +347,12 @@ function cacheImageLocally($image_url, $ad_id) {
             'http' => [
                 'timeout' => 3, // 从8秒减少到3秒
                 'user_agent' => 'AdminPanel/1.0',
-                'ignore_errors' => true
+                'ignore_errors' => true,
+                'follow_location' => 0 // 修复：禁跟随跳转，防合法域名 302 到内网
             ],
             'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false
+                'verify_peer' => true,
+                'verify_peer_name' => true
             ]
         ]);
         
@@ -510,6 +557,13 @@ function downloadUpdate() {
     if(empty($update_url) || empty($version)) {
         exit(json_encode(['success' => false, 'message' => '缺少必要参数']));
     }
+    // 修复：更新源 URL 必须公网可信，版本号严格白名单
+    if(!update_url_is_safe($update_url)) {
+        exit(json_encode(['success' => false, 'message' => '更新源地址不合法（仅允许公网 http/https）']));
+    }
+    if(!update_version_valid($version)) {
+        exit(json_encode(['success' => false, 'message' => '版本号格式不合法']));
+    }
     
     // 创建临时目录
     $temp_dir = ROOT . 'temp/updates/';
@@ -519,7 +573,7 @@ function downloadUpdate() {
         }
     }
     
-    $temp_file = $temp_dir . 'update_' . $version . '_' . time() . '.zip';
+    $temp_file = $temp_dir . 'update_' . basename($version) . '_' . time() . '.zip';
     
     try {
         // 下载文件
@@ -527,8 +581,8 @@ function downloadUpdate() {
             'http' => [
                 'timeout' => 300, // 5分钟超时
                 'user_agent' => 'AdminPanel/1.0 UpdateDownloader',
-                'follow_location' => 1,
-                'max_redirects' => 5
+                'follow_location' => 0, // 修复：禁跟随跳转，防跳转到内网地址
+                'max_redirects' => 0
             ],
             'ssl' => [
                 'verify_peer' => false,
@@ -592,6 +646,11 @@ function installUpdate() {
     
     if(empty($temp_filename) || empty($version)) {
         exit(json_encode(['success' => false, 'message' => '缺少必要参数']));
+    }
+    // 修复：强制 basename + 严格文件名/版本号格式，杜绝路径穿越
+    $temp_filename = basename($temp_filename);
+    if(!preg_match('/^update_[A-Za-z0-9._-]+_[0-9]+\.zip$/', $temp_filename) || !update_version_valid($version)) {
+        exit(json_encode(['success' => false, 'message' => '更新包参数格式不合法']));
     }
     
     $temp_file = ROOT . 'temp/updates/' . $temp_filename;
@@ -746,8 +805,17 @@ function copyUpdateFiles($source_dir, $target_dir) {
         
         foreach($iterator as $file) {
             $source_file = $file->getRealPath();
-            $relative_path = substr($source_file, strlen($source_dir));
-            $target_file = $target_dir . $relative_path;
+            // 修复：拒绝非法/逃逸条目（zip slip、symlink），必须在解压目录内
+            if($source_file === false || strpos($source_file, realpath($source_dir)) !== 0) {
+                continue;
+            }
+            $relative_path = substr($source_file, strlen(realpath($source_dir)));
+            $relative_path = ltrim($relative_path, '/\\');
+            // 修复：相对路径禁止再出现 .. 逃逸
+            if($relative_path === '' || preg_match('#(^|/)\.\.(/|$)#', $relative_path)) {
+                continue;
+            }
+            $target_file = rtrim($target_dir, '/\\') . '/' . $relative_path;
             
             if($file->isDir()) {
                 if(!is_dir($target_file)) {

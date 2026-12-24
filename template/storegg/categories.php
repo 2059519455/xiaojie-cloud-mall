@@ -15,7 +15,7 @@ while ($res = $rs->fetch()) {
 $sub_classes = array();
 foreach ($ar_data as $primary) {
     $primary_cid = $primary['cid'];
-    $sub_rs = $DB->query("SELECT * FROM pre_class WHERE active=1 AND pid='$primary_cid' ORDER BY sort ASC");
+    $sub_rs = $DB->query("SELECT * FROM pre_class WHERE active=1 AND pid=:__cs0 ORDER BY sort ASC",array(':__cs0' => $primary_cid));
     $sub_categories = array();
     while ($sub_res = $sub_rs->fetch()) {
         $sub_categories[] = $sub_res;

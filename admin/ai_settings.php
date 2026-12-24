@@ -14,6 +14,8 @@ if(isset($_POST['submit'])) {
         $value = isset($_POST[$name]) ? trim($_POST[$name]) : '';
         saveSetting($name, $value);
     }
+    $CACHE->clear('config');
+    $CACHE->update();
     showmsg('保存成功！', 1);
 }
 

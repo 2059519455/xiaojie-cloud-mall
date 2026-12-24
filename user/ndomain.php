@@ -18,7 +18,7 @@ $price = $conf['fenzhan_editd'];
 $domains=explode(',',$conf['fenzhan_domain']);
 $select='';
 foreach($domains as $domain){
-	$select.='<option value="'.$domain.'">'.$domain.'</option>';
+	$select.='<option value="'. $domain.'">'. $domain.'</option>';
 }
 if(empty($select))showmsg('请先到后台分站设置，填写可选分站域名',3);
 

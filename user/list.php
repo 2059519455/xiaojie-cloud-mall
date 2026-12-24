@@ -113,22 +113,23 @@ if ($islogin2 == 1) {
                 }
             }
 
-            $sqls = $userrow['power'] > 0 ? "A.zid='{$userrow['zid']}'" : "A.userid='{$userrow['zid']}'";
+            $params = [':ownerzid' => $userrow['zid']];
+            $sqls = $userrow['power'] > 0 ? "A.zid=:ownerzid" : "A.userid=:ownerzid";
 
             if (isset($_GET['kw']) && !empty($_GET['kw'])) {
-                $kw      = daddslashes($_GET['kw']);
-                $sql     = " (A.`input`='{$kw}' OR A.`id`='{$kw}' OR A.`tradeno`='{$kw}') AND {$sqls}";
-                $numrows = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE{$sql}");
+                $sql     = " (A.`input`=:kw OR A.`id`=:kw OR A.`tradeno`=:kw) AND {$sqls}";
+                $params[':kw'] = $_GET['kw'];
+                $numrows = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE{$sql}", $params);
                 $con     = '
-	<div class="panel-heading font-bold"> ' . $_GET['kw'] . ' 订单查询 - [<a href="list.php" style="color:#fff00f">查看全部</a>]</div>
-	<div class="well well-sm" style="margin: 0;">包含 ' . $_GET['kw'] . ' 的共有 <b>' . $numrows . '</b> 个订单</div>
+	<div class="panel-heading font-bold"> ' . htmlspecialchars($_GET['kw']) . ' 订单查询 - [<a href="list.php" style="color:#fff00f">查看全部</a>]</div>
+	<div class="well well-sm" style="margin: 0;">包含 ' . htmlspecialchars($_GET['kw']) . ' 的共有 <b>' . $numrows . '</b> 个订单</div>
 	<div class="wrapper">';
-                $link    = '&kw=' . $_GET['kw'];
+                $link    = '&kw=' . urlencode($_GET['kw']);
             } else {
                 $sql     = " {$sqls}";
-                $numrows = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE{$sql}");
-                $ondate  = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE status=1 AND{$sql}");
-                $ondate2 = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE status=2 AND{$sql}");
+                $numrows = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE{$sql}", $params);
+                $ondate  = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE status=1 AND{$sql}", $params);
+                $ondate2 = $DB->getColumn("SELECT count(*) FROM pre_orders A WHERE status=2 AND{$sql}", $params);
                 $con     = '
 	<div class="panel-heading font-bold">订单查询</div>
 	<div class="well well-sm" style="margin: 0;">共有 <b>' . $numrows . '</b> 个订单，其中已完成的有 <b>' . $ondate . '</b> 个，正在处理的有 <b>' . $ondate2 . '</b> 个。</div>
@@ -181,7 +182,7 @@ if ($islogin2 == 1) {
                 $page     = isset($_GET['page']) ? intval($_GET['page']) : 1;
                 $offset   = $pagesize * ($page - 1);
 
-                $rs = $DB->query("SELECT A.*,B.name FROM pre_orders A left join pre_tools B on A.tid=B.tid WHERE{$sql} ORDER BY id DESC LIMIT $offset,$pagesize");
+                $rs = $DB->query("SELECT A.*,B.name FROM pre_orders A left join pre_tools B on A.tid=B.tid WHERE{$sql} ORDER BY id DESC LIMIT $offset,$pagesize", $params);
                 while ($res = $rs->fetch()) {
                     if ($res['djzt'] == 3 && $res['userid'] != $userrow['zid']) {
                         $input = '****' . substr($res['input'], 4);

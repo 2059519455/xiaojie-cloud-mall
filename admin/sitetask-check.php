@@ -13,7 +13,7 @@ adminpermission("site", 1);
 $my = isset($_GET["my"]) ? $_GET["my"] : null;
 
 if ($my == "pass") {
-    if (!isset($_GET['csrf_token']) || $_GET['csrf_token'] !== md5(session_id() . SYS_KEY)) {
+    if (!\lib\CsrfGuard::check()) {
         showmsg("CSRF验证失败，请刷新页面后重试！", 4);
     }
     $id = intval($_GET["id"]);
@@ -26,15 +26,20 @@ if ($my == "pass") {
     $DB->beginTransaction();
     try {
         $DB->exec("UPDATE pre_sitetask_log SET status=1 WHERE id=:id", array(':id' => $id));
-        $DB->exec("UPDATE pre_user SET money=money+:money WHERE uid=:uid", array(':money' => $log['money'], ':uid' => $log['userid']));
+        $zid = intval($log['userid']); $amount = round(floatval($log['money']), 2);
+        if ($zid <= 0 || $amount <= 0) throw new Exception('任务记录异常（用户或金额无效）');
+        if (!\lib\MoneyService::userChange($zid, $amount, true, '任务奖励', '完成任务「' . $log['taskname'] . '」奖励')) {
+            throw new Exception('发放失败：用户不存在或金额异常');
+        }
         $DB->commit();
+        clear_cached_count('pending_sitetask');
         showmsg('审核通过，奖励已发放！<br/><br/><a href="./sitetask-check.php">>>返回审核列表</a>', 1);
     } catch (Exception $e) {
         $DB->rollBack();
         showmsg('操作失败：' . $e->getMessage(), 4);
     }
 } elseif ($my == "reject") {
-    if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== md5(session_id() . SYS_KEY)) {
+    if (!\lib\CsrfGuard::check()) {
         showmsg("CSRF验证失败，请刷新页面后重试！", 4);
     }
     $id = intval($_GET["id"]);
@@ -48,6 +53,7 @@ if ($my == "pass") {
     
     $result = $DB->exec("UPDATE pre_sitetask_log SET status=2, remark=:remark WHERE id=:id", array(':remark' => $remark, ':id' => $id));
     if ($result !== false) {
+        clear_cached_count('pending_sitetask');
         showmsg('已拒绝该申请！<br/><br/><a href="./sitetask-check.php">>>返回审核列表</a>', 1);
     } else {
         showmsg('操作失败！' . $DB->error(), 4);
@@ -64,7 +70,7 @@ if ($my == "pass") {
         <div class="block-title"><h3 class="panel-title">拒绝申请</h3></div>
         <div class="">
             <form action="./sitetask-check.php?my=reject&id=<?php echo $id;?>" method="post" class="form" role="form">
-                <input type="hidden" name="csrf_token" value="<?php echo md5(session_id() . SYS_KEY); ?>">
+                <input type="hidden" name="csrf_token" value="<?php echo \lib\CsrfGuard::token(); ?>">
                 <div class="form-group">
                     <label>拒绝理由</label>
                     <textarea class="form-control" name="remark" rows="3" placeholder="请输入拒绝理由（可选）"></textarea>
@@ -118,6 +124,8 @@ if ($my == "pass") {
                             <th>ID</th>
                             <th>用户</th>
                             <th>任务名称</th>
+                            <th>任务条件</th>
+                            <th>条件状态</th>
                             <th>奖励金额</th>
                             <th>提交时间</th>
                             <th>状态</th>
@@ -129,8 +137,20 @@ if ($my == "pass") {
                         <?php
                         $rs = $DB->query("SELECT * FROM pre_sitetask_log WHERE {$where} ORDER BY id DESC LIMIT {$offset},{$pagesize}");
                         while ($res = $rs->fetch()) {
-                            $user = $DB->getRow("SELECT user FROM pre_user WHERE uid='{$res['userid']}' LIMIT 1");
-                            $username = $user ? $user['user'] : '未知用户';
+                            $user = $DB->getRow("SELECT user FROM pre_site WHERE zid=:__cs0 LIMIT 1",array(':__cs0' => $res['userid']));
+                            $username = $user ? $user['user'] : ('站点#' . $res['userid']);
+                            // 任务条件与当前用户满足状态
+                            $taskRow = $DB->getRow("SELECT * FROM pre_sitetask WHERE id=:tid LIMIT 1", array(':tid'=>$res['taskid']));
+                            if ($taskRow) {
+                                $cond = sitetask_check_condition($taskRow, $res['userid']);
+                                $condDetail = $cond['detail'] . '（当前 ' . $cond['current'] . $cond['unit'] . '）';
+                                $condTag = $cond['completed']
+                                    ? '<span class="label label-success">已满足</span>'
+                                    : '<span class="label label-danger">未满足</span>';
+                            } else {
+                                $condDetail = '<span class="text-muted">任务已删除</span>';
+                                $condTag = '<span class="label label-default">未知</span>';
+                            }
                             
                             $statusText = '';
                             $statusClass = '';
@@ -153,6 +173,8 @@ if ($my == "pass") {
                                 <td>' . $res['id'] . '</td>
                                 <td>' . $username . '</td>
                                 <td>' . $res['taskname'] . '</td>
+                                <td>' . $condDetail . '</td>
+                                <td>' . $condTag . '</td>
                                 <td><span class="text-danger">' . $res['money'] . ' 元</span></td>
                                 <td>' . $res['addtime'] . '</td>
                                 <td><span class="label ' . $statusClass . '">' . $statusText . '</span></td>
@@ -160,7 +182,7 @@ if ($my == "pass") {
                                 <td>';
                             
                             if ($res['status'] == 0) {
-                                $csrfToken = md5(session_id() . SYS_KEY);
+                                $csrfToken = \lib\CsrfGuard::token();
                                 echo '<a href="./sitetask-check.php?my=pass&id=' . $res['id'] . '&csrf_token=' . $csrfToken . '" class="btn btn-success btn-xs" onclick="return confirm(\'确定通过该申请并发放奖励？\')">通过</a>&nbsp;';
                                 echo '<a href="./sitetask-check.php?my=reject_form&id=' . $res['id'] . '" class="btn btn-danger btn-xs">拒绝</a>';
                             }

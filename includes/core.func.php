@@ -86,6 +86,100 @@ function sitetask_type($type)
 	}
 	return "商品推广";
 }
+/**
+ * 检测用户是否满足站点任务条件
+ * @param array $task 任务行（含 task/type/tid/value）
+ * @param int $uid 用户 zid
+ * @return array {completed:bool, detail:string, current:number, target:number, unit:string}
+ */
+function sitetask_check_condition($task, $uid) {
+    global $DB;
+    $today = date('Y-m-d');
+    $uid = intval($uid);
+    $taskType = intval($task['task']);
+    $period = intval($task['type']); // 0=今日 1=总计
+    $target = floatval($task['value']);
+    $periodText = $period == 0 ? '今日' : '累计';
+    $current = 0;
+    $detail = '';
+    $unit = '';
+    $completed = false;
+
+    switch ($taskType) {
+        case 0: // 商品推广（指定商品订单数）
+            $unit = '单';
+            $detail = $periodText . '购买指定商品订单数 ≥ ' . $target . ' 单';
+            $tid = intval($task['tid']);
+            if ($tid > 0) {
+                if ($period == 0) {
+                    $current = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE zid=:uid AND tid=:tid AND DATE(addtime)=:today", array(':uid'=>$uid, ':tid'=>$tid, ':today'=>$today));
+                } else {
+                    $current = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE zid=:uid AND tid=:tid", array(':uid'=>$uid, ':tid'=>$tid));
+                }
+            }
+            $completed = ($tid > 0 && $current >= $target);
+            break;
+        case 1: // 余额充值
+            $unit = '元';
+            $detail = $periodText . '充值金额 ≥ ' . $target . ' 元';
+            if ($period == 0) {
+                $current = $DB->getColumn("SELECT COALESCE(SUM(point),0) FROM pre_points WHERE zid=:uid AND action='充值' AND DATE(addtime)=:today", array(':uid'=>$uid, ':today'=>$today));
+            } else {
+                $current = $DB->getColumn("SELECT COALESCE(SUM(point),0) FROM pre_points WHERE zid=:uid AND action='充值'", array(':uid'=>$uid));
+            }
+            $completed = ($current >= $target);
+            break;
+        case 2: // 订单数量
+            $unit = '单';
+            $detail = $periodText . '下单数 ≥ ' . $target . ' 单';
+            if ($period == 0) {
+                $current = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE zid=:uid AND DATE(addtime)=:today", array(':uid'=>$uid, ':today'=>$today));
+            } else {
+                $current = $DB->getColumn("SELECT COUNT(*) FROM pre_orders WHERE zid=:uid", array(':uid'=>$uid));
+            }
+            $completed = ($current >= $target);
+            break;
+        case 3: // 销售金额
+            $unit = '元';
+            $detail = $periodText . '销售金额 ≥ ' . $target . ' 元';
+            if ($period == 0) {
+                $current = $DB->getColumn("SELECT COALESCE(SUM(money),0) FROM pre_orders WHERE zid=:uid AND DATE(addtime)=:today", array(':uid'=>$uid, ':today'=>$today));
+            } else {
+                $current = $DB->getColumn("SELECT COALESCE(SUM(money),0) FROM pre_orders WHERE zid=:uid", array(':uid'=>$uid));
+            }
+            $completed = ($current >= $target);
+            break;
+        case 4: // 邀新开户
+            $unit = '个';
+            $detail = $periodText . '邀请下级数 ≥ ' . $target . ' 个';
+            if ($period == 0) {
+                $current = $DB->getColumn("SELECT COUNT(*) FROM pre_site WHERE upzid=:uid AND DATE(addtime)=:today", array(':uid'=>$uid, ':today'=>$today));
+            } else {
+                $current = $DB->getColumn("SELECT COUNT(*) FROM pre_site WHERE upzid=:uid", array(':uid'=>$uid));
+            }
+            $completed = ($current >= $target);
+            break;
+        case 5: // 连续签到
+            $unit = '天';
+            $detail = '连续签到 ≥ ' . $target . ' 天';
+            $sign = $DB->getRow("SELECT continue_days FROM pre_qiandao WHERE zid=:uid AND date=:today ORDER BY id DESC LIMIT 1", array(':uid'=>$uid, ':today'=>$today));
+            $current = $sign ? intval($sign['continue_days']) : 0;
+            $completed = ($current >= $target);
+            break;
+        default:
+            $detail = '未知任务类型';
+            break;
+    }
+
+    return array(
+        'completed' => $completed,
+        'detail' => $detail,
+        'current' => $current,
+        'target' => $target,
+        'unit' => $unit,
+    );
+}
+
 function processOrder($srow, $is_fenzhan = true)
 {
 	global $islogin2;
@@ -174,6 +268,15 @@ function processOrder($srow, $is_fenzhan = true)
 	if ($srow['tid'] == -1) {
 		$zid = intval($srow['input']);
 		changeUserMoney($zid, $srow['money'], true, "充值", "你在线充值了" . $srow['money'] . "元余额");
+		// 首次充值场景自动发券（scene=5）：以本次充值金额为门槛条件，失败不影响充值结果
+		try {
+			if (class_exists('\\lib\\Coupon')) {
+				$_couponSrv = new \lib\Coupon();
+				$_couponSrv->trigger(\lib\Coupon::SCENE_RECHARGE, $zid, $zid, array('amount' => floatval($srow['money'])));
+			}
+		} catch (Exception $e) {
+		} catch (Throwable $e) {
+		}
 		// 充值成功通知（统一通知中心，在线支付到账）
 		if (function_exists('notify_push')) {
 			$_ru = $DB->getRow("SELECT user,email,phone FROM pre_site WHERE zid=:z LIMIT 1", array(':z' => $zid));
@@ -302,7 +405,7 @@ function processOrder($srow, $is_fenzhan = true)
 						$inviteshop_row = $DB->getRow("SELECT * FROM `pre_inviteshop` WHERE `id`=:id LIMIT 1", [":id"=>$invite_row['nid']]);
 						if ($srow['inviteid'] > 0 && $conf['invite_tid'] && ($inviteshop_row['value'] > 0 && $srow['money'] >= $inviteshop_row['value'])) {
 							if ($invitelog_row && $invitelog_row['status'] == 0 && $invite_row && $invite_row['status'] == 0 && $inviteshop_row && $invite_row['active'] == 1) {
-								$qq = $DB->getColumn("SELECT qq FROM `pre_invite` WHERE `id`=:id LIMIT 1", [":id"=>$invitelog_row['nid']]);
+								$qq = isset($invite_row['qq']) ? $invite_row['qq'] : ''; // 邀请奖励收货账号取当前邀请记录的 qq（原按 invitelog[nid] 反查，字段不存在导致为空）
 								$DB->exec("INSERT INTO `pre_orders` (`tid`,`zid`,`input`,`value`,`status`,`djzt`,`money`,`cost`,`tradeno`,`addtime`,`endtime`) VALUES (:tid, :zid, :qq, 1, 0, 2, '0', '0', :tradeno, :addtime, :endtime)", [
     ':tid'=>$inviteshop_row['tid'], ':zid'=>$srow['zid'], ':qq'=>$qq, ':tradeno'=>'invite'.$srow['trade_no'],
     ':addtime'=>$date, ':endtime'=>$date
@@ -310,7 +413,8 @@ function processOrder($srow, $is_fenzhan = true)
 								$invite_orderid = $DB->lastInsertId();
 								do_goods($invite_orderid);
 								if ($inviteshop_row['times'] == 0) {
-									$DB->exec("UPDATE `pre_invite` SET `status`=1 WHERE `id`=:id", [":id"=>$invitelog_row['id']]);
+									// 修复：pre_invite 的 id 应取邀请日志的 iid，而非日志自身 id（口径与普通订单分支一致）
+									$DB->exec("UPDATE `pre_invite` SET `status`=1 WHERE `id`=:id", [":id"=>$invitelog_row['iid']]);
 								}
 								$DB->exec("UPDATE `pre_invitelog` SET `orderid`=:orderid, `status`=1 WHERE `id`=:id", [":orderid"=>$invite_orderid, ":id"=>$srow['inviteid']]);
 								// 邀请奖励到账通知（发给邀请人 nid）
@@ -448,7 +552,7 @@ function processOrder($srow, $is_fenzhan = true)
 				$status = $shequ['result'] ?: 1;
 			} else {
 				if ($conf['message_duijie'] == 1) {
-					\lib\MessageSend::orderbuy_fail($tools['name'], $tools['input'], $tools['inputs'], $input, $srow['money'], $num, $srow['type'], 0, $param, $result);
+					\lib\MessageSend::orderbuy_fail($tools['name'], $tools['input'], $tools['inputs'], $input, $srow['money'], $num, $srow['type'], 0, $param, $result, $orderid);
 				}
 				$status = 0;
 			}
@@ -498,16 +602,20 @@ function processOrder($srow, $is_fenzhan = true)
 				}
 			} catch (\Throwable $e) {}
 		}
-		$limit = $srow['num'];
-		$rs = $DB->query("SELECT * FROM pre_faka WHERE `tid`='" . $srow['tid'] . "' AND orderid=0 LIMIT " . $limit . '');
+		$limit = max(1, intval($srow['num']));
+		$rs = $DB->query("SELECT * FROM pre_faka WHERE `tid`=:tid AND orderid=0 LIMIT {$limit}", array(':tid' => $srow['tid']));
 		$kmdata = '';
-		while ($res = $rs->fetch()) {
+		while ($res = $rs->fetch(PDO::FETCH_ASSOC)) {
+			// 并发修复：带 orderid=0 条件原子抢占，只有真正抢到的卡密才发给客户，
+			// 防止同一张卡被并发下单重复分配（check-then-act -> act-then-use）
+			$claimed = $DB->execRows("UPDATE `pre_faka` SET `orderid`=:orderid, `usetime`=:date WHERE `kid`=:kid AND orderid=0",
+				[":orderid"=>$orderid, ":date"=>$date, ":kid"=>$res['kid']]);
+			if ($claimed !== 1) continue;
 			if (!empty($res['pw'])) {
 				$kmdata = $kmdata . ("卡号：" . $res['km'] . " 密码：" . $res['pw'] . "<br/>");
 			} else {
 				$kmdata = $kmdata . ($res['km'] . "<br/>");
 			}
-			$DB->exec("UPDATE `pre_faka` SET `orderid`=:orderid, `usetime`=:date WHERE `kid`=:kid", [":orderid"=>$orderid, ":date"=>$date, ":kid"=>$res['kid']]);
 		}
 		switch ($conf['faka_input']) {
 			case 0:
@@ -552,6 +660,9 @@ function processOrder($srow, $is_fenzhan = true)
 		$DB->exec("UPDATE `pre_orders` SET `status`=1, `djzt`=3, `result`=:result WHERE `id`=:id", [":result"=>$tools['showcontent'], ":id"=>$orderid]);
 	}
 	if ($tools['is_curl'] != 3) {
+		// 发卡去重：本请求内 processOrder 已直发过卡密邮件（is_curl 0/1/2/4 成功发卡分支），
+		// 告知 orderbuy 不要再发一封相同内容的 faka 邮件（is_curl==3 走下面单独分支，kmdata 为空，不受影响）。
+		if (!empty($kmdata)) $GLOBALS['faka_notified_'.$orderid] = true;
 		\lib\MessageSend::orderbuy($tools['name'], $tools['input'], $tools['inputs'], $input, $srow['money'], $num, $srow['type'], $status, $orderid, $kmdata, $tools['desc'], $input[0], isset($srow['zid']) ? $srow['zid'] : 0);
 	}
 	if ($status > 0 && $tools['is_curl'] != 4) {
@@ -568,7 +679,7 @@ function processOrder($srow, $is_fenzhan = true)
 	$inviteshop_row = $DB->getRow("SELECT * FROM `pre_inviteshop` WHERE `id`=:id LIMIT 1", [":id"=>$invite_row['nid']]);
 	if ($srow['inviteid'] > 0 && $conf['invite_tid'] && ($inviteshop_row['value'] > 0 && $srow['money'] >= $inviteshop_row['value'])) {
 		if ($invitelog_row && $invitelog_row['status'] == 0 && $invite_row && $invite_row['status'] == 0 && $inviteshop_row && $invite_row['active'] == 1) {
-			$qq = $DB->getColumn("SELECT qq FROM `pre_invite` WHERE `id`=:id LIMIT 1", [":id"=>$invitelog_row['nid']]);
+			$qq = isset($invite_row['qq']) ? $invite_row['qq'] : ''; // 邀请奖励收货账号取当前邀请记录的 qq（原按 invitelog[nid] 反查，字段不存在导致为空）
 			$DB->exec("INSERT INTO `pre_orders` (`tid`,`zid`,`input`,`value`,`status`,`djzt`,`money`,`cost`,`tradeno`,`addtime`,`endtime`) VALUES (:tid, :zid, :qq, 1, 0, 2, '0', '0', :tradeno, :addtime, :endtime)", [
     ':tid'=>$inviteshop_row['tid'], ':zid'=>$srow['zid'], ':qq'=>$qq, ':tradeno'=>'invite'.$srow['trade_no'],
     ':addtime'=>$date, ':endtime'=>$date
@@ -576,7 +687,7 @@ function processOrder($srow, $is_fenzhan = true)
 			$invite_orderid = $DB->lastInsertId();
 			do_goods($invite_orderid);
 			if ($inviteshop_row['times'] == 0) {
-				$DB->exec("UPDATE `pre_invite` SET `status` = '1' WHERE `id` = '" . $invitelog_row['iid'] . "'");
+				$DB->exec("UPDATE `pre_invite` SET `status` = '1' WHERE `id` = :iid", [':iid' => $invitelog_row['iid']]);
 			}
 			$DB->exec("UPDATE `pre_invitelog` SET `orderid`=:orderid, `status`=1 WHERE `id`=:id", [":orderid"=>$invite_orderid, ":id"=>$srow['inviteid']]);
 			// 邀请奖励到账通知（发给邀请人 nid）
@@ -726,16 +837,19 @@ function do_goods($orderid, $url = '', $post = '')
 		\lib\MessageSend::orderbuy($tools['name'], $tools['input'], $tools['inputs'], $input, $order_row['money'], $num, $order_row['type'], 0, $orderid, $kmdata, $tools['desc'], $input[0], isset($order_row['zid']) ? $order_row['zid'] : 0);
 		$message = "下单成功，商品发货成功！";
 	} elseif ($tools['is_curl'] == 4) {
-		$limit = $order_row['value'];
-		$rs = $DB->query("SELECT * FROM pre_faka WHERE tid='" . $order_row['tid'] . "' AND orderid=0 LIMIT " . $limit . '');
+		$limit = max(1, intval($order_row['value']));
+		$rs = $DB->query("SELECT * FROM pre_faka WHERE tid=:tid AND orderid=0 LIMIT {$limit}", array(':tid' => $order_row['tid']));
 		$kmdata = '';
-		while ($res = $rs->fetch()) {
+		while ($res = $rs->fetch(PDO::FETCH_ASSOC)) {
+			// 并发修复：条件抢占，抢到才发，防止重复发同一张卡
+			$claimed = $DB->execRows("UPDATE `pre_faka` SET `orderid`=:orderid, `usetime`=:date WHERE `kid`=:kid AND orderid=0",
+				[":orderid"=>$orderid, ":date"=>$date, ":kid"=>$res['kid']]);
+			if ($claimed !== 1) continue;
 			if (!empty($res['pw'])) {
 				$kmdata = $kmdata . ("卡号：" . $res['km'] . " 密码：" . $res['pw'] . "<br/>");
 			} else {
 				$kmdata = $kmdata . ($res['km'] . "<br/>");
 			}
-			$DB->exec("UPDATE `pre_faka` SET `orderid`=:orderid, `usetime`=:date WHERE `kid`=:kid", [":orderid"=>$orderid, ":date"=>$date, ":kid"=>$res['kid']]);
 		}
 		if (!empty($kmdata)) {
 			$DB->exec("UPDATE `pre_orders` SET `status`='1',`djzt`='3' WHERE `id`='" . $orderid . "'");
@@ -789,7 +903,7 @@ function supWarnStockAfterFaka($sid)
 	$sid = intval($sid);
 	if ($sid <= 0) return false;
 	try {
-		$sup = $DB->getRow('SELECT sid,user,email,phone,stock_warn,notify_pref FROM pre_supplier WHERE sid=:sid LIMIT 1', array(':sid' => $sid));
+		$sup = $DB->getRow('SELECT sid,user,email,phone,stock_warn,stock_warn_interval,notify_pref FROM pre_supplier WHERE sid=:sid LIMIT 1', array(':sid' => $sid));
 		if (!$sup) return false;
 		$warn = intval($sup['stock_warn']);
 		if ($warn <= 0) return false;
@@ -798,10 +912,24 @@ function supWarnStockAfterFaka($sid)
 			 FROM pre_tools a WHERE a.goods_sid=:sid AND a.is_curl=4 AND a.audit_status=1
 			 HAVING leftcount<=:warn ORDER BY leftcount ASC LIMIT 20',
 			array(':sid' => $sid, ':warn' => $warn));
-		if (!$low) return false;
-		$day = date('Ymd');
-		$key = 'sup_stock_warn_scan_' . $day;
-		if (function_exists('getSetting') && getSetting($key, true) == $day) return false;
+		if (!$low) {
+			// 库存已恢复到阈值以上：清除"仅一次"待发标记，便于下次缺货重新提醒
+			if (function_exists('saveSetting')) saveSetting('sup_stock_warn_pending_' . $sid, 0);
+			return false;
+		}
+		// 通知频率（供货商自设）：0=仅一次直到库存恢复；>0=间隔分钟数
+		$interval = isset($sup['stock_warn_interval']) ? intval($sup['stock_warn_interval']) : 1440;
+		$lastKey = 'sup_stock_warn_last_' . $sid;
+		$pendingKey = 'sup_stock_warn_pending_' . $sid;
+		if (function_exists('getSetting')) {
+			if ($interval === 0) {
+				// 仅一次：已有待处理标记且库存仍低 -> 不再打扰
+				if (getSetting($pendingKey, 0) == 1) return false;
+			} else {
+				$last = intval(getSetting($lastKey, 0));
+				if ($last > 0 && (time() - $last) < $interval * 60) return false;
+			}
+		}
 		$names = array();
 		foreach ($low as $g) $names[] = $g['name'] . '(剩' . intval($g['leftcount']) . ')';
 		$title = '库存预警';
@@ -823,7 +951,10 @@ function supWarnStockAfterFaka($sid)
 				'goodsname' => implode('、', $names),
 			), array('channels' => $remote, 'email' => $sup['email'], 'phone' => $sup['phone']));
 		}
-		if (function_exists('saveSetting')) saveSetting($key, $day);
+		if (function_exists('saveSetting')) {
+			if ($interval === 0) saveSetting($pendingKey, 1);
+			else { saveSetting($lastKey, time()); saveSetting($pendingKey, 1); }
+		}
 		return true;
 	} catch (\Throwable $e) { return false; }
 }
@@ -865,15 +996,15 @@ function rollbackPoint($orderid)
 			$DB->exec("UPDATE pre_site SET rmb=rmb-:point WHERE zid=:zid", [':point' => $point, ':zid' => $zid]);
 			
 			$DB->exec("INSERT INTO `pre_points` (`zid`, `action`, `point`, `bz`, `addtime`, `orderid`) VALUES (
-				:zid, '退款', -:point, '订单(ID::orderid)退款，扣除提成', NOW(), :orderid
-			)", [':zid' => $zid, ':point' => $point, ':orderid' => $orderid]);
+				:zid, '退款', -:point, :bz, NOW(), :orderid
+			)", [':zid' => $zid, ':point' => $point, ':bz' => '订单(ID:' . $orderid . ')退款，扣除提成', ':orderid' => $orderid]);
 			
 			$DB->exec("UPDATE pre_points SET status='4' WHERE id=:id", [':id' => $id]);
 			
 			$DB->commit();
 			$isSuccess = true;
 		} catch (Exception $e) {
-			$DB->rollback();
+			$DB->rollBack();
 			error_log("退款回滚失败: " . $e->getMessage());
 		}
 	}

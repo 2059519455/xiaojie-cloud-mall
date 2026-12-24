@@ -281,12 +281,14 @@ if ($mod == "user_n") {
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['do_save'])) {
 		if (!checkRefererHost()) exit;
 		\sup\Enhanced::setWarnThreshold($suprow['sid'], isset($_POST['stock_warn']) ? intval($_POST['stock_warn']) : 0);
+		\sup\Enhanced::setWarnInterval($suprow['sid'], isset($_POST['stock_warn_interval']) ? intval($_POST['stock_warn_interval']) : 1440);
 		\sup\Enhanced::savePref($suprow['sid'], $_POST);
 		exit("<script language='javascript'>layer.alert('设置已保存！',{icon:1},function(){location.href='./uset.php?mod=notify';});</script>");
 	}
 	$_scenes = \sup\Enhanced::prefScenesForSetting();
 	$_curPref = \sup\Enhanced::pref($suprow['sid']);
 	$_curWarn = \sup\Enhanced::warnThreshold($suprow['sid']);
+	$_curInterval = \sup\Enhanced::warnInterval($suprow['sid']);
 	?>
 	<style>
 	.notify-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
@@ -323,6 +325,15 @@ if ($mod == "user_n") {
 		  <div style="flex:1;min-width:200px;"><b>库存预警阈值</b><div style="font-size:12px;color:#9a3412;">商品剩余卡密低于该数量时，通过你开启的通道提醒你（0 = 关闭预警）</div></div>
 		  <input type="number" min="0" max="99999" name="stock_warn" class="form-control" value="<?php echo intval($_curWarn)?>">
 		  <span style="color:#9a3412;font-size:13px;">件</span>
+		  <div style="width:100%;margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+			<span style="color:#9a3412;font-size:13px;">通知频率：</span>
+			<select name="stock_warn_interval" class="form-control" style="width:150px;display:inline-block;">
+			  <?php
+			  $_intervals = array(0=>'仅通知一次（直到补货恢复）',30=>'每30分钟',60=>'每1小时',180=>'每3小时',360=>'每6小时',720=>'每12小时',1440=>'每天一次',10080=>'每周一次');
+			  foreach($_intervals as $_iv=>$_label){ echo '<option value="'.$_iv.'"'.(intval($_curInterval)===$_iv?' selected':'').'>'.$_label.'</option>'; }
+			  ?>
+			</select>
+		  </div>
 		</div>
 		<div style="font-size:12px;color:#94a3b8;margin-bottom:10px;"><i class="fa fa-lock" style="color:#cbd5e1;"></i> 灰色锁定 = 管理员已在后台关闭该通道，无法自行开启</div>
 		<div class="notify-wrap"><table class="notify-tbl">

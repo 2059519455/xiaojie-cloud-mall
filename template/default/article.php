@@ -5,19 +5,19 @@ if(!defined('IN_CRONLITE')) exit();
 $id = isset($_GET['id']) ? intval($_GET['id']) : sysmsg('文章ID不存在');
 
 // 2. 查询当前文章数据
-$currentArticle = $DB->getRow("SELECT * FROM `" . DBQZ . "article` WHERE `id` = ? AND `active` = 1 LIMIT 1", [$id]);
+$currentArticle = $DB->getRow("SELECT * FROM `" . DBQZ . "_article` WHERE `id` = ? AND `active` = 1 LIMIT 1", [$id]);
 if(!$currentArticle) {
     sysmsg('当前文章不存在！');
 }
 
 // 3. 查询上一篇（ID小于当前）
-$prevArticle = $DB->getRow("SELECT * FROM `" . DBQZ . "article` WHERE `id` < ? AND `active` = 1 ORDER BY `id` DESC LIMIT 1", [$id]);
+$prevArticle = $DB->getRow("SELECT * FROM `" . DBQZ . "_article` WHERE `id` < ? AND `active` = 1 ORDER BY `id` DESC LIMIT 1", [$id]);
 
 // 4. 查询下一篇（ID大于当前）
-$nextArticle = $DB->getRow("SELECT * FROM `" . DBQZ . "article` WHERE `id` > ? AND `active` = 1 ORDER BY `id` ASC LIMIT 1", [$id]);
+$nextArticle = $DB->getRow("SELECT * FROM `" . DBQZ . "_article` WHERE `id` > ? AND `active` = 1 ORDER BY `id` ASC LIMIT 1", [$id]);
 
 // 5. 更新阅读量（修复原逻辑错误：缺少 +1）
-$DB->exec("UPDATE `" . DBQZ . "article` SET `count` = `count` + 1 WHERE `id` = ?", [$id]);
+$DB->exec("UPDATE `" . DBQZ . "_article` SET `count` = `count` + 1 WHERE `id` = ?", [$id]);
 
 // 调试信息保留，方便开发排查
 echo "<!-- 调试: 数据库前缀=" . DBQZ . ", 文章ID=" . $id . ", 文章标题=" . $currentArticle['title'] . " -->";

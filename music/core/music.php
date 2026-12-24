@@ -38,8 +38,8 @@ function mc_curl($args = [])
     $curl->setTimeout(15);
     $curl->setHeader('X-Requested-With', 'XMLHttpRequest');
     $curl->setOpt(CURLOPT_FOLLOWLOCATION, true);
-	$curl->setOpt(CURLOPT_SSL_VERIFYPEER, false);
-    $curl->setOpt(CURLOPT_SSL_VERIFYHOST, false);
+	$curl->setOpt(CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
+    $curl->setOpt(CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
     if(strpos($args['url'],'service.5sing.kugou.com')===false){
         $curl->setOpt(CURLOPT_ENCODING, 'gzip');
     }

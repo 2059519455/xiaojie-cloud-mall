@@ -78,7 +78,7 @@ if(isset($_POST['user']) && isset($_POST['pass'])){
 		exit("<script language='javascript'>alert('已关闭密码登录，请使用快捷登录！');history.go(-1);</script>");
 	}
 	
-	if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== md5(session_id() . SYS_KEY)) {
+	if (!\lib\CsrfGuard::check()) {
 		@header('Content-Type: text/html; charset=UTF-8');
 		exit("<script language='javascript'>alert('CSRF验证失败！');history.go(-1);</script>");
 	}
@@ -826,7 +826,7 @@ button:hover::before {
                                     <!-- 账号密码登录 -->
                                     <div id="email" class="tab-pane active" role="tabpanel">
                                         <form method="post" action="" id="loginForm" >
-<input type="hidden" name="csrf_token" value="<?php echo md5(session_id() . SYS_KEY); ?>">
+<input type="hidden" name="csrf_token" value="<?php echo \lib\CsrfGuard::token(); ?>">
                                             <div class="form-group">
                                                 <label for="username">用户名</label>
                                                 <input type="text" class="form-control" id="emailInp" name="user" value="" placeholder="请输入用户名">

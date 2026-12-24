@@ -135,6 +135,15 @@ $select2 = '<option value="0">请选择商品</option>';
 </select>
 </div>
 </div>
+<div class="form-group">
+<div class="input-group">
+<div class="input-group-addon">抽奖强制登录</div>
+<select id="gift_login" class="form-control" default="<?php echo isset($conf["gift_login"]) ? $conf["gift_login"] : 0?>">
+<option value="0">0_关闭（允许游客抽奖）</option>
+<option value="1">1_开启（必须登录）</option>
+</select>
+</div>
+</div>
 <a class="btn btn-info btn-block" id="cishu_submit">保存</a>
 </div>
 </div>
@@ -169,7 +178,7 @@ $("#cishu_submit").click(function(){
 	ii=layer.load(1,{shade:0.3});
 	$.ajax({
 		type:"get",
-		url:"ajax.php?act=cishu&cishu="+$("#cishu").val()+"&gift_open="+$("#gift_open").val()+"&gift_log="+$("#gift_log").val()+"&cjmsg="+$("#cjmsg").val()+"&cjmoney="+$("#cjmoney").val(),
+		url:"ajax.php?act=cishu&cishu="+$("#cishu").val()+"&gift_open="+$("#gift_open").val()+"&gift_log="+$("#gift_log").val()+"&gift_login="+$("#gift_login").val()+"&cjmsg="+$("#cjmsg").val()+"&cjmoney="+$("#cjmoney").val(),
 		dataType:"json",
 		success:function(cishu){
 			layer.close(ii);

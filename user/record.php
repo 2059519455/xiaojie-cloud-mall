@@ -6,10 +6,10 @@ include './head.php';
 if($islogin2==1){}else exit("<script language='javascript'>window.location.href='./login.php';</script>");
 $thtime=date("Y-m-d").' 00:00:00';
 $lastday=date("Y-m-d",strtotime("-1 day")).' 00:00:00';
-$income_today=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='提成' AND addtime>'$thtime'");
-$outcome_today=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='消费' AND addtime>'$thtime'");
-$income_lastday=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='提成' AND addtime<'$thtime' AND addtime>'$lastday'");
-$outcome_lastday=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$userrow['zid']}' AND action='消费' AND addtime<'$thtime' AND addtime>'$lastday'");
+$income_today=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='提成' AND addtime>:__cs1",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime));
+$outcome_today=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='消费' AND addtime>:__cs1",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime));
+$income_lastday=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='提成' AND addtime<:__cs1 AND addtime>:__cs2",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime,':__cs2' => $lastday));
+$outcome_lastday=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid=:__cs0 AND action='消费' AND addtime<:__cs1 AND addtime>:__cs2",array(':__cs0' => $userrow['zid'],':__cs1' => $thtime,':__cs2' => $lastday));
 ?>
 <div class="wrapper">
 	<div class="col-sm-12">
@@ -30,14 +30,14 @@ $outcome_lastday=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE zid='{$
           <thead><tr><th>ID</th><th>类型</th><th>金额</th><th>详情</th><th>时间</th></tr></thead>
           <tbody>
 <?php
-$numrows=$DB->getColumn("SELECT count(*) from pre_points WHERE zid='{$userrow['zid']}'");
+$numrows=$DB->getColumn("SELECT count(*) from pre_points WHERE zid=:__cs0",array(':__cs0' => $userrow['zid']));
 
 $pagesize=30;
 $pages=ceil($numrows/$pagesize);
 $page=isset($_GET['page'])?intval($_GET['page']):1;
 $offset=$pagesize*($page - 1);
 
-$rs=$DB->query("SELECT * FROM pre_points WHERE zid='{$userrow['zid']}' order by id desc limit $offset,$pagesize");
+$rs=$DB->query("SELECT * FROM pre_points WHERE zid=:__cs0 order by id desc limit $offset,$pagesize",array(':__cs0' => $userrow['zid']));
 while($res = $rs->fetch())
 {
 echo '<tr><td><b>'.$res['id'].'</b></td><td>'.$res['action'].'</td><td><font color="'.(in_array($res['action'],array('提成','奖励','赠送','退款','退回','充值','加款'))?'red':'green').'">'.$res['point'].'</font></td><td>'.$res['bz'].'</td><td>'.$res['addtime'].'</td></tr>';

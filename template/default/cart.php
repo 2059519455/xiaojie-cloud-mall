@@ -2,7 +2,7 @@
 if(!defined('IN_CRONLITE'))exit();
 
 $userid = $islogin2?$userrow['zid']:$cookiesid;
-$rs=$DB->query("SELECT a.*,b.name,b.input AS inputname,b.shopimg FROM pre_cart AS a LEFT JOIN pre_tools AS b ON a.tid=b.tid WHERE a.userid='$userid' AND a.status<=1 ORDER BY a.id ASC");
+$rs=$DB->query("SELECT a.*,b.name,b.input AS inputname,b.shopimg FROM pre_cart AS a LEFT JOIN pre_tools AS b ON a.tid=b.tid WHERE a.userid=:__cs0 AND a.status<=1 ORDER BY a.id ASC",array(':__cs0' => $userid));
 $data = array();
 while($res = $rs->fetch())
 {

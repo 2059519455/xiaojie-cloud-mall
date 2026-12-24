@@ -1,3 +1,25 @@
+/* CSRF token 自动注入（渐进覆盖） */
+(function(){
+  if(typeof jQuery==='undefined')return;
+  if(jQuery._csrfPrefilterInstalled)return;
+  jQuery._csrfPrefilterInstalled=true;
+  jQuery.ajaxPrefilter(function(options, original, xhr){
+    try{
+      var t = window.CSRF_TOKEN;
+      if(!t)return;
+      var m = (options.type||original.type||'GET').toUpperCase();
+      if(m!=='POST')return;
+      if(options.data && (options.data instanceof FormData || Object.prototype.toString.call(options.data)==='[object FormData]'))return;
+      if(options.processData===false)return;
+      options.data = options.data || {};
+      if(typeof options.data==='string'){
+        options.data += '&csrf_token='+encodeURIComponent(t);
+      }else if(jQuery.isPlainObject(options.data)){
+        if(!('csrf_token' in options.data)) options.data.csrf_token = t;
+      }
+    }catch(e){}
+  });
+})();
 // 统一验证码桥接层（极验3/4兼容）内联 v1.0
 if(!window.CaptchaBridge){
 // 统一验证码前端桥接层 v1.0
@@ -3084,6 +3106,11 @@ $(document).ready(function () {
             var v = obj[num]["name"];
             $("#roll").html(v);
           }, 100);
+        } else if (choujiang.login == 1) {
+          layer.confirm(choujiang.msg, { icon: 3, title: "提示", btn: ["去登录", "取消"] }, function (index) {
+            layer.close(index);
+            window.location.href = choujiang.loginurl || "./user/login.php";
+          });
         } else {
           layer.alert(choujiang.msg);
         }

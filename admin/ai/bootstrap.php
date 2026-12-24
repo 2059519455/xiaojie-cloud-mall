@@ -164,17 +164,17 @@ function ai_cleanup($days = 7) {
     
     
     try {
-        $n = $DB->getColumn("SELECT COUNT(*) FROM shua_ai_session WHERE updated_at < DATE_SUB(NOW(), INTERVAL $days DAY)");
+        $n = $DB->getColumn("SELECT COUNT(*) FROM shua_ai_session WHERE updated_at < DATE_SUB(NOW(), INTERVAL :__cs0 DAY)",array(':__cs0' => $days));
         $r['sessions'] = intval($n);
         if($r['sessions'] > 0) {
-            $DB->exec("DELETE FROM shua_ai_session WHERE updated_at < DATE_SUB(NOW(), INTERVAL $days DAY)");
+            $DB->exec("DELETE FROM shua_ai_session WHERE updated_at < DATE_SUB(NOW(), INTERVAL :__cs0 DAY)",array(':__cs0' => $days));
         }
     } catch(Exception $e) { error_log('ai_cleanup sessions: ' . $e->getMessage()); }
     try {
-        $n = $DB->getColumn("SELECT COUNT(*) FROM shua_ai_audit WHERE created_at < DATE_SUB(NOW(), INTERVAL $days DAY)");
+        $n = $DB->getColumn("SELECT COUNT(*) FROM shua_ai_audit WHERE created_at < DATE_SUB(NOW(), INTERVAL :__cs0 DAY)",array(':__cs0' => $days));
         $r['audits'] = intval($n);
         if($r['audits'] > 0) {
-            $DB->exec("DELETE FROM shua_ai_audit WHERE created_at < DATE_SUB(NOW(), INTERVAL $days DAY)");
+            $DB->exec("DELETE FROM shua_ai_audit WHERE created_at < DATE_SUB(NOW(), INTERVAL :__cs0 DAY)",array(':__cs0' => $days));
         }
     } catch(Exception $e) { error_log('ai_cleanup audits: ' . $e->getMessage()); }
     try {

@@ -47,7 +47,7 @@ class Price {
 			$this->power = $siterow['power'];
 
 			// 从新表中获取价格数据
-			$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$zid}'");
+			$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $zid));
 			while ($row = $rs->fetch()) {
 				$this->price_array[$row['tid']] = [
 					'price' => $row['price'],
@@ -74,7 +74,7 @@ class Price {
 			$this->power = $siterow['power'];
 
 			// 从新表中获取价格数据
-			$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$zid}'");
+			$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $zid));
 			while ($row = $rs->fetch()) {
 				$this->price_array[$row['tid']] = [
 					'price' => $row['price'],
@@ -95,9 +95,9 @@ class Price {
 				}
 			}
 
-			if($data = $DB->getRow("SELECT zid,price FROM pre_site WHERE zid='{$siterow['upzid']}' AND power=2 LIMIT 1")){
+			if($data = $DB->getRow("SELECT zid,price FROM pre_site WHERE zid=:__cs0 AND power=2 LIMIT 1",array(':__cs0' => $siterow['upzid']))){
 				// 从新表中获取上级站点的价格数据
-				$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$data['zid']}'");
+				$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $data['zid']));
 				while ($row = $rs->fetch()) {
 					$this->up_price_array[$row['tid']] = [
 						'price' => $row['price'],
@@ -113,7 +113,7 @@ class Price {
 
 			$this->user = true;
 
-			if($data = $DB->getRow("SELECT zid,upzid,power,price FROM pre_site WHERE zid='{$siterow['upzid']}' LIMIT 1")){
+			if($data = $DB->getRow("SELECT zid,upzid,power,price FROM pre_site WHERE zid=:__cs0 LIMIT 1",array(':__cs0' => $siterow['upzid']))){
 
 				$this->zid = $data['zid'];
 				$this->power = $data['power'];
@@ -140,9 +140,9 @@ class Price {
 					}
 				}
 
-				if($this->power == 1 && $data['upzid']>1 && $data = $DB->getRow("SELECT zid,price FROM pre_site WHERE zid='{$data['upzid']}' and power=2 limit 1")){
+				if($this->power == 1 && $data['upzid']>1 && $data = $DB->getRow("SELECT zid,price FROM pre_site WHERE zid=:__cs0 and power=2 limit 1",array(':__cs0' => $data['upzid']))){
 					// 从新表中获取上级站点的价格数据
-					$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid='{$data['zid']}'");
+					$rs = $DB->query("SELECT tid, price, cost, cost2, del FROM pre_site_price WHERE zid=:__cs0",array(':__cs0' => $data['zid']));
 					while ($row = $rs->fetch()) {
 						$this->up_price_array[$row['tid']] = [
 							'price' => $row['price'],
@@ -478,7 +478,7 @@ class Price {
 
 		$iprice_data = serialize($this->iprice_array);
 
-		return $DB->exec("UPDATE pre_site SET iprice='$iprice_data' WHERE zid='{$this->zid}'");
+		return $DB->exec("UPDATE pre_site SET iprice=:__cs0 WHERE zid='{$this->zid}'",array(':__cs0' => $iprice_data));
 
 	}
 

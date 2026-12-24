@@ -12,9 +12,9 @@ if(isset($_GET['act']) && $_GET['act']=='qrlogin'){
 			}
 			$session=md5($row['user'].$row['pwd'].$password_hash);
 			$token=authcode("{$row['sid']}\t{$session}", 'ENCODE', SYS_KEY);
-			setcookie("sup_token", $token, time() + 604800, '/');
+			setcookie("sup_token", $token, time() + 604800, "/", '', false, true);
 			log_result('分站找回密码', 'User:'.$row['user'].' IP:'.$clientip, null, 1);
-			$DB->exec("UPDATE pre_supplier SET lasttime='$date' WHERE sid='{$row['sid']}'");
+			$DB->exec("UPDATE pre_supplier SET lasttime=:__cs0 WHERE sid=:__cs1",array(':__cs0' => $date,':__cs1' => $row['sid']));
 			exit('{"code":1,"msg":"登录成功，请在用户资料设置里重置密码","url":"./"}');
 		}else{
 			@header('Content-Type: application/json; charset=UTF-8');

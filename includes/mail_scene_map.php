@@ -5,6 +5,7 @@ if (!function_exists('mail_scene_map')) {
     function mail_scene_map() {
         return array(
             'register'           => '注册验证码',
+            'register_success'    => '注册成功通知',
             'login'              => '登录验证码',
             'login_alert'        => '登录安全提醒',
             'findpwd'            => '找回密码验证码',
@@ -21,6 +22,7 @@ if (!function_exists('mail_scene_map')) {
             'refund'             => '退款成功通知',
             'workorder'          => '新工单通知',
             'workorder_reply'    => '工单回复通知',
+            'workorder_feedback' => '工单反馈提醒',
             'password_change'    => '密码修改通知',
             'invite_reward'      => '邀请奖励通知',
             'daily_report'       => '每日运营报表',

@@ -14,9 +14,9 @@ if(isset($_GET['act']) && $_GET['act']=='qrlogin'){
 			}
 			$session=md5($row['user'].$row['pwd'].$password_hash);
 			$token=authcode("{$row['zid']}\t{$session}", 'ENCODE', SYS_KEY);
-			setcookie("user_token", $token, time() + 604800, '/');
+			setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 			log_result('分站登录', 'User:'.$row['user'].' IP:'.$clientip, null, 1);
-			$DB->exec("UPDATE pre_site SET lasttime='$date' WHERE zid='{$row['zid']}'");
+			$DB->exec("UPDATE pre_site SET lasttime=:__cs0 WHERE zid=:__cs1",array(':__cs0' => $date,':__cs1' => $row['zid']));
 			exit('{"code":1,"msg":"登陆用户中心成功！","url":"./"}');
 		}else{
 			exit('{"code":-1,"msg":"当前QQ不存在，请确认你已注册过本站账号"}');
@@ -49,7 +49,7 @@ if(isset($_GET['act']) && $_GET['act']=='qrlogin'){
 		$typecolumn = 'qq_openid';
 	}
 
-	$row=$DB->getRow("SELECT * FROM pre_site WHERE {$typecolumn}='{$openid}' limit 1");
+	$row=$DB->getRow("SELECT * FROM pre_site WHERE {$typecolumn}=:__cs0 limit 1",array(':__cs0' => $openid));
 	if($row){
 		$user=$row['user'];
 		$pass=$row['pwd'];
@@ -60,16 +60,16 @@ if(isset($_GET['act']) && $_GET['act']=='qrlogin'){
 		$session=md5($user.$pass.$password_hash);
 		$token=authcode("{$row['zid']}\t{$session}", 'ENCODE', SYS_KEY);
 		ob_clean();
-		setcookie("user_token", $token, time() + 604800, '/');
+		setcookie("user_token", $token, time() + 604800, "/", '', false, true);
 		log_result('分站登录', 'User:'.$user.' IP:'.$clientip, null, 1);
-		$DB->exec("UPDATE pre_site SET lasttime='$date' WHERE zid='{$row['zid']}'");
+		$DB->exec("UPDATE pre_site SET lasttime=:__cs0 WHERE zid=:__cs1",array(':__cs0' => $date,':__cs1' => $row['zid']));
 		if(isset($_SESSION['Oauth_back']) && $_SESSION['Oauth_back']=='index')$redirect = '../';
 		elseif(isset($_SESSION['Oauth_back']) && $_SESSION['Oauth_back']=='recharge')$redirect = './recharge.php';
 		elseif(isset($_SESSION['Oauth_back']) && $_SESSION['Oauth_back']=='workorder')$redirect = './workorder.php';
 		else $redirect = './';
 		exit("<script language='javascript'>window.location.href='{$redirect}';</script>");
 	}elseif($islogin2==1){
-		$sds=$DB->exec("update `pre_site` set `{$typecolumn}`='$openid' where `zid`='{$userrow['zid']}'");
+		$sds=$DB->exec("update `pre_site` set `{$typecolumn}`=:__cs0 where `zid`=:__cs1",array(':__cs0' => $openid,':__cs1' => $userrow['zid']));
 		@header('Content-Type: text/html; charset=UTF-8');
 		exit("<script language='javascript'>alert('已成功绑定{$typename}！');window.location.href='./uset.php?mod=user';</script>");
 	}else{

@@ -91,6 +91,7 @@ class SmsSender
             'order_overdue'   => 'order_overdue',
             'workorder_close' => 'ticket_reply',
             'balance_change'  => 'system',
+            'register_success' => 'system',
             'password_change' => 'client_change_password',
             'stock_alert'     => 'system',
             // 以下三个用上面新增的专属模板（同名兜底，无需映射）

@@ -8,8 +8,8 @@ $rows = $DB->getRow('SELECT * FROM pre_supplier WHERE sid=:sid AND status=1 LIMI
 if (!$rows) exit("<script>alert('不存在此供货商！');location.href='/';</script>");
 if (floatval($rows['bond']) < floatval(isset($conf['sup_bond']) ? $conf['sup_bond'] : 0)) exit("<script>alert('此供货商未缴纳保证金！');location.href='/';</script>");
 
-$numrows = $DB->getColumn("SELECT count(*) FROM pre_tools WHERE active=1 AND goods_sid='$sid' AND audit_status='1'");
-$rs = $DB->query("SELECT tid,cid,name FROM pre_tools WHERE active=1 AND goods_sid='$sid' AND audit_status='1' ORDER BY sort ASC");
+$numrows = $DB->getColumn("SELECT count(*) FROM pre_tools WHERE active=1 AND goods_sid=:__cs0 AND audit_status='1'",array(':__cs0' => $sid));
+$rs = $DB->query("SELECT tid,cid,name FROM pre_tools WHERE active=1 AND goods_sid=:__cs0 AND audit_status='1' ORDER BY sort ASC",array(':__cs0' => $sid));
 
 $nickname = !empty($rows['nickname']) ? htmlspecialchars($rows['nickname']) : htmlspecialchars($rows['user']);
 if (empty($rows['qq']) && !empty($rows['faceimg'])) $faceimg = htmlspecialchars($rows['faceimg']);

@@ -375,26 +375,7 @@ $show_article_list = isset($conf['show_article_list']) ? $conf['show_article_lis
 								<div class="table-responsive">
 									<table class="table table-vcenter table-condensed table-striped">
 										<thead>
-											<tr>
-												<th class="hidden-xs">
-													下单账号
-												</th>
-												<th>
-													商品名称
-												</th>
-												<th>
-													数量
-												</th>
-												<th class="hidden-xs">
-													购买时间
-												</th>
-												<th>
-													状态
-												</th>
-												<th>
-													操作
-												</th>
-											</tr>
+											<tr><th>操作</th><th>状态</th><th>下单账号</th><th>商品名称</th><th>数量</th><th class="hidden-xs">购买时间</th></tr>
 										</thead>
 										<tbody id="list">
 										</tbody>

@@ -3,7 +3,10 @@ include("../includes/common.php");
 $act=isset($_GET['act'])?daddslashes($_GET['act']):null;
 
 
-$noAdminActions = ['create_chat_session'];
+// 安全修复：create_chat_session 原本在此免管理员白名单中，导致任何人可未授权调用、
+// 并通过 POST user_ip 伪造他人 IP 复用/劫持客服会话。前台客服已改走 user/ajax_chat.php，
+// 该接口无需对外开放，故移除白名单（需管理员权限）。
+$noAdminActions = array();
 if(!in_array($act, $noAdminActions) && $islogin==1){}else if(in_array($act, $noAdminActions)){}else exit("<script language='javascript'>window.location.href='./login.php';</script>");
 
 @header('Content-Type: application/json; charset=UTF-8');
@@ -16,6 +19,7 @@ if (!in_array($act, $noAdminActions)) {
         'delSeckill'=>'删除秒杀商品', 'delworkorder'=>'删除工单', 'del_member'=>'删除会员',
         'delToolLog'=>'删除商品动态', 'delete'=>'删除记录', 'delCut'=>'删除',
         'delGroup'=>'删除分组', 'delInvite'=>'删除邀请', 'delInviteLog'=>'删除邀请记录',
+        'delRecommend'=>'删除推荐商品', 'setRecommend'=>'设置推荐商品',
         'setSeckill'=>'设置秒杀商品', 'setMessage'=>'修改消息设置', 'setArticle'=>'修改文章',
         'set'=>'系统设置变更', 'setCut'=>'设置', 'setGroup'=>'设置分组',
         'refund'=>'退款处理', 'refundAudit'=>'退款审核', 'set_autoreorder'=>'自动补单设置',
@@ -54,6 +58,13 @@ function smsPlatformClass($plugin){
     require_once ROOT . 'includes/lib/SmsPlugin.php';
     require_once ROOT . 'plugins/' . $plugin . '/' . $plugin . '_plugin.php';
     return $map[$plugin];
+}
+
+// 领域控制器委托：邮件系统管理相关 act 交由 controllers/MailController.php 处理
+$__mailActs = array('mailNotifySave','mailTemplateSaveAll','getHtmlTemplateVars','getHtmlTemplate','mailTemplateSave','mailTemplateDefault','mailTemplateDel','mailSecuritySave','mailBlacklistAdd','mailBlacklistToggle','mailBlacklistDel','mailSendManual','mailTestSend','mailConfigTest');
+if (in_array($act, $__mailActs, true)) {
+    require __DIR__ . '/controllers/MailController.php';
+    exit;
 }
 
 switch($act){
@@ -190,26 +201,26 @@ case 'getcount':
 		$count1=$DB->getColumn("SELECT count(*) FROM pre_orders");
 		$count2=$DB->getColumn("SELECT count(*) FROM pre_orders WHERE status=1");
 		$count3=$DB->getColumn("SELECT count(*) FROM pre_orders WHERE status=0");
-		$count4=$DB->getColumn("SELECT count(*) FROM pre_orders WHERE addtime>='$thtime'");
-		$count5=$DB->getColumn("SELECT sum(money) FROM pre_pay WHERE `type` IN ('qqpay','wxpay','alipay') AND addtime>='$thtime' AND status=1");
+		$count4=$DB->getColumn("SELECT count(*) FROM pre_orders WHERE addtime>=:__cs0",array(':__cs0' => $thtime));
+		$count5=$DB->getColumn("SELECT sum(money) FROM pre_pay WHERE `type` IN ('qqpay','wxpay','alipay') AND addtime>=:__cs0 AND status=1",array(':__cs0' => $thtime));
 
 		$strtotime=strtotime($conf['build']);
 		$now=time();
 		$yxts=ceil(($now-$strtotime)/86400);
 
 		$count6=$DB->getColumn("SELECT count(*) FROM pre_site");
-		$count7=$DB->getColumn("SELECT count(*) FROM pre_site WHERE addtime>='$thtime'");
-		$count8=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE action='提成' and addtime>='$thtime'");
+		$count7=$DB->getColumn("SELECT count(*) FROM pre_site WHERE addtime>=:__cs0",array(':__cs0' => $thtime));
+		$count8=$DB->getColumn("SELECT sum(point) FROM pre_points WHERE action='提成' and addtime>=:__cs0",array(':__cs0' => $thtime));
 
 		$count11=$DB->getColumn("SELECT sum(realmoney) FROM `pre_tixian` WHERE `status` = 0");
 
-		$count12=$DB->getColumn("SELECT sum(money) FROM `pre_pay` WHERE `type` = 'qqpay' AND `addtime` > '$thtime' AND `status` = 1");
-		$count13=$DB->getColumn("SELECT sum(money) FROM `pre_pay` WHERE `type` = 'wxpay' AND `addtime` > '$thtime' AND `status` = 1");
-		$count14=$DB->getColumn("SELECT sum(money) FROM `pre_pay` WHERE `type` = 'alipay' AND `addtime` > '$thtime' AND `status` = 1");
+		$count12=$DB->getColumn("SELECT sum(money) FROM `pre_pay` WHERE `type` = 'qqpay' AND `addtime` > :__cs0 AND `status` = 1",array(':__cs0' => $thtime));
+		$count13=$DB->getColumn("SELECT sum(money) FROM `pre_pay` WHERE `type` = 'wxpay' AND `addtime` > :__cs0 AND `status` = 1",array(':__cs0' => $thtime));
+		$count14=$DB->getColumn("SELECT sum(money) FROM `pre_pay` WHERE `type` = 'alipay' AND `addtime` > :__cs0 AND `status` = 1",array(':__cs0' => $thtime));
 
 		
-		$today_total_money = $DB->getColumn("SELECT SUM(`money`-`cost`) FROM pre_orders WHERE (status = 1 or status = 2) AND `addtime` >= '$thtime'");
-		$yesterday_total_money = $DB->getColumn("SELECT SUM(`money`-`cost`) FROM pre_orders WHERE (status = 1 or status = 2) AND `addtime` >= '$yesterday_time' AND `addtime` < '$thtime'");
+		$today_total_money = $DB->getColumn("SELECT SUM(`money`-`cost`) FROM pre_orders WHERE (status = 1 or status = 2) AND `addtime` >= :__cs0",array(':__cs0' => $thtime));
+		$yesterday_total_money = $DB->getColumn("SELECT SUM(`money`-`cost`) FROM pre_orders WHERE (status = 1 or status = 2) AND `addtime` >= :__cs0 AND `addtime` < :__cs1",array(':__cs0' => $yesterday_time,':__cs1' => $thtime));
 		
 		if($today_total_money === false || $today_total_money === null) $today_total_money = 0;
 		if($yesterday_total_money === false || $yesterday_total_money === null) $yesterday_total_money = 0;
@@ -265,11 +276,11 @@ case 'notice':
 case 'qdcount':
 	$day=date("Y-m-d");
 	$lastday = date("Y-m-d",strtotime("-1 day"));
-	$count1=$DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date='$day'");
-	$count2=$DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date='$lastday'");
+	$count1=$DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date=:__cs0",array(':__cs0' => $day));
+	$count2=$DB->getColumn("SELECT count(*) FROM pre_qiandao WHERE date=:__cs0",array(':__cs0' => $lastday));
 	$count3=$DB->getColumn("SELECT count(*) FROM pre_qiandao");
-	$count4=$DB->getColumn("SELECT sum(reward) FROM pre_qiandao WHERE date='$day'");
-	$count5=$DB->getColumn("SELECT sum(reward) FROM pre_qiandao WHERE date='$lastday'");
+	$count4=$DB->getColumn("SELECT sum(reward) FROM pre_qiandao WHERE date=:__cs0",array(':__cs0' => $day));
+	$count5=$DB->getColumn("SELECT sum(reward) FROM pre_qiandao WHERE date=:__cs0",array(':__cs0' => $lastday));
 	$count6=$DB->getColumn("SELECT sum(reward) FROM pre_qiandao");
 	$result=array("count1"=>$count1,"count2"=>$count2,"count3"=>$count3,"count4"=>round($count4,2),"count5"=>round($count5,2),"count6"=>round($count6,2));
 	exit(json_encode($result));
@@ -632,6 +643,7 @@ case 'cishu':
 	$cjmsg=$_GET['cjmsg'];
 	$cjmoney=$_GET['cjmoney'];
 	$gift_log=$_GET['gift_log'];
+	$gift_login=isset($_GET['gift_login'])?intval($_GET['gift_login']):0;
 	if($cishu==''||$cishu==0 || $gift_open==''||$cjmsg==''){
 		exit('{"code":-1,"msg":"请输入完整！"}');
 	}
@@ -643,6 +655,7 @@ case 'cishu':
 	saveSetting('cjmsg',$cjmsg);
 	saveSetting('cjmoney',$cjmoney);
 	saveSetting('gift_log',$gift_log);
+	saveSetting('gift_login',$gift_login);
 	$ad=$CACHE->clear();
 	if($ad){
 		exit('{"code":0,"msg":"修改成功"}');
@@ -699,6 +712,22 @@ case 'delGroupLog':
 		exit('{"code":0,"msg":"删除记录成功！"}');
 	}else
 		exit('{"code":-1,"msg":"删除记录失败！'.$DB->error().'"}');
+break;
+case 'delRecommend':
+	adminpermission('shop', 2);
+	$id=intval($_GET['id']);
+	$sql="DELETE FROM pre_recommend WHERE id='$id' limit 1";
+	if($DB->exec($sql)!==false){
+		exit('{"code":0,"msg":"删除推荐商品成功！"}');
+	}else
+		exit('{"code":-1,"msg":"删除推荐商品失败！'.$DB->error().'"}');
+break;
+case 'setRecommend':
+	adminpermission('shop', 2);
+	$id=intval($_GET['id']);
+	$active=intval($_GET['active']);
+	$DB->exec("update pre_recommend set active=:active where id=:id", array(':active' => $active, ':id' => $id));
+	exit('{"code":0,"msg":"succ"}');
 break;
 case 'delInvite':
 	adminpermission('shop', 2);
@@ -767,7 +796,12 @@ case 'rewrite':
 break;
 case 'set':
 	adminpermission('set', 2);
+	// 安全加固：通用配置保存接口禁止覆写敏感凭证键。
+	// 这些键有各自的专用修改流程（set.php 的账号/密码分支、安装器生成 syskey），
+	// 走通用接口会绕过旧密码校验、验证码等保护，故在此白名单外强制跳过。
+	$__protected_keys = array('admin_user', 'admin_pwd', 'syskey');
 	foreach($_POST as $k=>$v){
+		if (in_array($k, $__protected_keys, true)) continue;
 		saveSetting($k, $v);
 	}
 	$ad=$CACHE->clear();
@@ -782,8 +816,6 @@ case 'map':
 	if (empty($map_urlpattern)) {
 		exit('{"code":-1,"msg":"生成链接规则不能为空！"}');
 	} else {
-		$fileName = explode('spider/', $filePath)[1];
-		
 		$xml =<<<'xml'
 <?xml version="1.0" encoding="utf-8"?>
 	<urlset>
@@ -873,6 +905,7 @@ xml;
 		}
 
 		if (file_put_contents($filePath, $xml)) {
+			$fileName = basename($filePath);
 			$result = array("code"=>0,"msg"=>'生成'.$fileName.'网站地图成功， 本次共'.$count.'个页面！',"data"=>$data);
 		} else {
 			$result = array("code"=>-1,"msg"=>'生成网站地图失败，请检查文件权限！',"filePath"=>$filePath);
@@ -966,9 +999,8 @@ case 'transfer_config':
 	exit(json_encode(['code'=>1,'msg'=>'修改成功']));
 break;
 case 'create_chat_session':
-    // 创建聊天会话（无需管理员权限，用户端调用）
-    $user_ip = isset($_POST['user_ip']) ? daddslashes($_POST['user_ip']) : '';
-    if(empty($user_ip)) $user_ip = real_ip(1);
+    // 安全修复：IP 一律取服务端真实来源，禁止 POST 传入，防止冒充他人 IP 劫持客服会话
+    $user_ip = real_ip(1);
     
     $user_id = 0;
     $username = '';
@@ -1463,7 +1495,7 @@ case 'get_visit_details':
 		$total = $DB->getColumn("SELECT COUNT(*) FROM shua_visit_ips");
 		
 		// 查询当前页数据（使用表中实际存在的字段）
-		$visits = $DB->getAll("SELECT * FROM shua_visit_ips ORDER BY updated_at DESC LIMIT $offset, $pageSize");
+		$visits = $DB->getAll("SELECT * FROM shua_visit_ips ORDER BY updated_at DESC LIMIT $offset, :__cs0",array(':__cs0' => $pageSize));
 		
 		// 格式化数据
 		$visitList = array();
@@ -1882,384 +1914,7 @@ case 'rollback_template_layout':
 // 邮件系统管理接口
 
 
-case 'mailNotifySave':
-    adminpermission('set', 2);
-    $fields = ['message_type','message_duijie','message_buy','message_workorder','mail_recv','email_reg_open','email_login_open','mail_smtp','mail_port','mail_name','mail_pwd','mail_cloud','mail_name2','mail_apiuser','mail_apikey'];
-    foreach ($fields as $f) {
-        $val = isset($_POST[$f]) ? daddslashes(trim($_POST[$f])) : '';
-        // 修复：UPDATE 改为 REPLACE INTO，确保记录不存在时也能插入
-        $DB->exec("REPLACE INTO pre_config SET v=:val, k=:k", [':val'=>$val, ':k'=>$f]);
-    }
-    // 更新缓存，确保刷新后生效
-    $CACHE->update();
-    exit('{"code":0,"msg":"通知设置保存成功"}');
-break;
-
-case 'mailTemplateSaveAll':
-    adminpermission('set', 2);
-    try {
-        $id = intval($_POST['id'] ?? 0);
-        $name = daddslashes(trim($_POST['name'] ?? ''));
-        $scene = daddslashes(trim($_POST['scene'] ?? ''));
-        $subject = daddslashes(trim($_POST['subject'] ?? ''));
-        $content = $_POST['content'] ?? '';
-        $type = daddslashes(trim($_POST['type'] ?? 'text'));
-        $html_dir = daddslashes(trim($_POST['html_dir'] ?? ''));
-        $status = intval($_POST['status'] ?? 1);
-
-        if (empty($name) || empty($subject) || empty($content)) {
-            exit('{"code":-1,"msg":"请填写完整模板信息"}');
-        }
-
-        // 验证 type 值
-        if (!in_array($type, ['text', 'html'])) {
-            $type = 'text';
-        }
-
-        // 验证 html_dir 防止路径遍历
-        if ($type == 'html' && !empty($html_dir)) {
-            if (preg_match('/[\.\\/\x00]/', $html_dir)) {
-                exit('{"code":-1,"msg":"HTML模板目录名包含非法字符"}');
-            }
-            $theme = daddslashes(trim($_POST['theme'] ?? ''));
-            if (!empty($theme)) {
-                $html_path = ROOT . 'includes/emailhtml/' . $theme . '/' . $html_dir . '/index.html';
-            } else {
-                $html_path = ROOT . 'includes/emailhtml/' . $html_dir . '/index.html';
-            }
-            if (!file_exists($html_path)) {
-                exit('{"code":-1,"msg":"HTML模板文件不存在\n检查路径: ' . str_replace(ROOT, '', $html_path) . '\n主题: ' . $theme . '\n场景: ' . $html_dir . '"}');
-            }
-        }
-
-        $data = [
-            ':name' => $name,
-            ':scene' => $scene,
-            ':subject' => $subject,
-            ':content' => $content,
-            ':type' => $type,
-            ':html_dir' => $html_dir,
-            ':status' => $status,
-        ];
-
-        if ($id > 0) {
-            $data[':id'] = $id;
-            $DB->exec("UPDATE pre_mail_template SET name=:name, scene=:scene, subject=:subject, content=:content, type=:type, html_dir=:html_dir, status=:status, edittime=NOW() WHERE id=:id", $data);
-            exit('{"code":0,"msg":"模板修改成功"}');
-        } else {
-            $DB->exec("INSERT INTO pre_mail_template (name, scene, subject, content, type, html_dir, status, addtime, edittime) VALUES (:name, :scene, :subject, :content, :type, :html_dir, :status, NOW(), NOW())", $data);
-            exit('{"code":0,"msg":"模板添加成功"}');
-        }
-    } catch (Exception $e) {
-        exit(json_encode([
-            'code' => -1,
-            'msg' => '数据库操作失败：' . $e->getMessage()
-        ]));
-    }
-break;
-
-case 'getHtmlTemplateVars':
-    adminpermission('set', 1);
-    $tpl = daddslashes(trim($_POST['tpl'] ?? ''));
-
-    if (empty($tpl)) {
-        exit(json_encode(['code' => -1, 'msg' => '模板名称不能为空']));
-    }
-
-    // 防止路径遍历
-    if (preg_match('/[\\.\\/\\x00]/', $tpl)) {
-        exit(json_encode(['code' => -1, 'msg' => '模板名称包含非法字符']));
-    }
-
-    $scene = daddslashes(trim($_POST['scene'] ?? ''));
-    if (!empty($scene)) {
-        $html_path = ROOT . 'includes/emailhtml/' . $tpl . '/' . $scene . '/index.html';
-    } else {
-        $html_path = ROOT . 'includes/emailhtml/' . $tpl . '/index.html';
-    }
-    if (!file_exists($html_path)) {
-        exit(json_encode(['code' => -1, 'msg' => '模板文件不存在']));
-    }
-
-    $content = file_get_contents($html_path);
-
-    // 提取模板中使用的变量
-    preg_match_all('/\\{([a-zA-Z0-9_]+)\\}/', $content, $matches);
-    $vars_found = array_unique($matches[1]);
-
-    exit(json_encode([
-        'code' => 0,
-        'msg' => 'success',
-        'data' => [
-            'vars_found' => array_values($vars_found)
-        ]
-    ]));
-break;
-
-case 'getHtmlTemplate':
-    adminpermission('set', 1);
-    $tpl = daddslashes(trim($_POST['tpl'] ?? ''));
-    $scene = daddslashes(trim($_POST['scene'] ?? 'system'));
-    $custom = json_decode($_POST['custom'] ?? '{}', true);
-    if (!is_array($custom)) $custom = [];
-
-    if (empty($tpl)) {
-        exit(json_encode(['code' => -1, 'msg' => '模板名称不能为空']));
-    }
-
-    // 防止路径遍历
-    if (preg_match('/[\\.\\/\\x00]/', $tpl)) {
-        exit(json_encode(['code' => -1, 'msg' => '模板名称包含非法字符']));
-    }
-
-    $scene = daddslashes(trim($_POST['scene'] ?? ''));
-    if (!empty($scene)) {
-        $html_path = ROOT . 'includes/emailhtml/' . $tpl . '/' . $scene . '/index.html';
-    } else {
-        $html_path = ROOT . 'includes/emailhtml/' . $tpl . '/index.html';
-    }
-    if (!file_exists($html_path)) {
-        exit(json_encode(['code' => -1, 'msg' => '模板文件不存在']));
-    }
-
-    $content = file_get_contents($html_path);
-
-    // 提取模板中使用的变量
-    preg_match_all('/\\{([a-zA-Z0-9_]+)\\}/', $content, $matches);
-    $vars_found = array_unique($matches[1]);
-
-    // 场景示例数据（默认）
-    $demoData = [
-        'sitename' => $conf['sitename'] ?? '小杰云商城',
-        'domain' => $_SERVER['HTTP_HOST'] ?? '',
-        'date' => $date,
-        'username' => '测试用户',
-        'email' => 'test@example.com',
-        'ip' => $clientip,
-        'code' => '123456',
-        'expire' => '5',
-        'orderid' => '202506280001',
-        'goodsname' => 'VIP会员月卡',
-        'money' => '29.99',
-        'kami' => "卡号：ABC123456789\n密码：XYZ987654321",
-    ];
-
-    // 合并自定义参数（自定义优先级更高）
-    $demoData = array_merge($demoData, $custom);
-
-    // 替换变量
-    $preview = $content;
-    foreach ($demoData as $key => $val) {
-        $preview = str_replace('{' . $key . '}', htmlspecialchars($val), $preview);
-    }
-
-    // 将相对路径转为绝对URL
-    $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
-    $base_url = $protocol . '://' . ($_SERVER['HTTP_HOST'] ?? '') . '/includes/emailhtml/' . $tpl . '/';
-    $preview = str_replace(['src="./', "src='./", 'href="./', "href='./"], ['src="' . $base_url, "src='" . $base_url, 'href="' . $base_url, "href='" . $base_url], $preview);
-
-    exit(json_encode([
-        'code' => 0,
-        'msg' => 'success',
-        'data' => [
-            'preview' => $preview,
-            'vars_found' => array_values($vars_found)
-        ]
-    ]));
-break;
-
-case 'mailTemplateSave':
-    adminpermission('set', 2);
-    try {
-        $id = intval($_POST['id'] ?? 0);
-        $name = daddslashes(trim($_POST['name']));
-        $scene = daddslashes(trim($_POST['scene']));
-        $subject = daddslashes(trim($_POST['subject']));
-        $content = $_POST['content'];
-        $status = intval($_POST['status'] ?? 1);
-
-        if (empty($name) || empty($subject) || empty($content)) {
-            exit('{"code":-1,"msg":"请填写完整模板信息"}');
-        }
-
-        $data = [
-            ':name' => $name,
-            ':scene' => $scene,
-            ':subject' => $subject,
-            ':content' => $content,
-            ':status' => $status,
-        ];
-
-        if ($id > 0) {
-            $data[':id'] = $id;
-            $DB->exec("UPDATE pre_mail_template SET name=:name, scene=:scene, subject=:subject, content=:content, status=:status, edittime=NOW() WHERE id=:id", $data);
-            exit('{"code":0,"msg":"模板修改成功"}');
-        } else {
-            $DB->exec("INSERT INTO pre_mail_template (name, scene, subject, content, status, addtime, edittime) VALUES (:name, :scene, :subject, :content, :status, NOW(), NOW())", $data);
-            exit('{"code":0,"msg":"模板添加成功"}');
-        }
-    } catch (Exception $e) {
-        exit(json_encode([
-            'code' => -1,
-            'msg' => '数据库操作失败：' . $e->getMessage()
-        ]));
-    }
-break;
-
-case 'mailTemplateDefault':
-    adminpermission('set', 2);
-    $id = intval($_POST['id']);
-    $row = $DB->getRow("SELECT scene FROM pre_mail_template WHERE id=:id LIMIT 1", [':id'=>$id]);
-    if ($row) {
-        $DB->exec("UPDATE pre_mail_template SET is_default=0 WHERE scene=:scene", [':scene'=>$row['scene']]);
-        $DB->exec("UPDATE pre_mail_template SET is_default=1 WHERE id=:id", [':id'=>$id]);
-        exit('{"code":0,"msg":"设置成功"}');
-    }
-    exit('{"code":-1,"msg":"模板不存在"}');
-break;
-
-case 'mailTemplateDel':
-    adminpermission('set', 2);
-    $id = intval($_POST['id']);
-    $DB->exec("DELETE FROM pre_mail_template WHERE id=:id AND is_default=0", [':id'=>$id]);
-    exit('{"code":0,"msg":"删除成功"}');
-break;
-
-case 'mailSecuritySave':
-    adminpermission('set', 2);
-    $scene = daddslashes($_POST['scene']);
-    $fields = ['send_interval','email_day_limit','ip_day_limit','ip_hour_limit','code_expire','code_length','captcha_before_send','ip_blacklist_check','email_blacklist_check','max_fail_per_ip','lock_duration','night_mode_start','night_mode_end','night_limit','region_limit'];
-    $updates = [];
-    $params = [':scene'=>$scene];
-    foreach ($fields as $f) {
-        $val = isset($_POST[$f]) ? daddslashes($_POST[$f]) : 0;
-        $updates[] = "$f=:$f";
-        $params[":$f"] = $val;
-    }
-    $updates[] = "region_allow=:region_allow";
-    $updates[] = "region_deny=:region_deny";
-    $updates[] = "edittime=NOW()";
-    $params[':region_allow'] = daddslashes($_POST['region_allow'] ?? '');
-    $params[':region_deny'] = daddslashes($_POST['region_deny'] ?? '');
-    
-    $sql = "UPDATE pre_mail_security SET ".implode(',', $updates)." WHERE scene=:scene";
-    $DB->exec($sql, $params);
-    exit('{"code":0,"msg":"保存成功"}');
-break;
-
-case 'mailBlacklistAdd':
-    adminpermission('set', 2);
-    $email = daddslashes(trim($_POST['email']));
-    $type = intval($_POST['type']);
-    $reason = daddslashes(trim($_POST['reason'] ?? ''));
-    if (empty($email)) exit('{"code":-1,"msg":"请输入邮箱或域名"}');
-    
-    $DB->exec("INSERT INTO pre_email_blacklist (email, type, reason, is_enabled, addtime) VALUES (:email, :type, :reason, 1, NOW()) ON DUPLICATE KEY UPDATE type=:type, reason=:reason, is_enabled=1", [
-        ':email' => $email,
-        ':type' => $type,
-        ':reason' => $reason
-    ]);
-    exit('{"code":0,"msg":"添加成功"}');
-break;
-
-case 'mailBlacklistToggle':
-    adminpermission('set', 2);
-    $id = intval($_POST['id']);
-    $row = $DB->getRow("SELECT is_enabled FROM pre_email_blacklist WHERE id=:id LIMIT 1", [':id'=>$id]);
-    if ($row) {
-        $new_status = $row['is_enabled'] == 1 ? 0 : 1;
-        $DB->exec("UPDATE pre_email_blacklist SET is_enabled=:status WHERE id=:id", [':status'=>$new_status, ':id'=>$id]);
-        exit('{"code":0,"msg":"操作成功"}');
-    }
-    exit('{"code":-1,"msg":"记录不存在"}');
-break;
-
-case 'mailBlacklistDel':
-    adminpermission('set', 2);
-    $id = intval($_POST['id']);
-    $DB->exec("DELETE FROM pre_email_blacklist WHERE id=:id", [':id'=>$id]);
-    exit('{"code":0,"msg":"删除成功"}');
-break;
-
-case 'mailSendManual':
-    adminpermission('set', 2);
-    $to = daddslashes(trim($_POST['to_email']));
-    $send_type = $_POST['send_type'];
-    
-    if (empty($to) || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-        exit('{"code":-1,"msg":"收件邮箱格式不正确"}');
-    }
-    
-    if ($send_type == 'template') {
-        $template_id = intval($_POST['template_id'] ?? 0);
-        if ($template_id <= 0) exit('{"code":-1,"msg":"请选择模板"}');
-        $template = $DB->getRow("SELECT * FROM pre_mail_template WHERE id=:id LIMIT 1", [':id'=>$template_id]);
-        if (!$template) exit('{"code":-1,"msg":"模板不存在"}');
-        
-        $result = \lib\MailSystem::send($to, $template['scene'], ['username'=>'用户'], 0, '', '', false, array('skip_notify_check'=>1));
-    } else {
-        $subject = daddslashes(trim($_POST['subject'] ?? ''));
-        $content = $_POST['content'] ?? '';
-        if (empty($subject) || empty($content)) exit('{"code":-1,"msg":"请填写主题和内容"}');
-        
-        $result = \lib\MailSystem::send($to, 'system', ['username'=>'用户'], 0, $subject, $content, false, array('skip_notify_check'=>1));
-    }
-    
-    exit(json_encode($result));
-break;
-
-case 'mailTestSend':
-    adminpermission('set', 2);
-    $to = $conf['mail_recv'] ? $conf['mail_recv'] : $conf['mail_name'];
-    if (empty($to)) exit('{"code":-1,"msg":"未配置收信邮箱，请在邮件设置中配置"}');
-    
-    $send_type = $_POST['send_type'];
-    if ($send_type == 'template') {
-        $template_id = intval($_POST['template_id'] ?? 0);
-        if ($template_id <= 0) exit('{"code":-1,"msg":"请选择模板"}');
-        $template = $DB->getRow("SELECT * FROM pre_mail_template WHERE id=:id LIMIT 1", [':id'=>$template_id]);
-        if (!$template) exit('{"code":-1,"msg":"模板不存在"}');
-        
-        $result = \lib\MailSystem::send($to, $template['scene'], ['username'=>'测试用户'], 0, '', '', false, array('skip_notify_check'=>1));
-    } else {
-        $subject = daddslashes(trim($_POST['subject'] ?? '测试邮件'));
-        $content = $_POST['content'] ?? '<div style="max-width:600px;margin:0 auto;padding:20px;"><h2>测试邮件</h2><p>这是一封测试邮件，如果您收到说明邮件配置正确。</p></div>';
-        if (empty($content)) {
-            $content = '<div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;background:#f5f5f5;padding:20px;"><div style="background:#fff;border-radius:8px;padding:30px;"><h2 style="color:#3482FF;">邮件测试</h2><p style="color:#666;">这是一封测试邮件。</p><p style="color:#666;">如果您收到此邮件，说明您的邮件配置正确！</p><hr><p style="color:#999;font-size:12px;text-align:center;">' . $conf['sitename'] . ' · ' . date('Y-m-d H:i:s') . '</p></div></div>';
-        }
-        $result = \lib\MailSystem::send($to, 'system', ['username'=>'测试用户'], 0, $subject, $content, false, array('skip_notify_check'=>1));
-    }
-    
-    exit(json_encode($result));
-break;
-
-case 'mailConfigTest':
-    adminpermission('set', 1);
-    $to = $conf['mail_recv'] ? $conf['mail_recv'] : $conf['mail_name'];
-    if (empty($to)) exit('{"code":-1,"msg":"未配置收信邮箱"}');
-    
-    $subject = '【' . $conf['sitename'] . '】邮件配置测试';
-    $content = '<div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;background:#f5f5f5;padding:20px;"><div style="background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 10px rgba(0,0,0,0.1);"><h2 style="color:#3482FF;border-bottom:2px solid #3482FF;padding-bottom:15px;">邮件配置测试</h2><p style="color:#666;font-size:15px;line-height:1.8;">尊敬的管理员，您好！</p><p style="color:#666;font-size:15px;line-height:1.8;">这是一封测试邮件，用于验证您的邮件配置是否正确。</p><div style="background:#f0f7ff;border-left:4px solid #3482FF;padding:15px 20px;margin:20px 0;"><p style="margin:5px 0;"><strong>发信模式：</strong>' . ($conf['mail_cloud']==0?'SMTP':($conf['mail_cloud']==1?'Sendcloud':'阿里云')) . '</p><p style="margin:5px 0;"><strong>测试时间：</strong>' . date('Y-m-d H:i:s') . '</p><p style="margin:5px 0;"><strong>服务器IP：</strong>' . $_SERVER['SERVER_ADDR'] . '</p></div><p style="color:#999;font-size:13px;">如果您收到此邮件，说明邮件配置正确，可以正常使用。</p><hr style="border:none;border-top:1px solid #eee;margin:25px 0;"><p style="color:#999;font-size:12px;text-align:center;">' . $conf['sitename'] . ' · ' . $_SERVER['HTTP_HOST'] . '</p></div></div>';
-    
-    $result = send_mail($to, $subject, $content);
-    
-    $status = ($result === true) ? 1 : 0;
-    $result_msg = ($result === true) ? '测试发送成功' : (is_string($result) ? $result : '测试发送失败');
-    $DB->exec("INSERT INTO pre_mail_log (zid, scene, to_email, subject, content, template_id, status, result, ip, addtime) VALUES (0, 'system', :to_email, :subject, :content, 0, :status, :result, :ip, NOW())", [
-        ':to_email' => $to,
-        ':subject' => $subject,
-        ':content' => $content,
-        ':status' => $status,
-        ':result' => $result_msg,
-        ':ip' => $clientip
-    ]);
-    
-    if ($result === true) {
-        exit('{"code":0,"msg":"测试邮件发送成功，请查收"}');
-    } else {
-        exit('{"code":-1,"msg":"发送失败：' . $result_msg . '"}');
-    }
-break;
+// 邮件系统管理：已按领域拆分至 controllers/MailController.php（见 switch 前的委托入口）
 
 case 'smsChannelSave':
     adminpermission('set', 2);
@@ -2791,9 +2446,10 @@ case 'mailLogClear': {
     adminpermission('set', 2);
     $status = isset($_POST['status']) ? intval($_POST['status']) : 0;
     $days = max(0, intval($_POST['days'] ?? 0));
-    $where = "status=".$status;
-    if ($days > 0) $where .= " AND addtime<'".date('Y-m-d H:i:s', strtotime('-'.$days.' days'))."'";
-    $n = $DB->exec("DELETE FROM pre_mail_log WHERE $where");
+    $where = "status=:status";
+    $params = [':status' => $status];
+    if ($days > 0) { $where .= " AND addtime<:addtime"; $params[':addtime'] = date('Y-m-d H:i:s', strtotime('-'. $days.' days')); }
+    $n = $DB->execRows("DELETE FROM pre_mail_log WHERE $where", $params);
     exit(json_encode(array('code'=>0,'msg'=>'已清理 '.$n.' 条日志','n'=>$n), JSON_UNESCAPED_UNICODE));
 }
 break;
@@ -2801,13 +2457,14 @@ break;
 case 'mailLogExport': {
     adminpermission('set', 2);
     $where = '1=1';
-    if (isset($_GET['scene']) && $_GET['scene'] !== '') $where .= " AND scene='".daddslashes($_GET['scene'])."'";
-    if (isset($_GET['status']) && $_GET['status'] !== '') $where .= " AND status=".intval($_GET['status']);
+    $params = [];
+    if (isset($_GET['scene']) && $_GET['scene'] !== '') { $where .= " AND scene=:scene"; $params[':scene'] = $_GET['scene']; }
+    if (isset($_GET['status']) && $_GET['status'] !== '') { $where .= " AND status=:status"; $params[':status'] = intval($_GET['status']); }
     if (!empty($_GET['keyword'])) {
-        $kw = daddslashes($_GET['keyword']);
-        $where .= " AND (to_email LIKE '%$kw%' OR subject LIKE '%$kw%')";
+        $where .= " AND (to_email LIKE :kw OR subject LIKE :kw)";
+        $params[':kw'] = '%' . $_GET['keyword'] . '%';
     }
-    $rows = $DB->getAll("SELECT id,scene,to_email,subject,status,result,ip,addtime FROM pre_mail_log WHERE $where ORDER BY id DESC LIMIT 20000");
+    $rows = $DB->getAll("SELECT id,scene,to_email,subject,status,result,ip,addtime FROM pre_mail_log WHERE $where ORDER BY id DESC LIMIT 20000", $params);
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="mail_log_'.date('Ymd_His').'.csv"');
     echo "\xEF\xBB\xBF"; // BOM

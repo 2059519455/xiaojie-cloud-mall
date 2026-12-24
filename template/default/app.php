@@ -8,7 +8,7 @@ if(strpos($_SERVER['HTTP_USER_AGENT'], 'QQ/')!==false || strpos($_SERVER['HTTP_U
 }
 
 $id=intval($_GET['id']);
-$row=$DB->getRow("SELECT * FROM pre_apps WHERE id='$id' LIMIT 1");
+$row=$DB->getRow("SELECT * FROM pre_apps WHERE id=:__cs0 LIMIT 1",array(':__cs0' => $id));
 if(!$row)exit("<script language='javascript'>alert('当前APP不存在！');history.go(-1);</script>");
 if($row['status']==0)exit("<script language='javascript'>alert('当前APP无法使用！');history.go(-1);</script>");
 if($row['status']==2 && $row['taskid']>0){

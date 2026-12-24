@@ -1,5 +1,15 @@
 <?php
 
+// XSS 输出转义简写：统一 HTML 上下文转义
+// 受后台「安全中心」xss_filter 开关控制；未加载 common.php 的独立脚本按开启处理（defined 回落）
+if (!function_exists('h')) {
+    function h($s) {
+        if (defined('SEC_XSS_ON') && SEC_XSS_ON === 0) return (string)$s;
+        return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+
 function curl_get($url)
 
 {
@@ -16,9 +26,9 @@ function curl_get($url)
 
 	curl_setopt($ch, CURLOPT_HTTPHEADER, $httpheader);
 
-	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
 
-	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
 
 	curl_setopt($ch, CURLOPT_ENCODING, "gzip");
 
@@ -47,9 +57,9 @@ function get_curl($url,$post=0,$referer=0,$cookie=0,$header=0,$ua=0,$nobaody=0,$
 
 	curl_setopt($ch, CURLOPT_URL,$url);
 
-	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1));
 
-	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, (!defined('SEC_TLS_ON') || SEC_TLS_ON === 1) ? 2 : 0);
 
 	$httpheader = array();
 	$httpheader[] = "Accept: */*";
@@ -699,78 +709,19 @@ function sysmsg($content = "未知的异常", $is_exit = true)
 
 
 
+// 统一资金层：委托 lib\MoneyService，保持旧签名兼容所有调用点
 function changeUserMoney($zid, $money, $add=true, $action=null, $bz=null, $orderid=null)
 {
-	global $DB;
-	if($money<=0) return false;
-
-	$action = addslashes($action);
-	$bz = addslashes($bz);
-
-	if($add == true){
-		$res = $DB->exec("UPDATE pre_site SET rmb = rmb + :money WHERE zid = :zid", [':money'=>$money, ':zid'=>$zid]);
-	} else {
-		$res = $DB->exec("UPDATE pre_site SET rmb = rmb - :money WHERE zid = :zid AND rmb >= :money", [':money'=>$money, ':zid'=>$zid]);
-		if($res == 0) return false; 
-	}
-
-	if ($orderid) {
-		$DB->exec("INSERT INTO `pre_points` (`zid`, `action`, `point`, `bz`, `addtime`, `orderid`) VALUES (:zid, :action, :point, :bz, NOW(), :orderid)", [':zid'=>$zid, ':action'=>$action, ':point'=>$money, ':bz'=>$bz, ':orderid'=>$orderid]);
-	} else {
-		$DB->exec("INSERT INTO `pre_points` (`zid`, `action`, `point`, `bz`, `addtime`) VALUES (:zid, :action, :point, :bz, NOW())", [':zid'=>$zid, ':action'=>$action, ':point'=>$money, ':bz'=>$bz]);
-	}
-	// 余额变动通知（统一通知中心，场景默认关闭；充值/退款已有专属通知，这里跳过避免重复）
-	if (function_exists('notify_push') && !in_array($action, array('充值', '退款', '充值返利'), true)) {
-		$_bu = $DB->getRow("SELECT user,email,phone FROM pre_site WHERE zid=:z LIMIT 1", array(':z' => $zid));
-		if ($_bu) {
-			notify_push('balance_change', array(
-				'uid' => intval($zid), 'zid' => intval($zid), 'username' => $_bu['user'],
-				'money' => $money, 'action' => str_replace('\\', '', $action),
-				'email' => $_bu['email'] ?? '', 'phone' => $_bu['phone'] ?? '',
-			));
-		}
-	}
-	return $res;
+    require_once SYSTEM_ROOT . 'lib/MoneyService.php';
+    return \lib\MoneyService::userChange($zid, $money, $add, $action, $bz, $orderid);
 }
 
 
-
+// 统一资金层：委托 lib\MoneyService，保持旧签名兼容所有调用点
 function changeSupMoney($sid, $money, $add=true, $action=null, $bz=null)
-
 {
-
-    global $DB;
-
-    if($money<=0)return;
-
-    
-    $oldmoney = $DB->getColumn("SELECT rmb FROM pre_supplier WHERE sid=:sid LIMIT 1", [':sid' => $sid]);
-
-    if($add == true){
-
-       
-
-        $newmoney = round($oldmoney+$money, 2);
-
-    }else{
-
-      
-
-        $newmoney = round($oldmoney-$money, 2);
-
-    }
-
-    $action = addslashes($action);
-
-    $bz = addslashes($bz);
-
-    
-    $res = $DB->exec("UPDATE pre_supplier SET rmb=:newmoney WHERE sid=:sid", [':newmoney' => $newmoney, ':sid' => $sid]);
-
-    $DB->exec("INSERT INTO `pre_suppoints` (`sid`, `action`, `point`, `bz`, `addtime`) VALUES (:sid, :action, :point, :bz, NOW())", [':sid'=>$sid, ':action'=>$action, ':point'=>$money, ':bz'=>$bz]);
-
-    return $res;
-
+    require_once SYSTEM_ROOT . 'lib/MoneyService.php';
+    return \lib\MoneyService::supChange($sid, $money, $add, $action, $bz);
 }
 
 function check_china(){
@@ -922,5 +873,60 @@ if(!function_exists('get_cached_count')) {
         $GLOBALS['__acc_map'][$key] = $n;
         $GLOBALS['__acc_dirty'] = true;
         return $n;
+    }
+
+    // 清除后台计数缓存（审核成功后调用，让菜单角标立即刷新）
+    if(!function_exists('clear_cached_count')) {
+        function clear_cached_count($key = null) {
+            global $DB;
+            if(!isset($GLOBALS['__acc_map'])) $GLOBALS['__acc_map'] = array();
+            if($key === null) {
+                $GLOBALS['__acc_map'] = array();
+            } elseif(isset($GLOBALS['__acc_map'][$key])) {
+                unset($GLOBALS['__acc_map'][$key]);
+            }
+            // 让本次请求 shutdown 时把清理后的 map 写回，覆盖旧缓存
+            $GLOBALS['__acc_dirty'] = true;
+        }
+    }
+}
+
+
+// 通用分页 HTML（后台优惠券等列表页使用）
+// 用法：echo page($page, $pageSize, $total, '?page=');
+if (!function_exists('page')) {
+    function page($page, $pageSize, $total, $urlPrefix = '?page=')
+    {
+        $page = max(1, intval($page));
+        $pageSize = max(1, intval($pageSize));
+        $total = max(0, intval($total));
+        $pages = (int)ceil($total / $pageSize);
+        if ($pages <= 1) return '';
+        if ($page > $pages) $page = $pages;
+        $html = '<ul class="pagination">';
+        // 上一页
+        if ($page > 1) {
+            $html .= '<li><a href="javascript:void(0)" onclick="location.href=\'' . $urlPrefix . ($page - 1) . '\'">&laquo;</a></li>';
+        } else {
+            $html .= '<li class="disabled"><a>&laquo;</a></li>';
+        }
+        // 页码（当前页前后各 5 页）
+        $start = $page - 5 > 1 ? $page - 5 : 1;
+        $end = $page + 5 < $pages ? $page + 5 : $pages;
+        for ($i = $start; $i <= $end; $i++) {
+            if ($i == $page) {
+                $html .= '<li class="active"><span>' . $i . '</span></li>';
+            } else {
+                $html .= '<li><a href="javascript:void(0)" onclick="location.href=\'' . $urlPrefix . $i . '\'">' . $i . '</a></li>';
+            }
+        }
+        // 下一页
+        if ($page < $pages) {
+            $html .= '<li><a href="javascript:void(0)" onclick="location.href=\'' . $urlPrefix . ($page + 1) . '\'">&raquo;</a></li>';
+        } else {
+            $html .= '<li class="disabled"><a>&raquo;</a></li>';
+        }
+        $html .= '</ul>';
+        return $html;
     }
 }
