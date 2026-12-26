@@ -9,6 +9,11 @@ class HubClient
     const CFG_KEY  = 'hub_config';
     const TIMEOUT  = 8;
     const CONNECT  = 5;
+    // 接入方式标识：小杰云商城原生内置为 true；发布到第三方站点的客户端包改为 false
+    const NATIVE_MODE = true;
+    const APP_CODE    = 'xjysc';
+    const APP_VERSION = 'V1.0.12';
+    const NATIVE_MARK = 'xjysc_hub_native_v1';
 
     private $db;
     private $cfg = null;
@@ -57,6 +62,9 @@ class HubClient
             'password' => (string)$password,
             'domain'   => self::currentDomain(),
             'verify_code' => trim((string)$vcode),
+            'client_mode' => self::NATIVE_MODE ? 'native' : 'plugin',
+            'app_code'    => self::APP_CODE,
+            'app_version' => self::APP_VERSION,
         );
         $res = $this->plainPost('hub_bind.php', $params);
         if (isset($res['code']) && intval($res['code']) === 0 && !empty($res['data']['station_id'])) {
@@ -70,8 +78,10 @@ class HubClient
                 'portal_key' => isset($d['portal_key']) ? (string)$d['portal_key'] : '',
                 'domain' => $d['domain'],
                 'sitename' => $d['sitename'],
+                'client_mode' => $params['client_mode'],
                 'bindtime' => date('Y-m-d H:i:s'),
             ));
+            $res['data']['handshake'] = $this->handshake();
         }
         return $res;
     }
@@ -83,6 +93,9 @@ class HubClient
             'username' => trim((string)$username),
             'password' => (string)$password,
             'domain'   => self::currentDomain(),
+            'client_mode' => self::NATIVE_MODE ? 'native' : 'plugin',
+            'app_code'    => self::APP_CODE,
+            'app_version' => self::APP_VERSION,
         );
         $res = $this->plainPost('hub_bind.php', $params);
         if (isset($res['code']) && intval($res['code']) === 0 && !empty($res['data']['station_id'])) {
@@ -95,9 +108,21 @@ class HubClient
             $c['portal_key'] = isset($res['data']['portal_key']) ? (string)$res['data']['portal_key'] : '';
             $c['domain'] = $res['data']['domain'];
             $c['sitename'] = $res['data']['sitename'];
+            $c['client_mode'] = $params['client_mode'];
             $this->saveCfg($c);
+            $res['data']['handshake'] = $this->handshake();
         }
         return $res;
+    }
+
+    // 以新保存的 station_secret 向中心端发起签名握手，推进「已验证 → 已连通」
+    public function handshake() {
+        return $this->signed('hub_handshake.php', array(
+            'client_mode' => self::NATIVE_MODE ? 'native' : 'plugin',
+            'app_code'    => self::APP_CODE,
+            'app_version' => self::APP_VERSION,
+            'native_mark' => self::NATIVE_MARK,
+        ));
     }
 
     private function signMake($method, $path, $ts, $nonce, $bodyMd5, $secret) {
@@ -178,8 +203,9 @@ class HubClient
     }
 
     public function sources()       { return $this->signed('hub_sources.php?type=all', array(), null, true); }
-    public function chatPull($since = 0, $channel = 'all') { return $this->signed('hub_chat.php', array('act' => 'pull', 'since_id' => $since, 'channel' => $channel, 'limit' => 50)); }
-    public function chatSend($content, $channel = 'all')   { return $this->signed('hub_chat.php', array('act' => 'send', 'content' => $content, 'channel' => $channel)); }
+    public function chatPull($since = 0, $channel = 'all', $extra = array()) { return $this->signed('hub_chat.php', array_merge(array('act' => 'pull', 'since_id' => $since, 'channel' => $channel, 'limit' => 50), $extra)); }
+    public function chatSend($content, $channel = 'all', $replyTo = 0) { return $this->signed('hub_chat.php', array('act' => 'send', 'content' => $content, 'channel' => $channel, 'reply_to' => intval($replyTo))); }
+    public function chatRecall($id) { return $this->signed('hub_chat.php', array('act' => 'recall', 'id' => intval($id))); }
     public function setQQ($qq) { return $this->signed('hub_chat.php', array('act' => 'set_qq', 'qq' => trim((string)$qq))); }
     public function rank($period = 'month') { return $this->signed('hub_revenue.php?act=rank&period=' . rawurlencode($period) . '&limit=50', array(), null, true); }
     public function styles()        { return $this->fixStylePreviews($this->signed('hub_style.php?act=list', array(), null, true)); }

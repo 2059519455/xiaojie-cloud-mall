@@ -16,15 +16,32 @@ $tabs = array('config'=>'附加配置','source'=>'货源 / 支付','chat'=>'聊�
 .hubchat{display:flex;flex-direction:column;gap:14px;height:360px;overflow-y:auto;border:1px solid #ddd;border-radius:8px;padding:14px;background:#ededed;margin-bottom:10px}
 .hubchat-row{display:flex;align-items:flex-start;gap:8px}
 .hubchat-row.me{flex-direction:row-reverse}
-.hubchat-avatar{position:relative;width:36px;height:36px;border-radius:6px;flex-shrink:0;background:#cbd5e1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden}
+.hubchat-avatar{position:relative;width:36px;height:36px;border-radius:6px;flex-shrink:0;background:#cbd5e1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .hubchat-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hubchat-row.me .hubchat-avatar{background:#07c160}
-.hubchat-main{max-width:calc(100% - 90px);display:flex;flex-direction:column}
+.hubchat-main{max-width:calc(100% - 90px);display:flex;flex-direction:column;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .hubchat-row.me .hubchat-main{align-items:flex-end}
 .hubchat-name{font-size:11px;color:#94a3b8;margin-bottom:3px;word-break:break-all}
 .hubchat-bubble{padding:8px 12px;border-radius:8px;background:#fff;color:#1e293b;font-size:13.5px;line-height:1.5;word-break:break-word;box-shadow:0 1px 2px rgba(15,23,42,.06)}
 .hubchat-row.me .hubchat-bubble{background:#95ec69;color:#111}
 .hubchat-time{font-size:10.5px;color:#94a3b8;margin-top:3px}
+.hubchat-row.sys{justify-content:center}
+.hubchat-sys{background:#dcdcdc;color:#64748b;border-radius:14px;padding:6px 14px;font-size:12.5px;text-align:center;max-width:82%}
+.hubchat-sys-tag{display:inline-block;background:#334155;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;margin-right:6px}
+.hubchat-recall{display:flex;justify-content:center}
+.hubchat-recall-tip{background:#dcdcdc;color:#64748b;border-radius:14px;padding:5px 14px;font-size:12px}
+.hubchat-reedit{color:#2563eb;cursor:pointer;margin-left:8px;font-weight:600}
+.hubchat-quote{background:rgba(15,23,42,.06);border-left:3px solid #94a3b8;border-radius:4px;padding:4px 8px;font-size:11.5px;color:#64748b;margin-bottom:4px;cursor:pointer}
+.hubchat-quote:hover{background:rgba(37,99,235,.09);border-left-color:#2563eb;color:#1e40af}
+.hubchat-hl .hubchat-bubble,.hubchat-hl .hubchat-sys{outline:2px solid #f59e0b;outline-offset:2px}
+.hubchat-at{color:#2563eb;font-weight:600}
+#chatQuoteBar{margin-bottom:8px;padding:8px 12px;border:1px solid #93c5fd;border-left:3px solid #2563eb;background:#eff6ff;border-radius:8px;font-size:12.5px;color:#1e40af}
+#chatQuoteBar .qb-content{color:#475569;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cli-pop{position:fixed;z-index:9999;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 6px 24px rgba(15,23,42,.18);padding:6px;display:flex;flex-wrap:wrap;gap:6px;max-width:min(92vw,400px)}
+.cli-pop button{border:0;background:#f1f5f9;color:#1e293b;padding:7px 12px;border-radius:6px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.cli-pop button:hover{background:#e2e8f0}
+.cli-pop button.cli-pop-danger{background:#fee2e2;color:#dc2626}
+.cli-pop button.cli-pop-danger:hover{background:#fecaca}
 </style>
 <script>
 function hubNotify(r){
@@ -41,8 +58,9 @@ function hubNotify(r){
 
 <?php if($tab==='config'): ?>
   <div class="alert alert-info">
-    本站域名：<b><?php echo htmlspecialchars($domain, ENT_QUOTES, 'UTF-8'); ?></b>　绑定状态：<?php if($bound){ ?><span class="label label-success">已验证接入（<?php echo htmlspecialchars($cfg['station_id'], ENT_QUOTES, 'UTF-8'); ?>）</span><?php } else { ?><span class="label label-warning">未绑定</span><?php } ?>
-    <br>请先到 <a href="<?php echo HubClient::PORTAL; ?>login.php" target="_blank" rel="noopener noreferrer">站长联动中心</a> 注册账号并「添加站点」，获取一次性归属权验证码后在此完成验证。
+    本站为小杰云商城，已原生内置「站长联动」客户端，无需下载或上传任何客户端文件。<br>
+    本站域名：<b><?php echo htmlspecialchars($domain, ENT_QUOTES, 'UTF-8'); ?></b>　接入方式：<span class="label label-info">原生内置</span>　绑定状态：<?php if($bound){ ?><span class="label label-success">已验证接入（<?php echo htmlspecialchars($cfg['station_id'], ENT_QUOTES, 'UTF-8'); ?>）</span><?php } else { ?><span class="label label-warning">未绑定</span><?php } ?>
+    <br>请先到 <a href="<?php echo HubClient::PORTAL; ?>login.php" target="_blank" rel="noopener noreferrer">站长联动中心</a> 注册账号并「添加站点」，获取一次性归属权验证码后在此完成验证；验证通过后将自动完成签名握手并接入联动。
   </div>
   <form id="form-bind" class="form-horizontal">
     <div class="form-group"><label class="col-sm-3 control-label">门户账号</label><div class="col-sm-9"><input class="form-control" name="username" value="<?php echo htmlspecialchars(isset($cfg['username'])?$cfg['username']:'', ENT_QUOTES, 'UTF-8'); ?>" required></div></div>
@@ -83,35 +101,193 @@ $.get('hub_ajax.php?act=sources',function(r){
 
 <?php if($tab==='chat'): $mySid = isset($cfg['station_id']) ? $cfg['station_id'] : ''; ?>
   <div class="hubchat" id="chatBox"><div class="text-center text-muted" style="padding:24px">正在加载消息...</div></div>
+  <div id="chatMuteTip" style="display:none;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:13px"></div>
+  <div id="chatQuoteBar" style="display:none"></div>
+  <div class="cli-pop" id="cliPop" style="display:none"></div>
   <div class="input-group">
-    <input class="form-control" id="chatInput" maxlength="500" placeholder="输入聊天内容（1-500字）">
-    <span class="input-group-btn"><button class="btn btn-primary" id="chatSend">发送</button></span>
+    <input class="form-control" id="chatInput" maxlength="500" placeholder="输入聊天内容（1-500字，长按头像可 @ 对方）">
+    <span class="input-group-btn"><button class="btn btn-primary" id="chatSend" type="button">发送</button><button class="btn btn-default" id="chatRefreshBtn" type="button" title="刷新聊天">刷新</button></span>
   </div>
 <script>
-var sinceId=0, mySid=<?php echo json_encode($mySid); ?>;
+var sinceId=0, mySid=<?php echo json_encode($mySid); ?>, quoteId=0;
 function esc(s){return $('<div>').text(String(s==null?'':s)).html();}
+function rich(s){return esc(s).replace(/@([\w\.\-\u4e00-\u9fa5]+)/g,'<span class="hubchat-at">@$1</span>');}
 function chatEmpty(txt,err){
   if(err && $('#chatBox .hubchat-row').length){$('#chatBox .chat-err').remove();$('#chatBox').append('<div class="chat-err text-center text-danger" style="padding:8px">'+esc(txt)+' <a href="javascript:;" onclick="loadChat()">点击重试</a></div>');return;}
   $('#chatBox').html('<div class="text-center '+(err?'text-danger':'text-muted')+'" style="padding:24px">'+esc(txt)+(err?'<br><a href="javascript:;" onclick="loadChat()">点击重试</a>':'')+'</div>');
 }
-function loadChat(){
-  $.get('hub_ajax.php?act=chat_pull&since_id='+sinceId,function(r){
-    if(Number(r.code)!==0){chatEmpty(r.msg||'加载失败',true);hubNotify(r);return;}
-    var msgs=r.data.messages||[];
-    $('#chatBox .chat-err, #chatBox .text-center').remove();
-    msgs.forEach(function(m){
-      var me=(mySid && m.station_id===mySid), name=esc(m.domain||m.nickname||''), av=name.charAt(0).toUpperCase()||'?';
-      var qq=String(m.qq||''), avHtml=qq?av+'<img src="https://q.qlogo.cn/headimg_dl?dst_uin='+encodeURIComponent(qq)+'&amp;spec=100" alt="" onerror="this.remove()">':av;
-      $('#chatBox').append('<div class="hubchat-row'+(me?' me':'')+'">'+
-        '<div class="hubchat-avatar">'+avHtml+'</div>'+
-        '<div class="hubchat-main"><div class="hubchat-name">'+name+'</div>'+
-        '<div class="hubchat-bubble">'+esc(m.content)+'</div>'+
-        '<div class="hubchat-time">'+esc(m.addtime)+'</div></div></div>');
-    });
-    if(!$('#chatBox .hubchat-row').length)chatEmpty('暂无消息，来发第一条吧');
-    else $('#chatBox').scrollTop($('#chatBox')[0].scrollHeight);
-    sinceId=r.data.since_id||sinceId;
-  },'json').fail(function(){chatEmpty('网络异常，加载失败',true);});
+function cliMsgName(m){
+  return (m.sender_role==='admin'||m.sender_role==='system')?(m.admin_nickname||m.nickname||'管理员'):(m.domain||m.nickname||'');
+}
+function setCliQuote(id,label,content){
+  quoteId=id;
+  $('#chatQuoteBar').show().html('引用 '+esc(label)+'：<span class="qb-content">'+esc(content||'')+'</span>'+
+    ' <a href="javascript:;" style="float:right;margin-left:8px" onclick="clearCliQuote()">取消</a>');
+  $('#chatInput').focus();
+  layer.msg('已引用 '+label,{icon:1,time:1200});
+}
+function clearCliQuote(){quoteId=0;$('#chatQuoteBar').hide();}
+function reeditCliMsg(id){
+  var m=window.__cliMsgs&&window.__cliMsgs[id];
+  if(!m){layer.msg('消息已过期',{icon:2});return;}
+  var inp=$('#chatInput');
+  inp.val(String(m.content||'')).focus();
+  try{inp[0].setSelectionRange(inp.val().length,inp.val().length);}catch(e){}
+  layer.msg('已填入输入框，修改后点发送',{icon:1,time:1500});
+}
+function jumpCliToMsg(id){
+  id=Number(id)||0;
+  if(id<=0)return;
+  var $box=$('#chatBox'), $t=$box.find('.hubchat-row[data-mid="'+id+'"]').first();
+  if(!$t.length){layer.msg('原消息已不在当前记录中',{icon:2,time:1500});return;}
+  var top=$t.position().top+$box.scrollTop()-$box.height()/2+$t.outerHeight()/2;
+  $box.stop(true).animate({scrollTop:Math.max(0,top)},220);
+  $t.addClass('hubchat-hl');
+  setTimeout(function(){$t.removeClass('hubchat-hl');},1800);
+}
+function copyCliText(t){
+  t=String(t==null?'':t);
+  var ok=false;
+  var ta=$('<textarea>').val(t).css({position:'fixed',left:'0',top:'0',width:'2px',height:'2px',opacity:'0.01',zIndex:'-1'}).appendTo('body');
+  ta[0].focus();ta[0].select();
+  try{ta[0].setSelectionRange(0,t.length);}catch(e){}
+  try{ok=document.execCommand('copy');}catch(e){ok=false;}
+  ta.remove();
+  if(ok){layer.msg('已复制',{icon:1,time:1200});return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){layer.msg('已复制',{icon:1,time:1200});},function(){cliCopyManual(t);});
+  else cliCopyManual(t);
+}
+function cliCopyManual(t){
+  layer.open({type:1,title:'复制内容',area:['92%','auto'],maxWidth:'420px',
+    content:'<div style="padding:14px"><textarea readonly class="form-control" rows="3" onclick="this.select()">'+esc(t)+'</textarea><p class="text-muted" style="margin:8px 0 0;font-size:12px">长按或选中文本即可复制</p></div>',
+    btn:['关闭']});
+}
+function recallCliMsg(id){
+  var map=window.__cliMsgs||{}, old=map[id]?$.extend({},map[id]):null;
+  if(map[id]){map[id].status=2;map[id].can_recall=0;map[id].can_reedit=1;renderCliAll('keep');}
+  $.post('hub_ajax.php',{act:'chat_recall',id:id},function(r){
+    if(Number(r.code)===0){layer.msg('撤回成功',{icon:1,time:1200});loadChat('keep');}
+    else{if(old&&map[id]){map[id]=old;renderCliAll('keep');}layer.msg(r.msg||'撤回失败',{icon:2});loadChat('keep');}
+  },'json').fail(function(){if(old&&map[id]){map[id]=old;renderCliAll('keep');}layer.msg('撤回请求失败，请检查网络',{icon:2});});
+}
+function hideCliPop(){$('#cliPop').hide().empty();}
+function placeCliPop($pop,x,y){
+  $pop.show();
+  var w=$pop.outerWidth(),h=$pop.outerHeight(),vw=$(window).width(),vh=$(window).height();
+  var left=Math.max(8,Math.min((x||vw/2)-w/2,vw-w-8));
+  var top=(y||vh/2)-h-12;
+  if(top<8)top=Math.min((y||vh/2)+16,vh-h-8);
+  $pop.css({left:left+'px',top:top+'px'});
+}
+function cliPopAct(op){
+  var m=$('#cliPop').data('m')||{};
+  hideCliPop();
+  if(op==='quote'){setCliQuote(Number(m.id),cliMsgName(m),m.content||'');return;}
+  if(op==='copy'){copyCliText(m.content||'');return;}
+  if(op==='recall')recallCliMsg(Number(m.id));
+}
+function showCliMsgMenu(m,x,y){
+  hideCliPop();
+  var isSys=(m.sender_role==='system');
+  $('#cliPop').data('m',m).html(
+    (isSys?'':'<button type="button" onclick="cliPopAct(\'quote\')">引用</button>')+
+    '<button type="button" onclick="cliPopAct(\'copy\')">复制</button>'+
+    (Number(m.can_recall)===1?'<button type="button" class="cli-pop-danger" onclick="cliPopAct(\'recall\')">撤回</button>':'')
+  );
+  placeCliPop($('#cliPop'),x,y);
+}
+function bindCliLongPress($el,m,type){
+  var timer=null,x=0,y=0;
+  function pt(e){var t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;x=Number(t.clientX)||0;y=Number(t.clientY)||0;}
+  function fire(){timer=null;if(type==='avatar'){
+    var name=cliMsgName(m),inp=$('#chatInput'),v=inp.val();
+    inp.val(v+(v&&!/\s$/.test(v)?' ':'')+'@'+name+' ').focus();layer.msg('已 @ '+name,{icon:1});
+  }else showCliMsgMenu(m,x,y);}
+  function start(e){e.stopPropagation();pt(e);clearTimeout(timer);timer=setTimeout(fire,550);}
+  function stop(e){e.stopPropagation();clearTimeout(timer);timer=null;}
+  $el.on('touchstart mousedown',start).on('touchmove touchend mouseup mouseleave',stop);
+  $el.on('contextmenu',function(e){e.preventDefault();e.stopPropagation();pt(e);stop(e);fire();});
+}
+$(document).on('mousedown touchstart',function(e){if(!$(e.target).closest('#cliPop'))hideCliPop();});
+$('#chatBox').on('scroll',hideCliPop);
+$(window).on('resize',hideCliPop);
+var cliChatSig='', cliLoading=false, cliLastMaxId=0;
+function cliMsgSig(m){
+  return [m.id,m.status,m.content,m.can_recall,m.can_reedit,m.qq,m.domain,m.nickname,m.admin_nickname,m.admin_avatar,m.reply_to,m.reply_content].join(':');
+}
+function renderCliAll(scrollMode){
+  var $box=$('#chatBox');
+  var nearBottom=($box[0].scrollHeight-$box[0].scrollTop-$box[0].clientHeight)<90;
+  var prevTop=$box.scrollTop(), prevH=$box[0].scrollHeight;
+  var map=window.__cliMsgs||{}, keys=Object.keys(map).map(Number).sort(function(a,b){return a-b;});
+  if(keys.length>200)keys=keys.slice(keys.length-200);
+  var sig=keys.map(function(k){return cliMsgSig(map[k]);}).join('|');
+  if(sig===cliChatSig){return;}
+  cliChatSig=sig;
+  var h='';
+  for(var i=0;i<keys.length;i++){
+    var m=map[keys[i]];
+    if(Number(m.status)===2){
+      var who0=cliMsgName(m), mine0=Number(m.can_reedit)===1;
+      h+='<div class="hubchat-recall"><div class="hubchat-recall-tip">'+(mine0?'你':esc(who0))+'撤回了一条消息'+
+        (mine0?'<span class="hubchat-reedit" data-reedit="'+Number(m.id)+'">重新编辑</span>':'')+'</div></div>';
+      continue;
+    }
+    var isSys=(m.sender_role==='system'), isAdmin=(m.sender_role==='admin'||isSys);
+    if(isSys){
+      h+='<div class="hubchat-row sys" data-mid="'+Number(m.id)+'"><div class="hubchat-sys"><span class="hubchat-sys-tag">系统消息</span>'+rich(m.content)+'<div style="margin-top:3px;font-size:10.5px">'+esc(m.addtime)+'</div></div></div>';
+      continue;
+    }
+    var name=esc(isAdmin?(m.admin_nickname||m.nickname||'管理员'):(m.domain||m.nickname||''));
+    var av=name.charAt(0).toUpperCase()||'?';
+    var avUrl=isAdmin?(m.admin_avatar||''):(m.qq?'https://q.qlogo.cn/headimg_dl?dst_uin='+encodeURIComponent(m.qq)+'&spec=100':'');
+    var avHtml=av+(avUrl?'<img src="'+esc(avUrl)+'" alt="" onerror="this.remove()">':'');
+    var me=(!isAdmin && mySid && String(m.station_id)===String(mySid));
+    var quote=m.reply_to>0?'<div class="hubchat-quote" data-jump="'+Number(m.reply_to)+'" title="点击定位到原消息">引用 '+esc(m.reply_name||'消息')+'：'+esc(m.reply_content||'')+'</div>':'';
+    h+='<div class="hubchat-row'+(me?' me':'')+'" data-mid="'+Number(m.id)+'">'+
+      '<div class="hubchat-avatar" title="长按 @ TA">'+avHtml+'</div>'+
+      '<div class="hubchat-main"><div class="hubchat-name">'+name+(isAdmin?' · 管理员':'')+'</div>'+
+      quote+'<div class="hubchat-bubble">'+rich(m.content)+'</div>'+
+      '<div class="hubchat-time">'+esc(m.addtime)+'</div></div></div>';
+  }
+  $box.html(h||'<div class="text-center text-muted" style="padding:24px">暂无消息，来发第一条吧</div>');
+  $box.find('.hubchat-row[data-mid]').each(function(){
+    var mid=Number($(this).attr('data-mid')), m=map[mid];if(!m||m.sender_role==='system')return;
+    bindCliLongPress($(this).find('.hubchat-avatar'),m,'avatar');
+    bindCliLongPress($(this).find('.hubchat-main'),m,'message');
+  });
+  $box.find('[data-jump]').on('click',function(){jumpCliToMsg(Number($(this).attr('data-jump')));});
+  $box.find('[data-reedit]').on('click',function(){reeditCliMsg(Number($(this).attr('data-reedit')));});
+  var maxId=keys.length?keys[keys.length-1]:0;
+  if(scrollMode===true || (nearBottom && scrollMode!=='keep') || (maxId>cliLastMaxId && scrollMode!=='keep')) $box.scrollTop($box[0].scrollHeight);
+  else $box.scrollTop(Math.max(0,prevTop+($box[0].scrollHeight-prevH)));
+  cliLastMaxId=maxId;
+}
+function loadChat(scrollMode){
+  if(cliLoading)return;
+  cliLoading=true;
+  var map=window.__cliMsgs||{}, known=Object.keys(map).slice(0,300).join(',');
+  $.post('hub_ajax.php',{act:'chat_pull',sync_window:1,limit:80,known_ids:known},function(r){
+    cliLoading=false;
+    if(Number(r.code)!==0){
+      if(!Object.keys(map).length)$('#chatBox').html('<div class="text-center text-danger" style="padding:24px">'+esc(r.msg||'加载失败')+' <a href="javascript:;" onclick="loadChat(true)">点击重试</a></div>');
+      return;
+    }
+    if(!window.__cliMsgs)window.__cliMsgs={};
+    var m2=window.__cliMsgs, msgs=r.data.messages||[], present={};
+    for(var i=0;i<msgs.length;i++){m2[msgs[i].id]=msgs[i];present[Number(msgs[i].id)]=1;}
+    var rem=r.data.removed_ids||[];
+    for(var j=0;j<rem.length;j++){delete m2[rem[j]];delete m2[String(rem[j])];}
+    var wmin=Number(r.data.window_min_id)||0;
+    if(wmin>0){Object.keys(m2).forEach(function(id){if(Number(id)>=wmin&&!present[Number(id)])delete m2[id];});}
+    if(r.data.global_mute||r.data.muted){$('#chatMuteTip').show().text(r.data.global_mute?'当前已全体禁言，暂不能发言':'本站已被禁言，暂不能发言');}
+    else $('#chatMuteTip').hide();
+    hideCliPop();
+    renderCliAll(scrollMode);
+  },'json').fail(function(){
+    cliLoading=false;
+    if(!Object.keys(window.__cliMsgs||{}).length)$('#chatBox').html('<div class="text-center text-danger" style="padding:24px">网络异常，加载失败 <a href="javascript:;" onclick="loadChat(true)">点击重试</a></div>');
+  });
 }
 function askQQ(){
   layer.prompt({title:'请填写QQ号（用于聊天室实时头像）',formType:0,value:'',placeholder:'5-12位数字QQ号'},function(v,idx){
@@ -119,21 +295,23 @@ function askQQ(){
     if(!/^[1-9][0-9]{4,11}$/.test(v)){layer.msg('请填写正确的QQ号（5-12位数字）',{icon:2});return;}
     var ld=layer.msg('保存中...',{icon:16,time:0});
     $.post('hub_ajax.php',{act:'set_qq',qq:v},function(r){
-      layer.close(ld);hubNotify(r);if(Number(r.code)===0){layer.close(idx);loadChat();}
+      layer.close(ld);hubNotify(r);if(Number(r.code)===0){layer.close(idx);loadChat(true);}
     },'json').fail(function(){layer.close(ld);layer.msg('请求失败',{icon:2});});
   });
 }
 $('#chatSend').click(function(){
   var c=$('#chatInput').val().trim();if(!c){hubNotify({code:-1,msg:'请输入聊天内容'});return;}
   var btn=$('#chatSend').prop('disabled',true);
-  $.post('hub_ajax.php',{act:'chat_send',content:c},function(r){
+  $.post('hub_ajax.php',{act:'chat_send',content:c,reply_to:quoteId},function(r){
     btn.prop('disabled',false);hubNotify(r);
-    if(Number(r.code)===0){$('#chatInput').val('');loadChat();}
+    if(Number(r.code)===0){$('#chatInput').val('');clearCliQuote();loadChat(true);}
     else if(String(r.msg||'').indexOf('QQ')>=0) askQQ();
   },'json').fail(function(){btn.prop('disabled',false);hubNotify({code:-1,msg:'发送失败，请稍后重试'});});
 });
-$('#chatInput').keydown(function(e){if(e.keyCode===13)$('#chatSend').click();});
-loadChat();setInterval(loadChat,15000);
+$('#chatInput').keydown(function(e){if(e.keyCode===13&&!e.shiftKey){e.preventDefault();$('#chatSend').click();}});
+$('#chatRefreshBtn').click(function(){loadChat(true);layer.msg('已刷新聊天消息',{icon:1,time:1000});});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)loadChat('keep');});
+loadChat(true);setInterval(function(){if(!document.hidden)loadChat('keep');},4000);
 </script>
 <?php endif; ?>
 

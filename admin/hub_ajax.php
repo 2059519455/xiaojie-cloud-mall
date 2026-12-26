@@ -6,7 +6,7 @@ if (function_exists('checkRefererHost') && !checkRefererHost()) exit(json_encode
 require_once __DIR__ . '/includes/HubClient.php';
 $hub = new HubClient($DB);
 $act = isset($_REQUEST['act']) ? trim((string)$_REQUEST['act']) : '';
-$writeActs = array('bind','chat_send','set_qq','report','upload_style','install_style');
+$writeActs = array('bind','chat_send','chat_recall','set_qq','report','upload_style','install_style');
 if (in_array($act, $writeActs, true) && $_SERVER['REQUEST_METHOD'] !== 'POST')
     exit(json_encode(array('code' => -1, 'msg' => '请使用 POST 提交')));
 
@@ -20,9 +20,16 @@ switch ($act) {
     case 'sources':
         exit(json_encode($hub->sources()));
     case 'chat_pull':
-        exit(json_encode($hub->chatPull(isset($_GET['since_id']) ? intval($_GET['since_id']) : 0)));
+        $extra = array();
+        if (intval(isset($_REQUEST['sync_window']) ? $_REQUEST['sync_window'] : 0) === 1) $extra['sync_window'] = 1;
+        if (isset($_REQUEST['known_ids'])) $extra['known_ids'] = substr((string)$_REQUEST['known_ids'], 0, 2000);
+        if (isset($_REQUEST['limit'])) $extra['limit'] = max(1, min(100, intval($_REQUEST['limit'])));
+        $ch = isset($_REQUEST['channel']) ? preg_replace('/[^a-zA-Z0-9_\-]/', '', (string)$_REQUEST['channel']) : 'all';
+        exit(json_encode($hub->chatPull(isset($_REQUEST['since_id']) ? intval($_REQUEST['since_id']) : 0, $ch ?: 'all', $extra)));
     case 'chat_send':
-        exit(json_encode($hub->chatSend(isset($_POST['content']) ? trim((string)$_POST['content']) : '')));
+        exit(json_encode($hub->chatSend(isset($_POST['content']) ? trim((string)$_POST['content']) : '', 'all', isset($_POST['reply_to']) ? intval($_POST['reply_to']) : 0)));
+    case 'chat_recall':
+        exit(json_encode($hub->chatRecall(isset($_POST['id']) ? intval($_POST['id']) : 0)));
     case 'set_qq':
         exit(json_encode($hub->setQQ(isset($_POST['qq']) ? trim((string)$_POST['qq']) : '')));
     case 'rank':
